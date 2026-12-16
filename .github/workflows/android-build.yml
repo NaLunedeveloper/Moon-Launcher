@@ -10,7 +10,7 @@ on:
       - ".github/workflows/android-build.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: moon-android-arm64-${{ github.ref }}
@@ -85,10 +85,28 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :CryogenicLauncher:assembleDebug -Darch=arm64 --stacktrace
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Moon-Launcher-ARM64-debug
           path: android/source/CryogenicLauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create first prerelease with APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p release-assets
+          find android/source/CryogenicLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if gh release view v0.1.0-alpha1 >/dev/null 2>&1; then
+            echo "::error::Release v0.1.0-alpha1 already exists; refusing to overwrite it."
+            exit 1
+          fi
+          gh release create v0.1.0-alpha1 release-assets/*.apk \
+            --title "Moon Launcher 0.1.0-alpha1" \
+            --prerelease \
+            --notes "Первый предварительный APK Moon Launcher от NaLune. Основан на Cryogenic Launcher; исходные лицензии и атрибуция сохранены. Это тестовая сборка, функции Moon Account и отметка NaLune для Offline-аккаунтов ещё требуют отдельной реализации и проверки."
