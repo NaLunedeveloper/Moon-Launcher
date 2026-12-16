@@ -2,7 +2,7 @@
 
 Исходный проект сайта Moon Launcher для Minecraft: публичная страница, каталог игровых материалов, новости, загрузка APK, административная панель, API и база Cloudflare D1.
 
-Полный исходный пакет сайта хранится в `moon-launcher-source.tar.gz.b64`. GitHub Actions извлекает его и публикует на Cloudflare Pages.
+Полный исходный пакет хранится в каталоге `moon-source-parts/` в виде проверяемых частей архива. GitHub Actions собирает их, проверяет SHA-256, извлекает сайт и публикует его на Cloudflare Pages.
 
 ## Для публикации
 
@@ -11,7 +11,7 @@
 - `CLOUDFLARE_ACCOUNT_ID` — ID аккаунта Cloudflare.
 - `MOON_ADMIN_TOKEN` — длинный случайный токен для входа в административную панель сайта.
 
-Затем открой Actions → Deploy Moon Launcher to Cloudflare Pages → Run workflow. Workflow создаёт D1 `moon-launcher-db`, создаёт Pages-проект `moon-launcher` при необходимости, применяет миграции, задаёт секрет администратора и развёртывает сайт.
+После добавления секретов открой Actions → Deploy Moon Launcher to Cloudflare Pages → Run workflow. Workflow создаёт D1 `moon-launcher-db`, создаёт Pages-проект `moon-launcher` при необходимости, применяет миграции, задаёт секрет администратора и развёртывает сайт.
 
 Целевой адрес: https://moon-launcher.pages.dev. Он станет доступен после успешного запуска workflow и подтверждения Cloudflare.
 
