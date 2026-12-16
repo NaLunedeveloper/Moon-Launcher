@@ -592,17 +592,6 @@ fun MainScreen(
                             translationX = contentShift.value
                         }
                 ) {
-                    val bannerContext = androidx.compose.ui.platform.LocalContext.current
-                    com.russoviller.cryogenic.legal.CryoUnofficialBanner(
-                        openLink = { url ->
-                            runCatching {
-                                bannerContext.startActivity(
-                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                        }
-                    )
                     TopBar(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -727,7 +716,7 @@ private fun <E: TitledNavKey> TopBar(
                 ) {
                     Icon(
                         modifier = Modifier.size(18.dp),
-                        painter = painterResource(if (inLauncherScreen) R.drawable.ic_cryo_snowflake else R.drawable.ic_arrow_back),
+                        painter = painterResource(if (inLauncherScreen) R.drawable.ic_moon_mark else R.drawable.ic_arrow_back),
                         contentDescription = stringResource(R.string.generic_back),
                         tint = CryoGlassColors.Deep
                     )
