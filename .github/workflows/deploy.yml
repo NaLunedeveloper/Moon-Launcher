@@ -230,6 +230,73 @@ jobs:
           print(f"Generated releases.json: {len(public)} public releases, {len(apk)} APK assets")
           if not apk:
               raise SystemExit("No public APK found; refusing to deploy a misleading download page")
+
+          # Render release cards at build time. This avoids browser-side GitHub API/CORS/rate-limit failures.
+          from html import escape
+          import re
+          page = Path("Moon-Launcher-Site/public/index.html")
+          html = page.read_text(encoding="utf-8")
+          cards = []
+          latest_apk_url = apk[0]["browser_download_url"]
+          for release in public:
+              assets = [a for a in release.get("assets", []) if a.get("name", "").lower().endswith(".apk")]
+              notes = (release.get("body") or "").strip()
+              notes = notes[:417] + "…" if len(notes) > 420 else notes
+              date = (release.get("published_at") or "")[:10]
+              badge = "Предварительная версия" if release.get("prerelease") else "Стабильный релиз"
+              card = [
+                  '<article class="moon-rel-card">',
+                  f'<span class="moon-rel-tag">{escape(badge)}</span>',
+                  f'<h3>{escape(release.get("name") or release.get("tag_name") or "Moon Launcher")}</h3>',
+                  f'<div class="moon-rel-date">{escape(release.get("tag_name") or "")} · {escape(date)}</div>',
+              ]
+              if notes:
+                  card.append(f'<p class="moon-rel-notes">{escape(notes)}</p>')
+              card.append('<div class="moon-rel-actions">')
+              for asset in assets:
+                  card.append(f'<a class="moon-rel-link" href="{escape(asset["browser_download_url"], quote=True)}" target="_blank" rel="noopener noreferrer">Скачать APK</a>')
+              card.append(f'<a class="moon-rel-link secondary" href="{escape(release["html_url"], quote=True)}" target="_blank" rel="noopener noreferrer">Страница релиза</a>')
+              card.append('</div></article>')
+              cards.append("".join(card))
+          grid = '<div id="moon-rel-grid" class="moon-rel-grid">' + "".join(cards) + '</div>'
+          html, count = re.subn(
+              r'<div id="moon-rel-grid" class="moon-rel-grid">.*?</div>',
+              lambda _: grid,
+              html,
+              count=1,
+              flags=re.S,
+          )
+          if count != 1:
+              raise SystemExit("Could not locate the GitHub releases grid in the website HTML")
+
+          # Remove the old client-side fetch script: cards and APK links are now static HTML.
+          marker = '<!-- MOON_GITHUB_RELEASES_WIDGET -->'
+          marker_pos = html.find(marker)
+          script_start = html.find('<script>', marker_pos)
+          script_end = html.find('</script>', script_start)
+          if marker_pos >= 0 and script_start >= 0 and script_end >= 0:
+              html = html[:script_start] + html[script_end + len('</script>'):]
+
+          # Update the original download panel and point its placeholder button at the actual APK.
+          anchor_pattern = re.compile(r'(<a\\b[^>]*href=["\\'](?:/)?#downloads["\\'][^>]*>)(.*?)(</a>)', re.S)
+          def update_download_anchor(match):
+              inner = match.group(2)
+              if "APK пока не опубликован" not in inner and "Публичный APK" not in inner:
+                  return match.group(0)
+              tag = re.sub(r'href=["\\'](?:/)?#downloads["\\']', 'href="' + latest_apk_url + '"', match.group(1), count=1)
+              inner = inner.replace("APK пока не опубликован", "Скачать APK")
+              inner = inner.replace("Публичный APK ещё не опубликован", "Скачать APK")
+              return tag + inner + match.group(3)
+          html = anchor_pattern.sub(update_download_anchor, html)
+          html = html.replace("Публичный APK ещё не опубликован", "APK опубликован")
+          html = html.replace("APK пока не опубликован", "APK опубликован")
+          html = html.replace("Ожидает релиз", "Доступен")
+          html = html.replace(
+              "Актуальный установочный файл появится здесь после публикации первого релиза.",
+              "Последняя версия Moon Launcher уже доступна для Android."
+          )
+          page.write_text(html, encoding="utf-8")
+          print(f"Rendered {len(public)} release cards and linked the original download panel to the latest APK.")
           PY
 
       - name: Validate Cloudflare secrets
