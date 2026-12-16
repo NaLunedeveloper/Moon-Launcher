@@ -1522,8 +1522,8 @@
     <string name="guide_editor_save">Закончив редактирование, не забудьте сохранить раскладку!</string>
     <string name="guide_tip_blank">Коснитесь пустого места, чтобы перейти к следующему шагу</string>
     <string name="guide_tip_finish">Коснитесь пустого места, чтобы завершить руководство</string>
-    <string name="about_Moon Launcher_author_text">Moon Launcher · NaLune</string>
-    <string name="theme_color_Moon Launcher">Криогенный</string>
+    <string name="about_moon_launcher_author_text">Moon Launcher · NaLune</string>
+    <string name="theme_color_moon_launcher">Moon Launcher</string>
     <string name="cryo_nav_home">Главная</string>
     <string name="cryo_nav_versions">Версии</string>
     <string name="cryo_nav_download">Загрузки</string>
@@ -2897,7 +2897,7 @@
     <string name="cryo_hud_list_pojarush">HUD PojaRush</string>
     <string name="cryo_hud_new_title">Новый HUD %1$s</string>
     <string name="cryo_hud_scheme_active">Используется в игре</string>
-    <string name="cryo_hud_scheme_Moon Launcher_desc">По умолчанию</string>
+    <string name="cryo_hud_scheme_moon_launcher_desc">По умолчанию</string>
     <string name="cryo_hud_scheme_fcl_desc">FoldCraft Launcher</string>
     <string name="cryo_hud_scheme_hint">У каждой системы свои HUD и редактор</string>
     <string name="cryo_hud_scheme_pojarush_desc">Раскладки PojaRush</string>
