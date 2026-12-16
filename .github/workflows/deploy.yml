@@ -278,7 +278,7 @@ jobs:
               html = html[:script_start] + html[script_end + len('</script>'):]
 
           # Update the original download panel and point its placeholder button at the actual APK.
-          anchor_pattern = re.compile(r"(<a\\b[^>]*href=[\"'](?:/)?#downloads[\"'][^>]*>)(.*?)(</a>)", re.S)
+          anchor_pattern = re.compile(r"(<a\b[^>]*href=[\"'](?:/)?#downloads[\"'][^>]*>)(.*?)(</a>)", re.S)
           def update_download_anchor(match):
               inner = match.group(2)
               if "APK пока не опубликован" not in inner and "Публичный APK" not in inner:
