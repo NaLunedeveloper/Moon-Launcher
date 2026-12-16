@@ -296,7 +296,31 @@ jobs:
               "Последняя версия Moon Launcher уже доступна для Android."
           )
           page.write_text(html, encoding="utf-8")
-          print(f"Rendered {len(public)} release cards and linked the original download panel to the latest APK.")
+
+          # Some download-panel labels are rendered by the site's bundled JavaScript.
+          # Update those source assets too so they cannot keep showing the old placeholder.
+          replacements = {
+              "Публичный APK ещё не опубликован": "APK опубликован",
+              "APK пока не опубликован": "Скачать APK",
+              "Ожидает релиз": "Доступен",
+              "Актуальный установочный файл появится здесь после публикации первого релиза.": "Последняя версия Moon Launcher уже доступна для Android.",
+          }
+          changed_files = 0
+          public_dir = Path("Moon-Launcher-Site/public")
+          for asset_path in public_dir.rglob("*"):
+              if not asset_path.is_file() or asset_path.suffix.lower() not in {".html", ".js", ".json"}:
+                  continue
+              try:
+                  source = asset_path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              updated_source = source
+              for old_text, new_text in replacements.items():
+                  updated_source = updated_source.replace(old_text, new_text)
+              if updated_source != source:
+                  asset_path.write_text(updated_source, encoding="utf-8")
+                  changed_files += 1
+          print(f"Rendered {len(public)} release cards, linked the latest APK, and updated download labels in {changed_files} site assets.")
           PY
 
       - name: Validate Cloudflare secrets
