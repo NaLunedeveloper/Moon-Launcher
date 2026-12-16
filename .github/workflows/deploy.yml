@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "moon-launcher-source-xz/07.part"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -57,6 +58,114 @@ jobs:
       - name: Run project build check
         working-directory: Moon-Launcher-Site
         run: node ./scripts/check-build.mjs
+
+      - name: Add automatic GitHub Releases section
+        working-directory: Moon-Launcher-Site
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          page = Path("public/index.html")
+          html = page.read_text(encoding="utf-8")
+          marker = '<!-- MOON_GITHUB_RELEASES_WIDGET -->'
+          if marker not in html:
+              widget = r"""<!-- MOON_GITHUB_RELEASES_WIDGET -->
+          <style>
+            #moon-github-releases{max-width:1100px;margin:64px auto 40px;padding:28px 20px;color:#f5f3ff;font-family:inherit}
+            #moon-github-releases .moon-rel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+            #moon-github-releases h2{margin:0;font-size:clamp(24px,4vw,34px);letter-spacing:-.03em}
+            #moon-github-releases .moon-rel-sub{opacity:.7;margin:8px 0 0}
+            #moon-github-releases .moon-rel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+            #moon-github-releases .moon-rel-card{background:linear-gradient(145deg,rgba(35,28,68,.96),rgba(15,18,38,.96));border:1px solid rgba(167,139,250,.24);border-radius:18px;padding:20px;box-shadow:0 12px 35px rgba(0,0,0,.2)}
+            #moon-github-releases .moon-rel-tag{display:inline-block;font-size:12px;padding:5px 9px;border-radius:999px;background:rgba(139,92,246,.2);color:#c4b5fd;margin-bottom:12px}
+            #moon-github-releases h3{margin:0 0 7px;font-size:20px;overflow-wrap:anywhere}
+            #moon-github-releases .moon-rel-date{font-size:12px;opacity:.65}
+            #moon-github-releases .moon-rel-notes{font-size:14px;line-height:1.55;opacity:.82;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}
+            #moon-github-releases .moon-rel-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+            #moon-github-releases .moon-rel-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:11px;background:#8b5cf6;color:white;text-decoration:none;font-weight:700;font-size:13px}
+            #moon-github-releases .moon-rel-link.secondary{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}
+            #moon-github-releases .moon-rel-status{opacity:.72;padding:18px 0}
+            #moon-github-releases .moon-rel-refresh{font-size:12px;opacity:.65}
+            #moon-github-releases-jump{position:fixed;right:16px;bottom:16px;z-index:9999;padding:11px 15px;border-radius:999px;background:#7c3aed;color:#fff;text-decoration:none;font:600 13px system-ui;box-shadow:0 6px 24px #0005}
+          </style>
+          <a id="moon-github-releases-jump" href="#moon-github-releases">Релизы Moon Launcher ↓</a>
+          <section id="moon-github-releases" aria-labelledby="moon-rel-title">
+            <div class="moon-rel-head">
+              <div><h2 id="moon-rel-title">Релизы Moon Launcher</h2><p class="moon-rel-sub">Последние версии и APK из официального GitHub.</p></div>
+              <span class="moon-rel-refresh">Список обновляется автоматически</span>
+            </div>
+            <div id="moon-rel-grid" class="moon-rel-grid"><p class="moon-rel-status">Загружаем релизы…</p></div>
+          </section>
+          <script>
+          (() => {
+            const root = document.getElementById('moon-rel-grid');
+            if (!root) return;
+            const api = 'https://api.github.com/repos/NaLunedeveloper/Moon-Launcher/releases?per_page=20';
+            const make = (tag, cls, value) => {
+              const el = document.createElement(tag);
+              if (cls) el.className = cls;
+              if (value !== undefined) el.textContent = value;
+              return el;
+            };
+            fetch(api, {headers:{Accept:'application/vnd.github+json'}})
+              .then(response => { if (!response.ok) throw new Error('GitHub API: ' + response.status); return response.json(); })
+              .then(releases => {
+                root.replaceChildren();
+                const visible = releases.filter(item => !item.draft);
+                if (!visible.length) {
+                  root.append(make('p','moon-rel-status','Пока нет опубликованных релизов. Первый APK появится здесь после публикации на GitHub.'));
+                  return;
+                }
+                visible.forEach(release => {
+                  const card = make('article','moon-rel-card');
+                  card.append(make('span','moon-rel-tag',release.prerelease ? 'Предварительная версия' : 'Стабильный релиз'));
+                  card.append(make('h3','',release.name || release.tag_name || 'Moon Launcher'));
+                  const date = release.published_at ? new Date(release.published_at).toLocaleDateString('ru-RU') : '';
+                  card.append(make('div','moon-rel-date',(release.tag_name || '') + (date ? ' · ' + date : '')));
+                  if (release.body) {
+                    const notes = make('p','moon-rel-notes',release.body.length > 420 ? release.body.slice(0,417) + '…' : release.body);
+                    card.append(notes);
+                  }
+                  const actions = make('div','moon-rel-actions');
+                  const apkAssets = (release.assets || []).filter(asset => /\.apk$/i.test(asset.name || ''));
+                  apkAssets.forEach(asset => {
+                    const link = make('a','moon-rel-link','Скачать APK');
+                    link.href = asset.browser_download_url;
+                    link.target = '_blank'; link.rel = 'noopener noreferrer';
+                    actions.append(link);
+                  });
+                  const details = make('a','moon-rel-link secondary','Страница релиза');
+                  details.href = release.html_url;
+                  details.target = '_blank'; details.rel = 'noopener noreferrer';
+                  actions.append(details);
+                  card.append(actions);
+                  root.append(card);
+                });
+              })
+              .catch(error => {
+                root.replaceChildren(make('p','moon-rel-status','Не удалось загрузить список релизов. Открой GitHub Releases напрямую.'));
+                const link = make('a','moon-rel-link secondary','Открыть GitHub Releases');
+                link.href = 'https://github.com/NaLunedeveloper/Moon-Launcher/releases';
+                link.target = '_blank'; link.rel = 'noopener noreferrer';
+                root.append(link);
+                console.error(error);
+              });
+          })();
+          </script>
+          """
+              match = list(re.finditer(r"</body\s*>", html, flags=re.IGNORECASE))
+              if match:
+                  end = match[-1].start()
+                  html = html[:end] + widget + "\n" + html[end:]
+              else:
+                  html += "\n" + widget
+              page.write_text(html, encoding="utf-8")
+              print("GitHub Releases widget added to public/index.html")
+          else:
+              print("GitHub Releases widget already present")
+          PY
 
       - name: Validate Cloudflare secrets
         shell: bash
