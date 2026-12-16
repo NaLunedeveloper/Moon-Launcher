@@ -1,0 +1,73 @@
+name: Moon Launcher source validation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "moon-source-parts/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-source:
+    name: Rebuild and verify website source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check archive parts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(find moon-source-parts -maxdepth 1 -type f -name '*.part' | wc -l)" -eq 14
+          for i in $(seq -w 1 14); do
+            test -s "moon-source-parts/${i}.part"
+          done
+
+      - name: Reassemble and inspect archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cat moon-source-parts/*.part | base64 --decode > /tmp/moon-launcher-source.tar.gz
+          gzip -t /tmp/moon-launcher-source.tar.gz
+          tar -tzf /tmp/moon-launcher-source.tar.gz > /tmp/moon-launcher-files.txt
+          echo "Archive file count: $(wc -l < /tmp/moon-launcher-files.txt)"
+          echo "Archive top-level paths:"
+          cut -d/ -f1 /tmp/moon-launcher-files.txt | sort -u
+          mkdir -p /tmp/moon-launcher-unpacked
+          tar -xzf /tmp/moon-launcher-source.tar.gz -C /tmp/moon-launcher-unpacked
+          find /tmp/moon-launcher-unpacked -maxdepth 3 -type f | sort | head -80
+          if [ -f /tmp/moon-launcher-unpacked/Moon-Launcher-Site/public/index.html ]; then
+            echo "SOURCE_ROOT=Moon-Launcher-Site" >> "$GITHUB_ENV"
+          elif [ -f /tmp/moon-launcher-unpacked/Moon-Launcher-Cloudflare/public/index.html ]; then
+            echo "SOURCE_ROOT=Moon-Launcher-Cloudflare" >> "$GITHUB_ENV"
+          else
+            echo "::error::Website index.html was not found inside the source archive"
+            exit 1
+          fi
+
+      - name: Check required project files
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ROOT="/tmp/moon-launcher-unpacked/$SOURCE_ROOT"
+          test -s "$ROOT/public/index.html"
+          test -s "$ROOT/functions/api/health.js"
+          test -s "$ROOT/migrations/0001_init.sql"
+          test -s "$ROOT/scripts/check-build.mjs"
+          node --version
+          node "$ROOT/scripts/check-build.mjs"
+
+      - name: Upload rebuilt source
+        uses: actions/upload-artifact@v4
+        with:
+          name: moon-launcher-rebuilt-source
+          path: /tmp/moon-launcher-unpacked/
+          if-no-files-found: error
+          retention-days: 7
