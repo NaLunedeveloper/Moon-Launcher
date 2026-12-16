@@ -19,7 +19,7 @@
 package com.russoviller.cryogenic.ui.screens.content
 
 import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
-import com.russoviller.cryogenic.ui.screens.content.home.CryoHome
+import com.russoviller.cryogenic.ui.screens.content.home.MoonHome
 import com.russoviller.cryogenic.ui.theme.cryoBorder
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -193,7 +193,7 @@ fun LauncherScreen(
                 openLauncherExtras = { openSettingsTab(NormalNavKey.Settings.LauncherExtras) }
             )
         }
-        CryoHome(
+        MoonHome(
             isVisible = isVisible,
             actions = actions
         )
