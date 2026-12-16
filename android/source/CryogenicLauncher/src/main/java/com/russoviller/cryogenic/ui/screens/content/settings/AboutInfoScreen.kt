@@ -504,16 +504,16 @@ private fun CryoAboutHeader(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            CryoLogo(modifier = Modifier.size(84.dp))
+            Text(text = "☾", style = MaterialTheme.typography.displayLarge, color = scheme.primary)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CryoAnimatedTitle(fontSize = 26)
+                Text(text = "MOON LAUNCHER", style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
                 Text(
                     text = stringResource(R.string.about_launcher_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant
                 )
                 Text(
-                    text = stringResource(R.string.about_cryogenic_author_text, BuildKeys.LAUNCHER_NAME),
+                    text = stringResource(R.string.about_cryogenic_author_text),
                     style = MaterialTheme.typography.titleSmall,
                     color = scheme.primary
                 )
@@ -521,7 +521,7 @@ private fun CryoAboutHeader(modifier: Modifier = Modifier) {
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
             com.russoviller.cryogenic.ui.components.CryoButton(
-                onClick = { runCatching { uriHandler.openUri("https://russoviller.shardweb.app/index.html#inicio") } }
+                onClick = { runCatching { uriHandler.openUri("https://moon-launcher.pages.dev") } }
             ) {
                 androidx.compose.material3.Icon(
                     modifier = Modifier.size(18.dp),
