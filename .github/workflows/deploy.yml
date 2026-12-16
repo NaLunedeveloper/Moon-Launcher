@@ -93,7 +93,7 @@ jobs:
           set -Eeuo pipefail
           API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects"
           AUTH=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
-          LIST=$(curl --fail-with-body --silent --show-error "${AUTH[@]}" "$API?per_page=100")
+          LIST=$(curl --fail-with-body --silent --show-error "${AUTH[@]}" "$API?per_page=10")
           jq -e '.success == true' <<< "$LIST" >/dev/null
           EXISTS=$(jq -r --arg name "$PAGES_PROJECT" '[.result[]? | select(.name == $name)] | length' <<< "$LIST")
           if [[ "$EXISTS" == "0" ]]; then
