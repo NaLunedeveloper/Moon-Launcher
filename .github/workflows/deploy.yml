@@ -102,7 +102,7 @@ jobs:
           (() => {
             const root = document.getElementById('moon-rel-grid');
             if (!root) return;
-            const api = 'https://api.github.com/repos/NaLunedeveloper/Moon-Launcher/releases?per_page=20';
+            const api = '/releases.json';
             const make = (tag, cls, value) => {
               const el = document.createElement(tag);
               if (cls) el.className = cls;
@@ -124,12 +124,12 @@ jobs:
                     (asset.name || '').toLowerCase().endsWith('.apk')
                   );
                   const leaf = [...document.querySelectorAll('body *')].filter(el =>
-                    el.children.length === 0 && el.textContent.trim() === 'APK пока не опубликован'
+                    el.children.length === 0 && /APK/i.test(el.textContent) && /не опубликован|ожидает релиз/i.test(el.textContent)
                   );
                   leaf.forEach(el => { el.textContent = 'APK опубликован'; });
                   const oldDescriptions = [...document.querySelectorAll('body *')].filter(el =>
                     el.children.length === 0 &&
-                    el.textContent.includes('Актуальный установочный файл появится здесь после публикации первого релиза.')
+                    /установочный файл появится здесь после публикации/i.test(el.textContent)
                   );
                   oldDescriptions.forEach(el => {
                     el.textContent = 'Последняя версия Moon Launcher уже доступна для Android.';
@@ -204,6 +204,32 @@ jobs:
               print("GitHub Releases widget added to public/index.html")
           else:
               print("GitHub Releases widget already present")
+          PY
+
+      - name: Generate static GitHub Releases data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p Moon-Launcher-Site/public
+          curl --fail-with-body --silent --show-error --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/NaLunedeveloper/Moon-Launcher/releases?per_page=20" \
+            -o Moon-Launcher-Site/public/releases.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("Moon-Launcher-Site/public/releases.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          if not isinstance(data, list):
+              raise SystemExit("GitHub releases response is not a JSON list")
+          public = [r for r in data if not r.get("draft")]
+          apk = [a for r in public for a in r.get("assets", []) if a.get("name", "").lower().endswith(".apk")]
+          print(f"Generated releases.json: {len(public)} public releases, {len(apk)} APK assets")
+          if not apk:
+              raise SystemExit("No public APK found; refusing to deploy a misleading download page")
           PY
 
       - name: Validate Cloudflare secrets
