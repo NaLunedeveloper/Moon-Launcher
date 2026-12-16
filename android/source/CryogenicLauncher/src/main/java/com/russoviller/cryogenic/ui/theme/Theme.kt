@@ -146,12 +146,12 @@ private fun baseLauncherColorScheme(
     colorTheme == ColorThemeType.VERDEJANTE -> if (darkTheme) customDark(color = Color(0xFF00FF53), style = PaletteStyle.Vibrant)
         else customLight(color = Color(0xFF00FF53), style = PaletteStyle.Vibrant)
     darkTheme -> when (colorTheme) {
-        ColorThemeType.CRYOGENIC -> cryogenicDark
+        ColorThemeType.CRYOGENIC -> dynamicColorScheme(primary = Color(0xFF8B5CF6), isDark = true, style = PaletteStyle.Vibrant)
         ColorThemeType.CUSTOM -> customDark(color = customColor, style = customPaletteStyle)
         else -> cryogenicDark
     }
     else -> when (colorTheme) {
-        ColorThemeType.CRYOGENIC -> cryogenicLight
+        ColorThemeType.CRYOGENIC -> dynamicColorScheme(primary = Color(0xFF7040D8), isDark = false, style = PaletteStyle.Vibrant)
         ColorThemeType.CUSTOM -> customLight(color = customColor, style = customPaletteStyle)
         else -> cryogenicLight
     }
