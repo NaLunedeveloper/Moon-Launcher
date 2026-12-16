@@ -108,7 +108,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          cat > wrangler-ci.toml <<EOF
+          cat > wrangler.toml <<EOF
           name = "moon-launcher"
           compatibility_date = "2026-12-16"
           pages_build_output_dir = "./public"
@@ -122,18 +122,18 @@ jobs:
 
       - name: Apply D1 migrations
         working-directory: Moon-Launcher-Site
-        run: npx --yes wrangler@4 d1 migrations apply "$DB_NAME" --remote --config wrangler-ci.toml
+        run: npx --yes wrangler@4 d1 migrations apply "$DB_NAME" --remote --config wrangler.toml
 
       - name: Set administrator secret
         working-directory: Moon-Launcher-Site
         env:
           ADMIN_SECRET_VALUE: ${{ secrets.MOON_ADMIN_TOKEN }}
         shell: bash
-        run: printf '%s' "$ADMIN_SECRET_VALUE" | npx --yes wrangler@4 pages secret put ADMIN_TOKEN --project-name "$PAGES_PROJECT" --config wrangler-ci.toml
+        run: printf '%s' "$ADMIN_SECRET_VALUE" | npx --yes wrangler@4 pages secret put ADMIN_TOKEN --project-name "$PAGES_PROJECT" --config wrangler.toml
 
       - name: Deploy website and API
         working-directory: Moon-Launcher-Site
-        run: npx --yes wrangler@4 pages deploy public --project-name "$PAGES_PROJECT" --branch main --config wrangler-ci.toml
+        run: npx --yes wrangler@4 pages deploy public --project-name "$PAGES_PROJECT" --branch main
 
       - name: Report deployment target
         run: 'echo "Deployment target: https://moon-launcher.pages.dev"'
