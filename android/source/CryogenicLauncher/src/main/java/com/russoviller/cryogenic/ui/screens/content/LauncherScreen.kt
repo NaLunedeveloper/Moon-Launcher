@@ -1,0 +1,716 @@
+/*
+ * Zalith Launcher 2
+ * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
+ */
+
+package com.russoviller.cryogenic.ui.screens.content
+
+import com.russoviller.cryogenic.ui.screens.content.home.CryoHomeActions
+import com.russoviller.cryogenic.ui.screens.content.home.CryoHome
+import com.russoviller.cryogenic.ui.theme.cryoBorder
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import com.russoviller.cryogenic.ui.components.CryoDropdownMenu as DropdownMenu
+import com.russoviller.cryogenic.ui.components.CryoDropdownMenuItem as DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.russoviller.cardgrid.state.rememberCardGridState
+import com.russoviller.guide.GuideSide
+import com.russoviller.guide.guideNode
+import com.russoviller.petlib.PetAnimation
+import com.russoviller.petlib.PetTapReaction
+import com.russoviller.cryogenic.R
+import com.russoviller.cryogenic.game.account.Account
+import com.russoviller.cryogenic.game.account.AccountsManager
+import com.russoviller.cryogenic.game.account.getAccountTypeName
+import com.russoviller.cryogenic.game.account.wardrobe.toArmModel
+import com.russoviller.cryogenic.game.version.installed.Version
+import com.russoviller.cryogenic.game.version.installed.VersionsManager
+import com.russoviller.cryogenic.setting.AllSettings
+import com.russoviller.cryogenic.setting.enums.ActionMenuSide
+import com.russoviller.cryogenic.ui.base.BaseScreen
+import com.russoviller.cryogenic.ui.components.AnimatedDirection
+import com.russoviller.cryogenic.ui.components.BackgroundCard
+import com.russoviller.cryogenic.ui.components.MarqueeText
+import com.russoviller.cryogenic.ui.components.PetModelView
+import com.russoviller.cryogenic.ui.components.ScalingActionButton
+import com.russoviller.cryogenic.ui.components.animated
+import com.russoviller.cryogenic.ui.components.rememberAnimatedContext
+import com.russoviller.cryogenic.ui.guide.GuideKeys
+import com.russoviller.cryogenic.ui.screens.NestedNavKey
+import com.russoviller.cryogenic.ui.screens.NormalNavKey
+import com.russoviller.cryogenic.ui.screens.content.elements.CommonVersionInfoLayout
+import com.russoviller.cryogenic.ui.screens.content.elements.PlayerFace
+import com.russoviller.cryogenic.ui.screens.content.elements.VersionIconImage
+import com.russoviller.cryogenic.ui.screens.content.home.HomeGrid
+import com.russoviller.cryogenic.ui.screens.content.home.LocalActionMenuDrag
+import com.russoviller.cryogenic.ui.screens.content.home.actionMenuDragAnchor
+import com.russoviller.cryogenic.ui.screens.content.home.actionMenuDragExclusion
+import com.russoviller.cryogenic.ui.screens.content.home.rememberActionMenuDragState
+import com.russoviller.cryogenic.ui.screens.content.home.server.LocalServerCardQuickPlay
+import com.russoviller.cryogenic.ui.screens.content.home.version.LocalHomeCardLauncher
+import com.russoviller.cryogenic.ui.screens.content.home.version.LocalHomeCardVersionSettings
+import com.russoviller.cryogenic.viewmodel.ScreenBackStackViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+private const val ContentWeight = 7f
+private const val ActionMenuWeight = 3f
+
+/**
+ * 操作菜单停泊槽位与屏幕边缘的间距
+ */
+private val ActionMenuOuterPadding = 12.dp
+
+@Composable
+fun LauncherScreen(
+    backStackViewModel: ScreenBackStackViewModel,
+    navigateToVersions: (Version) -> Unit,
+    onLaunchGame: (Version?) -> Unit,
+    onQuickPlayServer: (Version?, String) -> Unit,
+    onOpenLink: (String) -> Unit,
+    startGuideOnce: (GuideKeys.Keys) -> Unit,
+    openFileManager: () -> Unit = {},
+) {
+    BaseScreen(
+        screenKey = NormalNavKey.LauncherMain,
+        currentKey = backStackViewModel.mainScreen.currentKey
+    ) { isVisible ->
+        val openSettingsTab: (NormalNavKey.Settings) -> Unit = { tab ->
+            backStackViewModel.settingsScreen.clearWith(tab)
+            backStackViewModel.mainScreen.removeAndNavigateTo(
+                removes = backStackViewModel.clearBeforeNavKeys,
+                screenKey = backStackViewModel.settingsScreen
+            )
+        }
+        val actions = remember(backStackViewModel) {
+            CryoHomeActions(
+                launch = onLaunchGame,
+                openAccounts = {
+                    backStackViewModel.mainScreen.navigateTo(
+                        screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
+                    )
+                },
+                openVersions = {
+                    backStackViewModel.mainScreen.removeAndNavigateTo(
+                        remove = NestedNavKey.VersionSettings::class,
+                        screenKey = NormalNavKey.VersionsManager
+                    )
+                },
+                openVersionSettings = navigateToVersions,
+                downloadGame = { backStackViewModel.navigateToDownload(backStackViewModel.downloadGameScreen) },
+                downloadMods = { backStackViewModel.navigateToDownload(backStackViewModel.downloadModScreen) },
+                downloadModpacks = { backStackViewModel.navigateToDownload(backStackViewModel.downloadModPackScreen) },
+                downloadResourcePacks = { backStackViewModel.navigateToDownload(backStackViewModel.downloadResourcePackScreen) },
+                downloadShaders = { backStackViewModel.navigateToDownload(backStackViewModel.downloadShadersScreen) },
+                openFavorites = { backStackViewModel.navigateToDownload(backStackViewModel.downloadFavoritesScreen) },
+                openRendererSettings = { openSettingsTab(NormalNavKey.Settings.Renderer) },
+                openGameSettings = { openSettingsTab(NormalNavKey.Settings.Game) },
+                openControlSettings = { openSettingsTab(NormalNavKey.Settings.Control) },
+                openLauncherSettings = { openSettingsTab(NormalNavKey.Settings.Launcher) },
+                openJavaSettings = { openSettingsTab(NormalNavKey.Settings.JavaManager) },
+                openHudManager = { openSettingsTab(NormalNavKey.Settings.ControlManager) },
+                openAbout = { openSettingsTab(NormalNavKey.Settings.AboutInfo) },
+                downloadSaves = { backStackViewModel.navigateToDownload(backStackViewModel.downloadSavesScreen) },
+                openFiles = openFileManager,
+                openWebPage = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.RvWebPage) },
+                openWardrobe = {
+                    backStackViewModel.mainScreen.navigateTo(
+                        screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE, openWardrobe = true)
+                    )
+                },
+                openChunkEraser = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkEraser) },
+                openChunkBase = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.ChunkBase) },
+                openTikTokLive = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.TikTokLive) },
+                openCryoMods = { backStackViewModel.mainScreen.navigateTo(screenKey = NormalNavKey.CryoMods) },
+                openGamepadSettings = { openSettingsTab(NormalNavKey.Settings.Gamepad) },
+                openLauncherExtras = { openSettingsTab(NormalNavKey.Settings.LauncherExtras) }
+            )
+        }
+        CryoHome(
+            isVisible = isVisible,
+            actions = actions
+        )
+    }
+}
+
+@Composable
+private fun ContentMenu(
+    isVisible: Boolean,
+    onLaunchGame: (Version) -> Unit,
+    onQuickPlayServer: (Version?, String) -> Unit,
+    onOpenVersionSettings: (Version) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ctx = rememberAnimatedContext(isVisible = isVisible)
+    val gridState = rememberCardGridState()
+
+    CompositionLocalProvider(
+        LocalHomeCardLauncher provides onLaunchGame,
+        LocalHomeCardVersionSettings provides onOpenVersionSettings,
+        LocalServerCardQuickPlay provides onQuickPlayServer
+    ) {
+        HomeGrid(
+            state = gridState,
+            isVisible = isVisible,
+            modifier = modifier
+                .fillMaxSize()
+                .animated(ctx)
+        )
+    }
+}
+
+@Composable
+private fun AccountAvatarCenter(
+    modifier: Modifier = Modifier,
+    account: Account?,
+    refreshKey: Any? = null,
+    onClick: () -> Unit = {}
+) {
+    Box(
+        modifier = modifier
+            .clip(shape = MaterialTheme.shapes.extraLarge)
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(all = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (account != null) {
+                PlayerFace(
+                    account = account,
+                    avatarSize = 64.dp,
+                    refreshKey = refreshKey
+                )
+            } else {
+                Icon(
+                    modifier = Modifier.size(40.dp),
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = account?.username ?: stringResource(R.string.account_add_new_account),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                if (account != null) {
+                    Text(
+                        text = getAccountTypeName(account),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountAvatarRow(
+    modifier: Modifier = Modifier,
+    account: Account?,
+    refreshKey: Any? = null,
+) {
+    Row(
+        modifier = modifier.padding(all = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (account != null) {
+            PlayerFace(
+                modifier = Modifier.padding(start = 4.dp),
+                account = account,
+                avatarSize = 48.dp,
+                refreshKey = refreshKey
+            )
+        } else {
+            Icon(
+                modifier = Modifier.size(40.dp),
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null
+            )
+        }
+
+        Column(
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = account?.username ?: stringResource(R.string.account_add_new_account),
+                maxLines = 1,
+                style = MaterialTheme.typography.titleSmall
+            )
+            if (account != null) {
+                Text(
+                    text = getAccountTypeName(account),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VersionsContent(
+    onLaunchGame: (Version?) -> Unit,
+    toVersionManageScreen: () -> Unit,
+    toVersionSettingsScreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+    val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
+
+    var showList by remember { mutableStateOf(false) }
+    var versionManagerRow by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    Column(modifier = modifier) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .onGloballyPositioned { coordinates ->
+                            versionManagerRow = coordinates
+                        }
+                ) {
+                    VersionManagerLayout(
+                        isRefreshing = isRefreshing,
+                        version = version,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .fillMaxWidth(),
+                        swapToVersionManage = toVersionManageScreen,
+                        openListMenu = { showList = true },
+                    )
+                }
+                version?.takeIf { !isRefreshing && it.isValid() }?.let {
+                    IconButton(
+                        modifier = Modifier.padding(end = 8.dp),
+                        onClick = toVersionSettingsScreen
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings_filled),
+                            contentDescription = stringResource(R.string.versions_manage_settings)
+                        )
+                    }
+                }
+            }
+
+            val menuAnchor = versionManagerRow
+            val menuAnchorBounds = menuAnchor?.boundsInParent()
+            val menuAnchorX = menuAnchorBounds?.left ?: 0f
+            val menuAnchorHeight = menuAnchorBounds?.height ?: 0f
+
+            DropdownMenu(
+                expanded = showList && menuAnchor != null,
+                onDismissRequest = { showList = false },
+                modifier = Modifier.width(260.dp),
+                offset = DpOffset(
+                    x = with(LocalDensity.current) { menuAnchorX.toDp() },
+                    y = with(LocalDensity.current) { (-menuAnchorHeight).toDp() } - 8.dp
+                ),
+                shape = MaterialTheme.shapes.extraLarge
+            ) {
+                val versions by VersionsManager.versions.collectAsStateWithLifecycle()
+                versions.forEach { version0 ->
+                    DropdownMenuItem(
+                        text = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CommonVersionInfoLayout(
+                                    modifier = Modifier.weight(1f),
+                                    version = version0,
+                                    iconSize = 28.dp
+                                )
+                                IconButton(
+                                    onClick = {
+                                        onLaunchGame(version0)
+                                        showList = false
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_play_arrow_filled),
+                                        contentDescription = stringResource(R.string.main_launch_game),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        },
+                        onClick = {
+                            if (version == version0) return@DropdownMenuItem
+                            VersionsManager.saveVersion(version0)
+                            showList = false
+                        }
+                    )
+                }
+            }
+        }
+
+        val launchShape = MaterialTheme.shapes.medium
+        val scheme = MaterialTheme.colorScheme
+        ScalingActionButton(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(PaddingValues(horizontal = 12.dp))
+                .padding(bottom = 8.dp)
+                .background(
+                    brush = Brush.horizontalGradient(listOf(scheme.primary, scheme.tertiary, scheme.primary)),
+                    shape = launchShape
+                ),
+            shape = launchShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = scheme.onPrimary
+            ),
+            border = cryoBorder(1.5.dp),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+            onClick = {
+                onLaunchGame(null)
+            },
+            content = {
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    painter = painterResource(R.drawable.ic_play_arrow_filled),
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(6.dp))
+                MarqueeText(text = stringResource(R.string.main_launch_game).uppercase())
+            }
+        )
+    }
+}
+
+@Composable
+private fun ActionMenuCardContent(
+    modifier: Modifier = Modifier,
+    account: Account?,
+    onLaunchGame: (Version?) -> Unit,
+    toAccountManageScreen: () -> Unit,
+    toVersionManageScreen: () -> Unit,
+    toVersionSettingsScreen: () -> Unit,
+) {
+    BackgroundCard(
+        modifier = Modifier
+            .actionMenuDragAnchor()
+            .guideNode(GuideKeys.Main.Step.CardDrag)
+            .then(modifier),
+        shape = MaterialTheme.shapes.extraLarge
+    ) {
+        ConstraintLayout(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val (accountAvatar, versionManagerLayout) = createRefs()
+
+            AccountAvatarCenter(
+                modifier = Modifier
+                    .constrainAs(accountAvatar) {
+                        top.linkTo(parent.top)
+                        bottom.linkTo(versionManagerLayout.top)
+                        start.linkTo(parent.start)
+                        end.linkTo(parent.end)
+                    }.guideNode(
+                        key = GuideKeys.Main.Step.Account,
+                        preferSide = GuideSide.Below
+                    ),
+                account = account,
+                onClick = toAccountManageScreen
+            )
+
+            VersionsContent(
+                modifier = Modifier.constrainAs(versionManagerLayout) {
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                    bottom.linkTo(parent.bottom)
+                },
+                onLaunchGame = onLaunchGame,
+                toVersionManageScreen = toVersionManageScreen,
+                toVersionSettingsScreen = toVersionSettingsScreen,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionMenuTallerContent(
+    modifier: Modifier = Modifier,
+    account: Account?,
+    dockedSide: ActionMenuSide,
+    onLaunchGame: (Version?) -> Unit,
+    toAccountManageScreen: () -> Unit,
+    toVersionManageScreen: () -> Unit,
+    toVersionSettingsScreen: () -> Unit,
+) {
+    val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = Modifier
+            .actionMenuDragAnchor()
+            .guideNode(
+                key = GuideKeys.Main.Step.CardDrag,
+                holeRadius = 0.dp,
+            )
+            .then(modifier),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        // 偏航角符号与停泊侧相反，让模型面向屏幕内容一侧
+        val yaw = Math.toRadians(
+            ((if (dockedSide == ActionMenuSide.START) 35.0 else -(35.0)) * (if (isRtl) -1 else 1))
+        ).toFloat()
+
+        val armModel = account?.skinModelType?.toArmModel()
+        val skinStamp = account?.getSkinFile()?.lastModified()
+        val capeStamp = account?.getDisplayCapeFile()?.let { if (it.exists()) it.lastModified() else 0L }
+        val skinBytes by produceState<ByteArray?>(null, account, refreshWardrobe, skinStamp) {
+            value = withContext(Dispatchers.IO) {
+                account?.getSkinFile()?.takeIf { it.exists() }
+                    ?.inputStream()?.use { it.readBytes() }
+            }
+        }
+        val capeBytes by produceState<ByteArray?>(null, account, refreshWardrobe, capeStamp) {
+            value = withContext(Dispatchers.IO) {
+                account?.getDisplayCapeFile()?.takeIf { it.exists() }
+                    ?.inputStream()?.use { it.readBytes() }
+            }
+        }
+
+        PetModelView(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            skin = skinBytes,
+            cape = capeBytes,
+            arm = armModel,
+            yaw = yaw,
+            animation = PetAnimation.Idle,
+            tapReaction = PetTapReaction.Interact,
+            dragYaw = false
+        )
+
+        BackgroundCard(
+            modifier = Modifier
+                .guideNode(
+                    key = GuideKeys.Main.Step.Account,
+                    preferSide = GuideSide.Above,
+                    holeRadius = 28.dp
+                )
+                .fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            onClick = toAccountManageScreen
+        ) {
+            AccountAvatarRow(
+                modifier = Modifier.fillMaxWidth(),
+                account = account,
+            )
+        }
+
+        BackgroundCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+        ) {
+            VersionsContent(
+                modifier = Modifier.fillMaxWidth(),
+                onLaunchGame = onLaunchGame,
+                toVersionManageScreen = toVersionManageScreen,
+                toVersionSettingsScreen = toVersionSettingsScreen,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionMenu(
+    isVisible: Boolean,
+    isTaller: Boolean,
+    dockedSide: ActionMenuSide,
+    onLaunchGame: (Version?) -> Unit,
+    swapDirection: AnimatedDirection,
+    pickUpScale: () -> Float,
+    modifier: Modifier = Modifier,
+    toAccountManageScreen: () -> Unit = {},
+    toVersionManageScreen: () -> Unit = {},
+    toVersionSettingsScreen: () -> Unit = {}
+) {
+    val ctx = rememberAnimatedContext(isVisible = isVisible)
+
+    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+
+    val contentModifier = modifier.graphicsLayer {
+        val scale = pickUpScale()
+        scaleX = scale
+        scaleY = scale
+    }.animated(ctx, from = swapDirection)
+
+    if (isTaller) {
+        ActionMenuTallerContent(
+            modifier = contentModifier,
+            account = account,
+            dockedSide = dockedSide,
+            onLaunchGame = onLaunchGame,
+            toAccountManageScreen = toAccountManageScreen,
+            toVersionManageScreen = toVersionManageScreen,
+            toVersionSettingsScreen = toVersionSettingsScreen,
+        )
+    } else {
+        ActionMenuCardContent(
+            modifier = contentModifier,
+            account = account,
+            onLaunchGame = onLaunchGame,
+            toAccountManageScreen = toAccountManageScreen,
+            toVersionManageScreen = toVersionManageScreen,
+            toVersionSettingsScreen = toVersionSettingsScreen,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun VersionManagerLayout(
+    isRefreshing: Boolean,
+    version: Version?,
+    swapToVersionManage: () -> Unit,
+    openListMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .actionMenuDragExclusion()
+            .clip(shape = MaterialTheme.shapes.large)
+            .combinedClickable(
+                role = Role.Button,
+                onClick = swapToVersionManage,
+                onLongClick = {
+                    if (version != null) openListMenu()
+                }
+            ).guideNode(
+                key = GuideKeys.Main.Step.VersionList,
+                preferSide = GuideSide.Above,
+            ).padding(PaddingValues(all = 8.dp))
+    ) {
+        if (isRefreshing) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                LoadingIndicator(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .align(Alignment.Center)
+                )
+            }
+        } else {
+            VersionIconImage(
+                version = version,
+                modifier = Modifier
+                    .size(28.dp)
+                    .align(Alignment.CenterVertically)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            if (version == null) {
+                Text(
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .basicMarquee(iterations = Int.MAX_VALUE),
+                    text = stringResource(R.string.versions_manage_no_versions),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .align(Alignment.CenterVertically)
+                ) {
+                    Text(
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                        text = version.getVersionName(),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
+                    if (version.isValid()) {
+                        Text(
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                            text = version.getVersionSummary(),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

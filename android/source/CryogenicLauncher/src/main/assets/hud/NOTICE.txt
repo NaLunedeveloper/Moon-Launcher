@@ -1,0 +1,20 @@
+fcl_default.json
+  "Default" controller of Fold Craft Launcher (FCL), by Tungsten / FCL-Team.
+  Source: https://github.com/FCL-Team/FoldCraftLauncher (FCL/src/main/assets/controllers/00000000.json,
+  commit 00c17f8404d35b224b2d3767697d8eb56deceb69).
+  License: GNU General Public License v3.0. Included unmodified so the FCL HUD scheme of
+  Cryogenic Launcher (also GPLv3) has its usual default layout.
+
+The FCL and PojaRush HUD file formats are read and written by Cryogenic Launcher's own,
+independent implementation (com.russoviller.cryogenic.hud).
+
+pojarush_bedrock_default.json
+  "Bedrock Default V1.0" HUD of the PojaRush launcher, by WandersTest3.
+  Source: https://github.com/WandersTest3/Pojarush_Test3 (Pojarush/src/main/assets/controls/Bedrock_Default_V1.0.json,
+  commit 7cd74a3c67d046d3dd4e6a4c7e711204f8d8f04f), with "author" and the "bedrock" marker added.
+  The PojaRush Bedrock HUD system is used with the author's permission, only in the PojaRush HUD
+  scheme of Cryogenic Launcher. Button images are not included (they are imported by the user).
+
+res/drawable-nodpi/img_hud_pojarush.webp
+  PojaRush launcher icon (WandersTest3/Pojarush_Test3), used with the author's permission
+  only to identify the PojaRush HUD system.

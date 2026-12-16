@@ -1,0 +1,10 @@
+{
+  "id": "russoviller.cryowidgets",
+  "name": "CryoWidgets",
+  "version": "1.0.0",
+  "author": "RussoViller",
+  "description": "API 3 showcase: floating widgets in the game (YouTube player and notes) and a Quick commands window. Turn them on in the game: Cryo-Mode > CryoMods.",
+  "website": "https://github.com/RussoViller/Cryogenic-Launcher",
+  "gameMain": "com.russoviller.cryowidgets.WidgetsGameMod",
+  "apiVersion": 3
+}

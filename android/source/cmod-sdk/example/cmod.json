@@ -1,0 +1,9 @@
+{
+  "id": "russoviller.example",
+  "name": "Example Tools",
+  "version": "1.0.0",
+  "author": "RussoViller",
+  "description": "Example mod: files, worlds and controls in the launcher's style.",
+  "main": "com.russoviller.cmodexample.ExampleMod",
+  "apiVersion": 1
+}
