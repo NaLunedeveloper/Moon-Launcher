@@ -222,6 +222,50 @@ path.write_text(text, encoding="utf-8")
 print("Moon Launcher home branding, version card and play button applied.")
 PY
 
+
+ICON_DIR="$MODULE/src/main/res/drawable-nodpi"
+mkdir -p "$ICON_DIR"
+curl --fail --location --silent --show-error --retry 3 --max-time 60 \
+  "https://moon-launcher.pages.dev/assets/moon-logo.webp" \
+  -o "$ICON_DIR/moon_logo.webp"
+
+python3 - "$ICON_DIR/moon_logo.webp" "$MODULE/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" "$MODULE/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml" "$MODULE/src/main/res/drawable/ic_launcher_background.xml" <<'PY'
+from pathlib import Path
+import sys
+
+icon = Path(sys.argv[1])
+data = icon.read_bytes()
+if len(data) < 16 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+    raise SystemExit("The website icon URL did not return a valid WebP image.")
+if len(data) > 2_000_000:
+    raise SystemExit("The website icon is unexpectedly large; refusing to package it.")
+print(f"Verified official Moon website icon: {len(data)} bytes")
+
+for filename in sys.argv[2:4]:
+    path = Path(filename)
+    content = path.read_text(encoding="utf-8")
+    old = '@mipmap/ic_launcher_foreground'
+    new = '@drawable/moon_logo'
+    if old in content:
+        content = content.replace(old, new)
+    elif new not in content:
+        raise SystemExit(f"Could not safely update adaptive icon: {path}")
+    path.write_text(content, encoding="utf-8")
+
+background = Path(sys.argv[4])
+background.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="45"
+        android:startColor="#080916"
+        android:centerColor="#21164B"
+        android:endColor="#080916"
+        android:type="linear" />
+    <size android:height="3dp" />
+</shape>
+""", encoding="utf-8")
+PY
+
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
 echo "Moon Launcher identity and dark cosmic palette prepared on Zalith Launcher 1."
