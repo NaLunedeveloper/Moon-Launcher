@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "moon-source-parts/16.part"
+      - "moon-launcher-source.tar.gz.b64"
   workflow_dispatch:
 
 permissions:
@@ -23,22 +23,17 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          for n in $(seq 1 16); do
-            printf -v part '%02d' "$n"
-            test -s "moon-source-parts/${part}.part"
-          done
-          test "$(find moon-source-parts -maxdepth 1 -type f -name '*.part' | wc -l)" -eq 16
-          cat moon-source-parts/*.part > /tmp/moon-launcher-source.tar.gz.b64
-          base64 --decode /tmp/moon-launcher-source.tar.gz.b64 > /tmp/moon-launcher-source.tar.gz
+          test -s moon-launcher-source.tar.gz.b64
+          base64 --decode moon-launcher-source.tar.gz.b64 > /tmp/moon-launcher-source.tar.gz
           echo "96ecfd4d6f7ffc017348ba5b4c0f0660c55648f8ae4c73f5acd5d3c829fd67b4  /tmp/moon-launcher-source.tar.gz" | sha256sum --check
           gzip -t /tmp/moon-launcher-source.tar.gz
           tar -tzf /tmp/moon-launcher-source.tar.gz > /tmp/moon-launcher-files.txt
-          echo "Archive file count: $(wc -l < /tmp/moon-launcher-files.txt)"
           mkdir -p /tmp/moon-launcher-unpacked
           tar -xzf /tmp/moon-launcher-source.tar.gz -C /tmp/moon-launcher-unpacked
           test -s /tmp/moon-launcher-unpacked/Moon-Launcher-Site/public/index.html
           test -s /tmp/moon-launcher-unpacked/Moon-Launcher-Site/migrations/0001_init.sql
           test -s /tmp/moon-launcher-unpacked/Moon-Launcher-Site/functions/api/health.js
+          echo "Archive file count: $(wc -l < /tmp/moon-launcher-files.txt)"
 
       - name: Set up Node
         uses: actions/setup-node@v4
