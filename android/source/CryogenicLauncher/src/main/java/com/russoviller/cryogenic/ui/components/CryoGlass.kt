@@ -69,12 +69,12 @@ data class CryoSpec(
 )
 
 private val CryogenicSpec = CryoSpec(
-    ice = Color(0xFF7FD8FF),
-    iceSoft = Color(0xFF4FB8F0),
-    aurora = Color(0xFF6FE3D2),
-    frost = Color(0xFFE6F7FF),
-    deep = Color(0xFF061226),
-    navy = Color(0xFF0B1E3A)
+    ice = Color(0xFFB58BFF),
+    iceSoft = Color(0xFF7040D8),
+    aurora = Color(0xFF5CC8FF),
+    frost = Color(0xFFF3ECFF),
+    deep = Color(0xFF080516),
+    navy = Color(0xFF17102F)
 )
 
 /** Tema Prateado: metal escovado, do aço ao prata claro. */
