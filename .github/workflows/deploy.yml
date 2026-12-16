@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "moon-launcher-source.tar.gz.b64"
+      - "moon-source-parts/manifest.sha256"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -29,20 +29,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate secrets and source archive
+      - name: Validate secrets and source parts
         shell: bash
         run: |
           set -Eeuo pipefail
           [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
           [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
           [[ -n "$MOON_ADMIN_TOKEN" ]] || { echo "::error::Missing Actions secret MOON_ADMIN_TOKEN"; exit 1; }
-          test -s moon-launcher-source.tar.gz.b64 || { echo "::error::Source archive moon-launcher-source.tar.gz.b64 is missing"; exit 1; }
+          test -s moon-source-parts/manifest.sha256
+          compgen -G "moon-source-parts/*.part" >/dev/null || { echo "::error::Missing source archive parts"; exit 1; }
 
-      - name: Extract and validate Moon Launcher source
+      - name: Reassemble and verify source archive
         shell: bash
         run: |
           set -Eeuo pipefail
-          base64 --decode moon-launcher-source.tar.gz.b64 > moon-launcher-source.tar.gz
+          cat moon-source-parts/*.part | base64 --decode > moon-launcher-source.tar.gz
+          EXPECTED=$(cut -d' ' -f1 moon-source-parts/manifest.sha256)
+          ACTUAL=$(sha256sum moon-launcher-source.tar.gz | cut -d' ' -f1)
+          [[ "$EXPECTED" == "$ACTUAL" ]] || { echo "::error::Source archive checksum mismatch"; exit 1; }
           tar -xzf moon-launcher-source.tar.gz
           test -s Moon-Launcher-Site/public/index.html
           test -s Moon-Launcher-Site/migrations/0001_init.sql
