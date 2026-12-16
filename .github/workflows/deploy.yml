@@ -29,20 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate secrets and source parts
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
-          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
-          [[ -n "$MOON_ADMIN_TOKEN" ]] || { echo "::error::Missing Actions secret MOON_ADMIN_TOKEN"; exit 1; }
-          test -s moon-source-parts/01.part
-          test -s moon-source-parts/14.part
-
       - name: Reassemble and validate archive
         shell: bash
         run: |
           set -Eeuo pipefail
+          test -s moon-source-parts/01.part
+          test -s moon-source-parts/14.part
           cat moon-source-parts/*.part | base64 --decode > moon-launcher-source.tar.gz
           gzip -t moon-launcher-source.tar.gz
           tar -tzf moon-launcher-source.tar.gz >/dev/null
@@ -50,6 +42,14 @@ jobs:
           test -s Moon-Launcher-Site/public/index.html
           test -s Moon-Launcher-Site/migrations/0001_init.sql
           test -s Moon-Launcher-Site/functions/api/health.js
+
+      - name: Validate Cloudflare secrets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          [[ -n "$MOON_ADMIN_TOKEN" ]] || { echo "::error::Missing Actions secret MOON_ADMIN_TOKEN"; exit 1; }
 
       - uses: actions/setup-node@v4
         with:
