@@ -114,6 +114,45 @@ jobs:
               .then(releases => {
                 root.replaceChildren();
                 const visible = releases.filter(item => !item.draft);
+
+                // Keep the original download panel in sync with GitHub Releases.
+                const latestApkRelease = visible.find(item =>
+                  (item.assets || []).some(asset => (asset.name || '').toLowerCase().endsWith('.apk'))
+                );
+                if (latestApkRelease) {
+                  const apk = (latestApkRelease.assets || []).find(asset =>
+                    (asset.name || '').toLowerCase().endsWith('.apk')
+                  );
+                  const leaf = [...document.querySelectorAll('body *')].filter(el =>
+                    el.children.length === 0 && el.textContent.trim() === 'APK пока не опубликован'
+                  );
+                  leaf.forEach(el => { el.textContent = 'APK опубликован'; });
+                  const oldDescriptions = [...document.querySelectorAll('body *')].filter(el =>
+                    el.children.length === 0 &&
+                    el.textContent.includes('Актуальный установочный файл появится здесь после публикации первого релиза.')
+                  );
+                  oldDescriptions.forEach(el => {
+                    el.textContent = 'Последняя версия Moon Launcher уже доступна для Android.';
+                  });
+                  const downloadPanels = [...document.querySelectorAll('body section')].filter(section =>
+                    section.innerText && section.innerText.includes('ANDROID · APK')
+                  );
+                  downloadPanels.forEach(panel => {
+                    if (panel.querySelector('[data-moon-live-apk]')) return;
+                    const link = document.createElement('a');
+                    link.dataset.moonLiveApk = 'true';
+                    link.className = 'moon-rel-link';
+                    link.textContent = 'Скачать APK';
+                    link.href = apk.browser_download_url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    const status = [...panel.querySelectorAll('*')].find(el =>
+                      el.children.length === 0 && el.textContent.trim() === 'APK опубликован'
+                    );
+                    (status || panel).insertAdjacentElement('afterend', link);
+                  });
+                }
+
                 if (!visible.length) {
                   root.append(make('p','moon-rel-status','Пока нет опубликованных релизов. Первый APK появится здесь после публикации на GitHub.'));
                   return;
