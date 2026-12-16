@@ -1,4 +1,4 @@
-name: Import Android Launcher Source
+name: Start Moon Launcher Zalith 1 Build
 
 on:
   workflow_dispatch:
@@ -7,68 +7,18 @@ on:
       - "android/IMPORT_NOW"
 
 permissions:
-  contents: write
   actions: write
+  contents: read
 
 concurrency:
-  group: import-moon-android-source
+  group: start-moon-zalith1-build
   cancel-in-progress: false
 
 jobs:
-  import:
-    name: Import Cryogenic-based Android source
+  start:
+    name: Start pinned Zalith 1 build
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      UPSTREAM_URL: https://github.com/RussoViller/Cryogenic-Launcher.git
-      UPSTREAM_COMMIT: edd333d79f7d85dc3571aa394aed57039a5c243f
-
     steps:
-      - name: Checkout Moon Launcher repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-
-      - name: Check target folder and available disk
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          if [[ -f android/source/gradlew ]]; then
-            echo "::error::Android source already exists at android/source. Import was stopped to avoid overwriting it."
-            exit 1
-          fi
-          mkdir -p android/source
-          df -h .
-
-      - name: Fetch pinned upstream source
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          git init /tmp/cryogenic-source
-          git -C /tmp/cryogenic-source remote add origin "$UPSTREAM_URL"
-          git -C /tmp/cryogenic-source fetch --depth 1 origin "$UPSTREAM_COMMIT"
-          git -C /tmp/cryogenic-source checkout --detach FETCH_HEAD
-          ACTUAL="$(git -C /tmp/cryogenic-source rev-parse HEAD)"
-          test "$ACTUAL" = "$UPSTREAM_COMMIT"
-          echo "Imported upstream commit: $ACTUAL" | tee android/UPSTREAM_COMMIT.txt
-          rsync -a --exclude='.git' /tmp/cryogenic-source/ android/source/
-          test -s android/source/gradlew
-          test -s android/source/LICENSE
-          test -s android/source/NOTICE
-          test -s android/source/CryogenicLauncher/src/main/assets/legal/RVCL.md
-          echo "Source file count: $(find android/source -type f | wc -l)"
-          du -sh android/source
-
-      - name: Commit imported Android source
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android/source android/UPSTREAM_COMMIT.txt
-          git commit -m "Import Cryogenic-based Android launcher source"
-          git push origin HEAD:main
-
       - name: Start Android ARM64 build
         env:
           GH_TOKEN: ${{ github.token }}
