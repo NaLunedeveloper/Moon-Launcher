@@ -136,4 +136,4 @@ jobs:
         run: npx --yes wrangler@4 pages deploy public --project-name "$PAGES_PROJECT" --branch main --config wrangler-ci.toml
 
       - name: Report deployment target
-        run: echo "Deployment target: https://moon-launcher.pages.dev"
+        run: 'echo "Deployment target: https://moon-launcher.pages.dev"'
