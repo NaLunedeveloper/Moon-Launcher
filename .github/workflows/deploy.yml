@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "moon-launcher-source.tar.xz"
+      - "moon-launcher-source-xz/07.part"
   workflow_dispatch:
 
 permissions:
@@ -34,7 +34,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          test -s moon-launcher-source.tar.xz
+          for n in $(seq 1 7); do
+            printf -v part '%02d' "$n"
+            test -s "moon-launcher-source-xz/${part}.part"
+          done
+          test "$(find moon-launcher-source-xz -maxdepth 1 -type f -name '*.part' | wc -l)" -eq 7
+          cat moon-launcher-source-xz/*.part | base64 --decode > moon-launcher-source.tar.xz
           echo "b3524b41310f10250bda3a58ca7fdf55b12607eb196f5fece53f0a59d889bac4  moon-launcher-source.tar.xz" | sha256sum --check
           xz -t moon-launcher-source.tar.xz
           tar -tJf moon-launcher-source.tar.xz > /tmp/moon-launcher-files.txt
