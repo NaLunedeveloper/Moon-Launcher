@@ -1522,8 +1522,8 @@
     <string name="guide_editor_save">Once you\'re done editing, remember to save your control layout!</string>
     <string name="guide_tip_blank">Tap any blank area to continue to the next step</string>
     <string name="guide_tip_finish">Tap any blank area to finish the guide</string>
-    <string name="about_Moon Launcher_author_text">Moon Launcher · NaLune</string>
-    <string name="theme_color_Moon Launcher">Moon Launcher</string>
+    <string name="about_moon_launcher_author_text">Moon Launcher · NaLune</string>
+    <string name="theme_color_moon_launcher">Moon Launcher</string>
     <string name="cryo_nav_home">Home</string>
     <string name="cryo_nav_versions">Versions</string>
     <string name="cryo_nav_download">Download</string>
@@ -2032,7 +2032,7 @@
     <string name="language_finnish" translatable="false">Suomi</string>
     <string name="language_icelandic" translatable="false">Íslenska</string>
     <string name="language_hindi" translatable="false">हिन्दी</string>
-    <string name="about_Moon Launcher_author_title" translatable="false">RussoViller</string>
+    <string name="about_moon_launcher_author_title" translatable="false">RussoViller</string>
     <string name="cryo_idle_title">Rest Mode</string>
     <string name="cryo_idle_enter">Enter Rest Mode</string>
     <string name="cryo_idle_exit">Leave Rest Mode</string>
@@ -2926,7 +2926,7 @@
     <string name="cryo_hud_list_pojarush">PojaRush HUDs</string>
     <string name="cryo_hud_new_title">New %1$s HUD</string>
     <string name="cryo_hud_scheme_active">In use in game</string>
-    <string name="cryo_hud_scheme_Moon Launcher_desc">Default</string>
+    <string name="cryo_hud_scheme_moon_launcher_desc">Default</string>
     <string name="cryo_hud_scheme_fcl_desc">FoldCraft Launcher</string>
     <string name="cryo_hud_scheme_hint">Each system has its own HUDs and editor</string>
     <string name="cryo_hud_scheme_pojarush_desc">PojaRush layouts</string>
