@@ -1,1 +1,3 @@
-Imported upstream commit: edd333d79f7d85dc3571aa394aed57039a5c243f
+ZalithLauncher/ZalithLauncher
+Pinned commit: ed8a5c873b25f19d08aef5bdfc1084fd9aff836c
+Base: Zalith Launcher 1 (archived upstream)
