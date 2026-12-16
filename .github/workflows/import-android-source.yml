@@ -2,6 +2,9 @@ name: Import Android Launcher Source
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "android/IMPORT_NOW"
 
 permissions:
   contents: write
