@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "moon-launcher-source.tar.xz"
+      - "moon-launcher-source-xz/07.part"
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,17 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          test -s moon-launcher-source.tar.xz
-          echo "b3524b41310f10250bda3a58ca7fdf55b12607eb196f5fece53f0a59d889bac4  moon-launcher-source.tar.xz" | sha256sum --check
-          xz -t moon-launcher-source.tar.xz
-          tar -tJf moon-launcher-source.tar.xz > /tmp/moon-launcher-files.txt
+          for n in $(seq 1 7); do
+            printf -v part '%02d' "$n"
+            test -s "moon-launcher-source-xz/${part}.part"
+          done
+          test "$(find moon-launcher-source-xz -maxdepth 1 -type f -name '*.part' | wc -l)" -eq 7
+          cat moon-launcher-source-xz/*.part | base64 --decode > /tmp/moon-launcher-source.tar.xz
+          echo "b3524b41310f10250bda3a58ca7fdf55b12607eb196f5fece53f0a59d889bac4  /tmp/moon-launcher-source.tar.xz" | sha256sum --check
+          xz -t /tmp/moon-launcher-source.tar.xz
+          tar -tJf /tmp/moon-launcher-source.tar.xz > /tmp/moon-launcher-files.txt
           mkdir -p /tmp/moon-launcher-unpacked
-          tar -xJf moon-launcher-source.tar.xz -C /tmp/moon-launcher-unpacked
+          tar -xJf /tmp/moon-launcher-source.tar.xz -C /tmp/moon-launcher-unpacked
           test -s /tmp/moon-launcher-unpacked/Moon-Launcher-Site/public/index.html
           test -s /tmp/moon-launcher-unpacked/Moon-Launcher-Site/migrations/0001_init.sql
           test -s /tmp/moon-launcher-unpacked/Moon-Launcher-Site/functions/api/health.js
