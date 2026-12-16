@@ -19,6 +19,9 @@ jobs:
     name: Start pinned Zalith 1 build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Moon Launcher
+        uses: actions/checkout@v4
+
       - name: Start Android ARM64 build
         env:
           GH_TOKEN: ${{ github.token }}
