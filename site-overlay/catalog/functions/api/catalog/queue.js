@@ -12,11 +12,10 @@ export async function onRequestGet({ request, env }) {
   }
   try {
     const result = await env.DB.prepare(
-      \`SELECT id, title, description, category, minecraft_versions, source_launcher,
-              file_name, file_size, created_at, owner_account_id
-         FROM moon_catalog_items
-        WHERE status = 'pending'
-        ORDER BY created_at ASC LIMIT 100\`
+      "SELECT id, title, description, category, minecraft_versions, source_launcher, " +
+      "file_name, file_size, created_at, owner_account_id " +
+      "FROM moon_catalog_items WHERE status = 'pending' " +
+      "ORDER BY created_at ASC LIMIT 100"
     ).all();
     return json({ ok: true, items: result.results || [] });
   } catch {
