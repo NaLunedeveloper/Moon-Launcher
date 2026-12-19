@@ -66,11 +66,15 @@ jobs:
           tar -xJf "$RUNNER_TEMP/moon-site-overlay.tar.xz" -C "$RUNNER_TEMP/moon-site-overlay"
           test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/register.js"
           test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js"
+          test -s site-overlay/owner-flow/link-offline-minecraft.js
+          test -s site-overlay/owner-flow/0002_offline_minecraft_link.sql
           test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js"
           cp -a "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/." Moon-Launcher-Site/
           cp site-overlay/owner-flow/_auth.js Moon-Launcher-Site/functions/_auth.js
           cp site-overlay/owner-flow/register.js Moon-Launcher-Site/functions/api/auth/register.js
           cp site-overlay/owner-flow/link-minecraft.js Moon-Launcher-Site/functions/api/auth/link-minecraft.js
+          cp site-overlay/owner-flow/link-offline-minecraft.js Moon-Launcher-Site/functions/api/auth/link-offline-minecraft.js
+          cp site-overlay/owner-flow/0002_offline_minecraft_link.sql Moon-Launcher-Site/migrations/0002_offline_minecraft_link.sql
           cp site-overlay/owner-flow/account.js Moon-Launcher-Site/public/account/account.js
           echo "Creator role is granted only after Minecraft Services confirms the NaLune profile."
           test -s Moon-Launcher-Site/public/index.html
