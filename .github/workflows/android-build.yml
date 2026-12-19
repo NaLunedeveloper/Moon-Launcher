@@ -143,7 +143,7 @@ jobs:
           cp "$ZL2/ZalithLauncher/src/main/res/raw/angle_license.txt" "$RAW/"
           printf 'Zalith Launcher 2 renderer package source: %s\n' "$ZALITH2_COMMIT" > "$RAW/moon_renderer_upstream.txt"
 
-          for library in libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so libvgpu.so; do
+          for library in libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
             test -s "$DEST/$library"
             echo "Required additional renderer library verified: $library"
           done
@@ -190,7 +190,7 @@ jobs:
             test -s "$LIB/$library"
             echo "ARM64 library OK: $library"
           done
-          for renderer in GL4ESRenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
+          for renderer in GL4ESRenderer VGPURenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
             grep -q "${renderer}()" "$JAVA/Renderers.kt"
           done
           echo "All eight built-in renderer implementations are registered."
@@ -219,7 +219,7 @@ jobs:
           test -n "$APK"
           CONTENTS="$(mktemp)"
           unzip -Z1 "$APK" > "$CONTENTS"
-          for library in libgl4es_114.so libOSMesa_8.so libOSMesa_2121.so libOSMesa_2300d.so libvulkan_freedreno.so libvirgl_test_server.so libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
+          for library in libgl4es_114.so libOSMesa_8.so libOSMesa_2121.so libOSMesa_2300d.so libvulkan_freedreno.so libvirgl_test_server.so libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so libvgpu.so; do
             grep -Eq "(^|/)arm64-v8a/$library$" "$CONTENTS"
             echo "APK contains ARM64 renderer library: $library"
           done
