@@ -138,6 +138,30 @@ layout_path, settings_path = map(Path, sys.argv[1:3])
 layout = layout_path.read_text(encoding="utf-8")
 if 'android:id="@+id/moonImportPresetLayout"' not in layout:
     marker = '''            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:id="@+id/moonPreloadLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:padding="@dimen/_12sdp">
+                <TextView
+                    android:id="@+id/moonPreload_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:text="Подготовить Minecraft в фоне"
+                    android:textColor="@color/black_or_white" />
+                <TextView
+                    android:id="@+id/moonPreload_summary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/moonPreload_title"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:text="Проверка файлов, загрузка недостающих ресурсов и библиотек." />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
         </androidx.appcompat.widget.LinearLayoutCompat>
 
     </androidx.appcompat.widget.LinearLayoutCompat>'''
@@ -180,6 +204,9 @@ imports = [
     "import androidx.activity.result.ActivityResultLauncher",
     "import androidx.activity.result.contract.ActivityResultContracts",
     "import com.movtery.zalithlauncher.feature.catalog.MoonCryoImporter",
+    "import com.movtery.zalithlauncher.feature.version.VersionsManager",
+    "import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader",
+    "import net.kdt.pojavlaunch.tasks.MinecraftDownloader",
     "import com.movtery.zalithlauncher.task.Task",
     "import com.movtery.zalithlauncher.task.TaskExecutors"
 ]
@@ -221,6 +248,32 @@ if "override fun onCreate(savedInstanceState: Bundle?)" not in settings:
 call = '''
         BaseSettingsWrapper(context, binding.moonImportPresetLayout) {
             moonCryoPicker?.launch(arrayOf("*/*"))
+        }
+
+        BaseSettingsWrapper(context, binding.moonPreloadLayout) {
+            val current = VersionsManager.getCurrentVersion()
+            if (current == null) {
+                Toast.makeText(context, "Сначала выбери установленную версию Minecraft.", Toast.LENGTH_LONG).show()
+            } else {
+                val versionName = current.getVersionName()
+                Toast.makeText(context, "Подготовка Minecraft " + versionName + " выполняется в фоне.", Toast.LENGTH_LONG).show()
+                MinecraftDownloader().start(
+                    AsyncMinecraftDownloader.getListedVersion(versionName),
+                    versionName,
+                    object : AsyncMinecraftDownloader.DoneListener {
+                        override fun onDownloadDone() {
+                            TaskExecutors.runInUIThread {
+                                Toast.makeText(context, "Minecraft " + versionName + " готов к запуску.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        override fun onDownloadFailed(throwable: Throwable) {
+                            TaskExecutors.runInUIThread {
+                                Toast.makeText(context, "Подготовка не завершена: " + (throwable.message ?: "ошибка загрузки"), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                )
+            }
         }
 '''
 if "binding.moonImportPresetLayout" not in settings:
