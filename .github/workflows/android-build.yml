@@ -177,6 +177,10 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
+      - name: Apply Alpha 2 version cache and UI performance improvements
+        shell: bash
+        run: bash android/patches/alpha2-performance.sh
+
       - name: Add Moon Account and protected Android admin console
         shell: bash
         run: bash android/patches/add-moon-account.sh
