@@ -3,7 +3,7 @@ name: Moon Launcher Android (Zalith 1)
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -180,6 +180,21 @@ jobs:
         shell: bash
         run: bash android/patches/add-moon-account.sh
 
+      - name: Add Moon Account as an in-game Yggdrasil provider
+        shell: bash
+        run: bash android/patches/alpha5-moon-game-account.sh
+
+      - name: Verify Moon Yggdrasil game account integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          grep -q 'ensureMoonYggdrasilServer()' "$JAVA/ui/fragment/AccountFragment.kt"
+          grep -q 'https://moon-launcher.pages.dev/api/yggdrasil/' "$JAVA/ui/fragment/AccountFragment.kt"
+          grep -q 'serverName == "Moon Account"' "$JAVA/feature/accounts/OtherLoginHelper.kt"
+          grep -q 'OtherLoginApi.refresh(context, account, true' "$JAVA/feature/accounts/AccountUtils.kt"
+          echo "Moon Account is configured as a game login provider; saved credentials are not persisted."
+
       - name: Verify Moon Account integration
         shell: bash
         run: |
@@ -271,6 +286,7 @@ jobs:
           retention-days: 30
 
       - name: Publish Zalith 1 based prerelease
+        if: github.ref != 'refs/heads/alpha5/moon-catalog-account'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
