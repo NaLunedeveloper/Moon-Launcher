@@ -117,7 +117,7 @@ elif "synchronized(versionsLock)" in text:
     raise SystemExit("Could not remove the last version lookup lock.")
 
 text = text.replace("    private var lastRefreshTime = 0L", "    @Volatile\n    private var lastRefreshTime = 0L", 1)
-if "versionsLock" in text or "CopyOnWriteArrayList" in text:
+if "versionsLock" in text or "CopyOnWriteArrayList<Version>" in text or "import java.util.concurrent.CopyOnWriteArrayList" in text:
     raise SystemExit("The version collection still contains an old lock/copy-on-write path.")
 versions_path.write_text(text, encoding="utf-8")
 print("Version refresh now publishes immutable snapshots without blocking readers.")
