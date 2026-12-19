@@ -12,6 +12,9 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Restore site source archive
@@ -50,6 +53,26 @@ jobs:
           tar -xJf overlay/site-overlay.tar.xz -C inspect-overlay
           cp -a inspect-overlay/. inspect/
           cd inspect && zip -qr ../moon-launcher-site-source.zip .
+      - name: Read-only Moon Account database diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/d1/database"
+          AUTH=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
+          LIST=$(curl --fail-with-body --silent --show-error "${AUTH[@]}" "$API?per_page=100")
+          jq -e '.success == true' <<< "$LIST" >/dev/null
+          DB_ID=$(jq -r '.result[]? | select(.name == "moon-launcher-db") | .uuid' <<< "$LIST" | head -n1)
+          test -n "$DB_ID" && test "$DB_ID" != "null"
+          cat > wrangler.toml <<EOF
+          name = "moon-launcher-db-inspection"
+          compatibility_date = "2026-12-16"
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "moon-launcher-db"
+          database_id = "$DB_ID"
+          EOF
+          npx --yes wrangler@4 d1 execute moon-launcher-db --remote --config wrangler.toml --command "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','index') AND name IN ('accounts','sessions','audit_log','idx_accounts_single_owner','d1_migrations') ORDER BY type, name;"
+          npx --yes wrangler@4 d1 execute moon-launcher-db --remote --config wrangler.toml --command "SELECT COUNT(*) AS account_count FROM accounts;"
       - uses: actions/upload-artifact@v4
         with:
           name: moon-launcher-site-source-inspection
