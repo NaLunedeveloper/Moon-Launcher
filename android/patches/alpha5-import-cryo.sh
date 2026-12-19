@@ -13,8 +13,9 @@ package com.movtery.zalithlauncher.feature.catalog
 import android.content.Context
 import android.net.Uri
 import net.kdt.pojavlaunch.customcontrols.MoonLayoutImporter
-import net.kdt.pojavlaunch.utils.path.PathManager
+import com.movtery.zalithlauncher.utils.path.PathManager
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -28,9 +29,17 @@ object MoonCryoImporter {
 
     fun import(context: Context, uri: Uri): String {
         val raw = context.contentResolver.openInputStream(uri)?.use { input ->
-            val bytes = input.readNBytes(MAX_BYTES + 1)
-            require(bytes.size <= MAX_BYTES) { "Файл раскладки больше 4 МБ." }
-            String(bytes, Charsets.UTF_8)
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= MAX_BYTES) { "Файл раскладки больше 4 МБ." }
+                output.write(buffer, 0, count)
+            }
+            String(output.toByteArray(), Charsets.UTF_8)
         } ?: error("Не удалось открыть JSON-файл.")
 
         val root = runCatching { JSONObject(raw) }
