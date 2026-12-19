@@ -519,11 +519,11 @@ helper = r'''
                 "SelectableEnv" -> {
                     val enabled = entry.isNull("check") || entry.optBoolean("check", true)
                     val value = entry.optJSONObject("items")?.optString("defaultValue").orEmpty()
-                    if (enabled && value.isNotEmpty()) environment[key] = value
+                    if (enabled && value.isNotEmpty()) environment[key] = envPath(key, value)
                 }
                 "CustomizableEnv" -> {
                     val value = entry.optString("defaultValue", "")
-                    if (value.isNotEmpty() && value != "null") environment[key] = value
+                    if (value.isNotEmpty() && value != "null") environment[key] = envPath(key, value)
                 }
                 "ToggleableEnv" -> {
                     if (entry.optBoolean("toggle", true)) {
