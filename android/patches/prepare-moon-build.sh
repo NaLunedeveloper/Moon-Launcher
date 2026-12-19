@@ -269,3 +269,313 @@ PY
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
 echo "Moon Launcher identity and dark cosmic palette prepared on Zalith Launcher 1."
+
+
+# Merge renderer implementations from the pinned Zalith Launcher 2 native packages
+# while keeping Zalith Launcher 1 as Moon Launcher's Android launcher base.
+cat > "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/renderers/KopperZinkRenderer.kt" <<'EOF'
+package com.movtery.zalithlauncher.renderer.renderers
+
+import com.movtery.zalithlauncher.renderer.RendererInterface
+
+class KopperZinkRenderer : RendererInterface {
+    override fun getRendererId(): String = "opengles3_desktopgl_zink_kopper"
+    override fun getUniqueIdentifier(): String = "0fa435e2-46df-45c9-906c-b29606aaef00"
+    override fun getRendererName(): String = "Kopper Zink"
+    override fun getRendererEnv(): Lazy<Map<String, String>> = lazy { mapOf("LIBGL_ES" to "3") }
+    override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
+    override fun getRendererLibrary(): String = "libglxshim.so"
+    override fun getRendererEGL(): String = "libEGL_mesa.so"
+}
+EOF
+
+cat > "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/renderers/NGGL4ESRenderer.kt" <<'EOF'
+package com.movtery.zalithlauncher.renderer.renderers
+
+import com.movtery.zalithlauncher.renderer.RendererInterface
+
+class NGGL4ESRenderer : RendererInterface {
+    override fun getRendererId(): String = "opengles3"
+    override fun getUniqueIdentifier(): String = "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31"
+    override fun getRendererName(): String = "Krypton Wrapper"
+    override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
+        mapOf(
+            "LIBGL_USE_MC_COLOR" to "1",
+            "LIBGL_GL" to "31",
+            "LIBGL_ES" to "3",
+            "LIBGL_NORMALIZE" to "1",
+            "LIBGL_NOERROR" to "1"
+        )
+    }
+    override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
+    override fun getRendererLibrary(): String = "libng_gl4es.so"
+}
+EOF
+
+cat > "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/renderers/MobileGluesRenderer.kt" <<'EOF'
+package com.movtery.zalithlauncher.renderer.renderers
+
+import com.movtery.zalithlauncher.renderer.RendererInterface
+import com.movtery.zalithlauncher.utils.path.PathManager
+import java.io.File
+
+class MobileGluesRenderer : RendererInterface {
+    override fun getRendererId(): String = "opengles3_mobileglues"
+    override fun getUniqueIdentifier(): String = "acaf8100-bbaf-4d68-b30d-38bf42fcd640"
+    override fun getRendererName(): String = "MobileGlues"
+    override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
+        val configDirectory = File(PathManager.DIR_FILE, "mobileglues").apply { mkdirs() }
+        mapOf(
+            "LIBGL_ES" to "3",
+            "LIBGL_EGL" to "libmobileglues.so",
+            "MG_DIR_PATH" to configDirectory.absolutePath
+        )
+    }
+    override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
+    override fun getRendererLibrary(): String = "libmobileglues.so"
+    override fun getRendererEGL(): String = "libmobileglues.so"
+}
+EOF
+
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/Renderers.kt" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+anchor = "import com.movtery.zalithlauncher.renderer.renderers.GL4ESRenderer\n"
+extra = (
+    "import com.movtery.zalithlauncher.renderer.renderers.KopperZinkRenderer\n"
+    "import com.movtery.zalithlauncher.renderer.renderers.MobileGluesRenderer\n"
+    "import com.movtery.zalithlauncher.renderer.renderers.NGGL4ESRenderer\n"
+)
+if anchor not in text:
+    if not all(line in text for line in extra.splitlines()):
+        raise SystemExit("Could not locate renderer import insertion point.")
+else:
+    text = text.replace(anchor, anchor + extra, 1)
+
+old_list = """        addRenderers(
+            GL4ESRenderer(),
+            VulkanZinkRenderer(),
+            VirGLRenderer(),
+            FreedrenoRenderer(),
+            PanfrostRenderer()
+        )"""
+new_list = """        addRenderers(
+            NGGL4ESRenderer(),
+            GL4ESRenderer(),
+            KopperZinkRenderer(),
+            MobileGluesRenderer(),
+            VirGLRenderer(),
+            FreedrenoRenderer(),
+            PanfrostRenderer()
+        )"""
+if old_list in text:
+    text = text.replace(old_list, new_list, 1)
+elif new_list not in text:
+    raise SystemExit("Could not safely replace the built-in renderer list.")
+
+old_check = 'if (renderer.getRendererId().contains("vulkan") && !deviceHasVulkan) return@forEach'
+new_check = 'if ((renderer.getRendererId().contains("vulkan") || renderer.getRendererId().contains("zink_kopper")) && !deviceHasVulkan) return@forEach'
+if old_check in text:
+    text = text.replace(old_check, new_check, 1)
+elif new_check not in text:
+    raise SystemExit("Could not locate Vulkan compatibility check.")
+
+path.write_text(text, encoding="utf-8")
+PY
+
+python3 - "$MODULE/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = '        if (!rendererId.startsWith("opengles")) {\n            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");'
+new = '        if (!rendererId.startsWith("opengles") || rendererId.contains("zink_kopper")) {\n            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");\n            envMap.put("MESA_GL_VERSION_OVERRIDE", "4.6");\n            envMap.put("MESA_GLSL_VERSION_OVERRIDE", "460");'
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not safely enable Mesa setup for Kopper Zink.")
+path.write_text(text, encoding="utf-8")
+PY
+
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/plugins/renderer/RendererPluginManager.kt" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+if "import org.json.JSONArray" not in text:
+    anchor = "import net.kdt.pojavlaunch.utils.ZipUtils\n"
+    if anchor not in text:
+        raise SystemExit("Could not locate renderer plugin imports.")
+    text = text.replace(anchor, anchor + "import org.json.JSONArray\nimport org.json.JSONObject\n", 1)
+
+old_prefix = """        if (info.flags and ApplicationInfo.FLAG_SYSTEM == 0) {
+            val metaData = info.metaData ?: return
+            if (
+                metaData.getBoolean("fclPlugin", false) ||"""
+new_prefix = """        if (info.flags and ApplicationInfo.FLAG_SYSTEM == 0) {
+            val metaData = info.metaData ?: return
+            if (metaData.containsKey("fclPlugin_V2")) {
+                parseV2Plugin(context, info, metaData)
+                return
+            }
+            if (
+                metaData.getBoolean("fclPlugin", false) ||"""
+if old_prefix in text:
+    text = text.replace(old_prefix, new_prefix, 1)
+elif new_prefix not in text:
+    raise SystemExit("Could not safely insert the FCL renderer V2 plugin check.")
+
+helper = r'''
+    /**
+     * FCL / Zalith Renderer Plugin V2 support.
+     * Paths prefixed with **| refer to native libraries inside the plugin APK.
+     */
+    private fun parseV2Plugin(
+        context: Context,
+        info: ApplicationInfo,
+        metaData: android.os.Bundle
+    ) {
+        val configResource = runCatching { metaData.getInt("fclPlugin_V2", 0) }.getOrDefault(0)
+        if (configResource == 0) return
+
+        val configText = runCatching {
+            context.packageManager.getResourcesForApplication(info).getString(configResource)
+        }.getOrElse { error ->
+            Logging.e("RendererPlugin", "Failed to read V2 renderer config from \${info.packageName}", error)
+            return
+        }
+        val config = runCatching { JSONObject(configText) }.getOrElse { error ->
+            Logging.e("RendererPlugin", "Invalid V2 renderer config from \${info.packageName}", error)
+            return
+        }
+
+        val nativeDirectory = info.nativeLibraryDir
+        val rendererId = config.optString("rendererId").takeIf { it.isNotBlank() } ?: return
+        val displayName = config.optString("displayName").takeIf { it.isNotBlank() } ?: info.packageName
+
+        fun pluginPath(value: String): String =
+            if (value.startsWith("**|")) "/\${value.removePrefix("**|")}" else value
+
+        fun envPath(key: String, value: String): String {
+            if (!value.startsWith("**|")) return value
+            val library = value.removePrefix("**|")
+            return if (key == "LIB_MESA_NAME" || key == "MESA_LIBRARY" || key == "DLOPEN") {
+                library
+            } else {
+                "$nativeDirectory/$library"
+            }
+        }
+
+        val environment = mutableMapOf<String, String>()
+        val dlopen = mutableListOf<String>()
+
+        fun addDlopen(raw: String) {
+            raw.split(',').map { it.trim().removePrefix("**|") }
+                .filter { it.isNotEmpty() }
+                .forEach { dlopen.add(it) }
+        }
+
+        val entries = config.optJSONArray("env") ?: JSONArray()
+        for (index in 0 until entries.length()) {
+            val entry = entries.optJSONObject(index) ?: continue
+            val type = entry.optString("type")
+            val key = entry.optString("key")
+            if (key.isBlank()) continue
+
+            when (type) {
+                "NormalEnv" -> {
+                    val value = envPath(key, entry.optString("value"))
+                    if (key == "DLOPEN") addDlopen(value)
+                    else environment[key] = value
+                }
+                "SelectableEnv" -> {
+                    val enabled = entry.isNull("check") || entry.optBoolean("check", true)
+                    val value = entry.optJSONObject("items")?.optString("defaultValue").orEmpty()
+                    if (enabled && value.isNotEmpty()) environment[key] = value
+                }
+                "CustomizableEnv" -> {
+                    val value = entry.optString("defaultValue", "")
+                    if (value.isNotEmpty() && value != "null") environment[key] = value
+                }
+                "ToggleableEnv" -> {
+                    if (entry.optBoolean("toggle", true)) {
+                        environment[key] = envPath(key, entry.optString("value"))
+                    }
+                }
+            }
+        }
+
+        val extraDlopen = config.optJSONArray("dlopenLibPaths") ?: JSONArray()
+        for (index in 0 until extraDlopen.length()) {
+            addDlopen(extraDlopen.optString(index))
+        }
+
+        val finalRendererId = environment.remove("POJAV_RENDERER") ?: rendererId
+        val label = runCatching {
+            context.packageManager.getApplicationLabel(info).toString()
+        }.getOrDefault(info.packageName)
+        val plugin = ApkRendererPlugin(
+            finalRendererId,
+            "$displayName (\${context.getString(R.string.setting_renderer_from_plugins, label)})",
+            info.packageName,
+            pluginPath(config.optString("rendererGLPath")),
+            pluginPath(config.optString("rendererEGLPath")).progressEglName(nativeDirectory),
+            nativeDirectory,
+            environment,
+            dlopen.distinct(),
+            info.packageName
+        )
+        rendererPluginList.removeAll { it.uniqueIdentifier == plugin.uniqueIdentifier }
+        apkRendererPluginList.removeAll { it.uniqueIdentifier == plugin.uniqueIdentifier }
+        rendererPluginList.add(plugin)
+        apkRendererPluginList.add(plugin)
+    }
+
+'''
+anchor = "    private fun String.progressEglName(libPath: String): String =\n"
+if helper.strip() not in text:
+    if anchor not in text:
+        raise SystemExit("Could not locate V2 renderer helper insertion point.")
+    text = text.replace(anchor, helper + anchor, 1)
+
+path.write_text(text, encoding="utf-8")
+print("Renderer union and FCL/Zalith V2 plugin support applied.")
+PY
+
+cat > "$MODULE/src/main/res/raw/moon_renderer_sources.txt" <<'EOF'
+Moon Launcher renderer components
+Base launcher: Zalith Launcher 1.
+Additional built-in implementations are adapted from Zalith Launcher 2:
+- NG-GL4ES / Krypton Wrapper
+- Kopper Zink
+- MobileGlues
+Original Zalith Launcher 1 implementations retained:
+- GL4ES
+- VirGL
+- Freedreno
+- Panfrost
+Renderer plugins: FCL/Zalith V1 and FCL Renderer Plugin V2 metadata format.
+Compatibility layers and Vulkan GPU drivers are not listed as standalone renderers.
+See the project repository's android/RENDERER_SOURCES.md for source and license references.
+EOF
+
+python3 - "$MODULE/gradle.properties" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+text = text.replace("launcher_version_code=1020", "launcher_version_code=1030")
+text = text.replace("launcher_version_name=0.2.0-alpha1", "launcher_version_name=0.3.0-alpha1")
+path.write_text(text, encoding="utf-8")
+PY
+
+grep -Fq 'applicationId = appId' "$BUILD_FILE"
+grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
+echo "Moon Launcher renderer superset prepared on Zalith Launcher 1."
