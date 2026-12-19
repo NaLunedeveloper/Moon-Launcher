@@ -7,7 +7,7 @@ MODULE="$SOURCE/ZalithLauncher"
 BUILD_FILE="$MODULE/build.gradle.kts"
 
 if [[ ! -f "$SOURCE/gradlew" || ! -f "$BUILD_FILE" ]]; then
-  echo "Zalith Launcher 1 source is missing. Run the Android build workflow to fetch it." >&2
+  echo "Pinned Android source is missing. Run the Android build workflow to fetch it." >&2
   exit 1
 fi
 
@@ -32,7 +32,7 @@ def replace_once(old: str, new: str, label: str) -> None:
 replace_once(
     'val nameId = "com.movtery.zalithlauncher"',
     'val nameId = "com.movtery.zalithlauncher"\nval appId = "com.nalune.moonlauncher"',
-    "Zalith namespace"
+    "Android namespace"
 )
 replace_once(
     'val storageProviderId = "$nameId.storage_provider"',
@@ -56,8 +56,8 @@ PY
 cat > "$MODULE/gradle.properties" <<'EOF'
 launcher_name=MoonLauncher
 launcher_app_name=Moon Launcher
-launcher_version_code=1050
-launcher_version_name=0.5.0-alpha1
+launcher_version_code=1051
+launcher_version_name=0.5.0-alpha2
 EOF
 
 python3 - "$MODULE/src/main/res/values/colors.xml" "$MODULE/src/main/res/values-night/colors_night.xml" <<'PY'
@@ -268,7 +268,7 @@ PY
 
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
-echo "Moon Launcher identity and dark cosmic palette prepared on Zalith Launcher 1."
+echo "Moon Launcher identity, dark cosmic palette and native renderers prepared."
 
 
 # Merge renderer implementations from the pinned Zalith Launcher 2 native packages
@@ -571,21 +571,19 @@ print("Renderer union and FCL/Zalith V2 plugin support applied.")
 PY
 
 cat > "$MODULE/src/main/res/raw/moon_renderer_sources.txt" <<'EOF'
-Moon Launcher renderer components
-Base launcher: Zalith Launcher 1.
-Additional built-in implementations are adapted from Zalith Launcher 2:
+Moon Launcher graphics components
+Built-in ARM64 graphics backends:
 - NG-GL4ES / Krypton Wrapper
 - Kopper Zink
 - MobileGlues
-Original Zalith Launcher 1 implementations retained:
 - GL4ES
-- VGPU (legacy FCL backend; Minecraft up to 1.16.5)
+- VGPU (legacy graphics backend; Minecraft up to 1.16.5)
 - VirGL
 - Freedreno
 - Panfrost
-Renderer plugins: FCL/Zalith V1 and FCL Renderer Plugin V2 metadata format.
+Compatible renderer plugins use the supported plugin metadata formats.
 Compatibility layers and Vulkan GPU drivers are not listed as standalone renderers.
-See the project repository's android/RENDERER_SOURCES.md for source and license references.
+Third-party license and copyright notices are preserved in the application license files.
 EOF
 
 python3 - "$MODULE/gradle.properties" <<'PY'
