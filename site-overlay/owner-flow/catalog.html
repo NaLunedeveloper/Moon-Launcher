@@ -125,10 +125,10 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     const type = typeInput.value;
     const accept = {
       build:'.zip,.mrpack', resourcepack:'.zip,.mcpack', shaderpack:'.zip',
-      mod:'.jar', layout:'.json', customization:'.json,.cryo'
+      mod:'.jar', layout:'.json', customization:'.json'
     };
     fileInput.accept = accept[type] || '';
-    fileHint.textContent = type==='customization' ? 'Поддерживаются JSON и Cryogenic .cryo (до 100 МБ).' : 'Допустимые форматы для выбранного типа: '+fileInput.accept;
+    fileHint.textContent = type==='customization' ? 'Поддерживаются JSON-пресеты Moon и совместимые конфигурации.' : 'Допустимые форматы для выбранного типа: '+fileInput.accept;
   }
   typeInput.addEventListener('change', updateFileAccept);
   updateFileAccept();
