@@ -30,6 +30,14 @@ Then profile and address the largest measured costs in order:
 4. Unnecessary startup initialization and work performed before the home screen is usable.
 5. Native renderer/game memory issues only where traces identify an actionable launcher-side cause.
 
+## Implemented optimization pass
+
+- Replaced repeated copy-on-write version collection updates with a locked ArrayList and immutable snapshots for readers.
+- Enabled Glide memory/disk caching for custom version icons instead of decoding them again on each bind.
+- Removed full-list entry animations during version list refresh and added a small RecyclerView item cache.
+- Reduced the JVM initial heap to a conservative fraction of the configured maximum (128–512 MB), while leaving `-Xmx` unchanged. The configured maximum remains the user's memory setting.
+
+These are code-level optimizations, not measured FPS or RAM guarantees. Alpha 4 must be profiled against alpha 3 on the same device before claiming numeric performance gains.
 ## Acceptance checks
 
 - Existing account types (Microsoft, third-party, Local/offline) remain available.
