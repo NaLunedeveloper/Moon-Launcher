@@ -33,6 +33,22 @@ jobs:
           mkdir -p inspect
           cp site-files.txt inspect/
           cp -a unpacked/Moon-Launcher-Site inspect/
+          mkdir -p overlay
+          : > overlay/site-overlay.b64
+          for n in $(seq -w 0 10); do
+            cat "site-overlay/base64/${n}.part" >> overlay/site-overlay.b64
+          done
+          for i in $(seq 0 5); do
+            printf -v n '%02d' "$i"
+            cat "site-overlay/base64/11/${n}.part" >> overlay/site-overlay.b64
+          done
+          cat site-overlay/base64/12.part >> overlay/site-overlay.b64
+          base64 --decode overlay/site-overlay.b64 > overlay/site-overlay.tar.xz
+          echo "6f0c7ff51881ad04d4d0ee8b4f6b6dcd4c2a91b55e14b54a2b7c5152a9eb14e0  overlay/site-overlay.tar.xz" | sha256sum --check
+          xz -t overlay/site-overlay.tar.xz
+          mkdir -p inspect-overlay
+          tar -xJf overlay/site-overlay.tar.xz -C inspect-overlay
+          cp -a inspect-overlay/. inspect/
           cd inspect && zip -qr ../moon-launcher-site-source.zip .
       - uses: actions/upload-artifact@v4
         with:
