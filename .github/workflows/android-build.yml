@@ -1,4 +1,5 @@
 name: Moon Launcher Android (Zalith 1)
+# Alpha 5 is built as an artifact; it must never overwrite the Alpha 4 release tag.
 
 on:
   workflow_dispatch:
