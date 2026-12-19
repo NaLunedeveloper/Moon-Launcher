@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 150
     env:
       ZALITH_COMMIT: ed8a5c873b25f19d08aef5bdfc1084fd9aff836c
+      ZALITH2_COMMIT: 51ad6fb6981445d9af6f782fcb96cae70f48bc89
       OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
 
@@ -82,6 +83,146 @@ jobs:
           echo "Zalith Launcher 1 commit: $ACTUAL"
           echo "Selected source size:"
           du -sh "$SOURCE"
+
+      - name: Import additional renderer libraries from Zalith Launcher 2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ZL2="$RUNNER_TEMP/zalith2-renderer-source"
+          git clone --filter=blob:none --no-checkout --depth 1 \
+            https://github.com/ZalithLauncher/ZalithLauncher2.git "$ZL2"
+          git -C "$ZL2" sparse-checkout init --no-cone
+          cat > "$ZL2/.git/info/sparse-checkout" <<'EOF'
+          /LICENSE
+          /ZalithLauncher/libs/MobileGlues-release.aar
+          /ZalithLauncher/libs/NG-GL4ES-release.aar
+          /ZalithLauncher/libs/kopper-zink-release.aar
+          /ZalithLauncher/src/main/res/raw/ng_gl4es_license.txt
+          /ZalithLauncher/src/main/res/raw/gl4es_license.txt
+          /ZalithLauncher/src/main/res/raw/angle_license.txt
+          EOF
+          git -C "$ZL2" fetch --filter=blob:none --depth 1 origin "$ZALITH2_COMMIT"
+          git -C "$ZL2" checkout --detach "$ZALITH2_COMMIT"
+          test "$(git -C "$ZL2" rev-parse HEAD)" = "$ZALITH2_COMMIT"
+
+          DEST="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/jniLibs/arm64-v8a"
+          RAW="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/raw"
+          mkdir -p "$DEST" "$RAW"
+
+          for AAR in \
+            "$ZL2/ZalithLauncher/libs/MobileGlues-release.aar" \
+            "$ZL2/ZalithLauncher/libs/NG-GL4ES-release.aar" \
+            "$ZL2/ZalithLauncher/libs/kopper-zink-release.aar"; do
+            test -s "$AAR"
+            mapfile -t ENTRIES < <(unzip -Z1 "$AAR" | grep -E '^jni/arm64-v8a/[^/]+\.so      - name: Verify all built-in renderers and ARM64 libraries
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/renderer"
+          LIB="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/jniLibs/arm64-v8a"
+          for renderer in GL4ESRenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
+            test -s "$JAVA/renderers/${renderer}.kt"
+            echo "Renderer source OK: $renderer"
+          done
+          for library in libgl4es_114.so libOSMesa_8.so libOSMesa_2121.so libOSMesa_2300d.so libvulkan_freedreno.so libvirgl_test_server.so libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
+            test -s "$LIB/$library"
+            echo "ARM64 library OK: $library"
+          done
+          for renderer in GL4ESRenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
+            grep -q "${renderer}()" "$JAVA/Renderers.kt"
+          done
+          echo "All seven built-in renderer implementations are registered."
+
+      - name: Build Zalith runtime support
+        working-directory: android/source
+        run: |
+          set -Eeuo pipefail
+          chmod +x ./gradlew
+          mkdir -p out
+          ./gradlew jre_lwjgl3glfw:build --no-daemon --stacktrace
+
+      - name: Build Moon Launcher ARM64 APK
+        working-directory: android/source
+        env:
+          ZL_BUILD_TYPE: DEBUG
+        run: |
+          set -Eeuo pipefail
+          ./gradlew :ZalithLauncher:assembleDebug -Darch=arm64 --no-daemon --stacktrace
+
+      - name: Verify renderer libraries inside APK
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          APK="$(find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          CONTENTS="$(mktemp)"
+          unzip -Z1 "$APK" > "$CONTENTS"
+          for library in libgl4es_114.so libOSMesa_8.so libOSMesa_2121.so libOSMesa_2300d.so libvulkan_freedreno.so libvirgl_test_server.so libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
+            grep -Eq "(^|/)arm64-v8a/$library$" "$CONTENTS"
+            echo "APK contains ARM64 renderer library: $library"
+          done
+          rm -f "$CONTENTS"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moon-Launcher-Zalith1-ARM64
+          path: android/source/ZalithLauncher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Zalith 1 based prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          TAG="v0.3.0-alpha1"
+          mkdir -p release-assets
+          find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          notes="Moon Launcher 0.3.0-alpha1 на базе Zalith Launcher 1. Добавлены NG-GL4ES (Krypton Wrapper), Kopper Zink и MobileGlues из официального Zalith Launcher 2; сохранены GL4ES, VirGL, Freedreno и Panfrost. Добавлена поддержка FCL/Zalith Renderer Plugin V2. ARM64. Предварительная сборка; совместимость зависит от GPU и устройства. Сохранены upstream notices и лицензии."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/*.apk --clobber
+            gh release edit "$TAG" --title "Moon Launcher 0.3.0-alpha1 (Zalith 1 + renderer pack)" --prerelease --notes "$notes"
+          else
+            gh release create "$TAG" release-assets/*.apk \
+              --title "Moon Launcher 0.2.0-alpha1 (Zalith 1)" \
+              --prerelease \
+              --notes "$notes"
+          fi
+ || true)
+            if [[ ${#ENTRIES[@]} -eq 0 ]]; then
+              echo "No ARM64 native libraries found in $AAR" >&2
+              exit 1
+            fi
+            for ENTRY in "${ENTRIES[@]}"; do
+              NAME="${ENTRY##*/}"
+              TEMP_FILE="$(mktemp)"
+              unzip -p "$AAR" "$ENTRY" > "$TEMP_FILE"
+              if [[ -e "$DEST/$NAME" ]]; then
+                if ! cmp -s "$TEMP_FILE" "$DEST/$NAME"; then
+                  echo "Conflicting ARM64 library versions detected: $NAME from $AAR" >&2
+                  rm -f "$TEMP_FILE"
+                  exit 1
+                fi
+                rm -f "$TEMP_FILE"
+              else
+                mv "$TEMP_FILE" "$DEST/$NAME"
+              fi
+              echo "Imported ARM64 renderer dependency: $NAME"
+            done
+          done
+
+          cp "$ZL2/ZalithLauncher/src/main/res/raw/ng_gl4es_license.txt" "$RAW/"
+          cp "$ZL2/ZalithLauncher/src/main/res/raw/gl4es_license.txt" "$RAW/"
+          cp "$ZL2/ZalithLauncher/src/main/res/raw/angle_license.txt" "$RAW/"
+          printf 'Zalith Launcher 2 renderer package source: %s\n' "$ZALITH2_COMMIT" > "$RAW/moon_renderer_upstream.txt"
+
+          for library in libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
+            test -s "$DEST/$library"
+            echo "Required additional renderer library verified: $library"
+          done
 
       - name: Prepare Moon Launcher identity and theme
         shell: bash
