@@ -271,8 +271,7 @@ grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
 echo "Moon Launcher identity, dark cosmic palette and native renderers prepared."
 
 
-# Merge renderer implementations from the pinned Zalith Launcher 2 native packages
-# while keeping Zalith Launcher 1 as Moon Launcher's Android launcher base.
+# Merge the compatible native graphics backends into the Moon Launcher build.
 cat > "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/renderers/KopperZinkRenderer.kt" <<'EOF'
 package com.movtery.zalithlauncher.renderer.renderers
 
@@ -598,7 +597,7 @@ PY
 
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
-echo "Moon Launcher renderer superset prepared on Zalith Launcher 1."
+echo "Moon Launcher graphics backends and identity prepared."
 bash android/patches/alpha4-design.sh
 bash android/patches/add-moon-account.sh
 
