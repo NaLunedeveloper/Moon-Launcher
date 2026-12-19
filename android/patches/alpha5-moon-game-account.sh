@@ -22,10 +22,10 @@ account_fragment = Path(sys.argv[3])
 # short-lived game token using the saved refreshable Yggdrasil access token.
 text = account_utils.read_text(encoding="utf-8")
 if "import com.movtery.zalithlauncher.feature.login.OtherLoginApi" not in text:
-    anchor = "import com.movtery.zalithlauncher.feature.accounts.OtherLoginHelper\n"
+    anchor = "import com.movtery.zalithlauncher.feature.log.Logging\n"
     if anchor not in text:
-        raise SystemExit("Cannot find OtherLoginHelper import in AccountUtils.kt")
-    text = text.replace(anchor, anchor + "import com.movtery.zalithlauncher.feature.login.OtherLoginApi\n", 1)
+        raise SystemExit("Cannot find import block in AccountUtils.kt")
+    text = text.replace(anchor, "import com.movtery.zalithlauncher.feature.login.OtherLoginApi\n" + anchor, 1)
 
 start = text.find("        fun otherLogin(")
 end = text.find("        @JvmStatic\n        fun isOtherLoginAccount", start)
