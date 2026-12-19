@@ -3,7 +3,7 @@ name: Moon Launcher Android (Zalith 1)
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design]
+    branches: [main, alpha4/performance-design, alpha5/moon-platform]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -194,6 +194,26 @@ jobs:
           grep -q 'AccountUtils.isNoLoginRequired(selected)' "$JAVA/ui/activity/MoonAccountActivity.kt"
           echo "Moon Account is in the Account section; server-gated Android admin console sources are present."
 
+      - name: Add Moon settings and Catalog entry points
+        shell: bash
+        run: bash android/patches/add-moon-platform.sh
+
+      - name: Verify Moon Platform integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          RES="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res"
+          test -s "$JAVA/ui/fragment/settings/MoonSettingsFragment.kt"
+          test -s "$RES/layout/fragment_moon_settings.xml"
+          grep -q 'MoonSettingsFragment' "$JAVA/ui/fragment/SettingsFragment.kt"
+          grep -q 'getItemCount(): Int = 6' "$JAVA/ui/fragment/SettingsFragment.kt"
+          grep -q 'PAGE_CATALOG' "$JAVA/ui/activity/MoonAccountActivity.kt"
+          grep -q 'moon_catalog_button' "$RES/layout/fragment_moon_settings.xml"
+          grep -q 'moon_import_button' "$RES/layout/fragment_moon_settings.xml"
+          grep -q 'android:text="Moon"' "$RES/layout/fragment_settings.xml"
+          echo "Moon Settings tab, Account link, Catalog link and import entry verified."
+
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
         run: |
@@ -276,6 +296,10 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          if [[ "$GITHUB_REF" == "refs/heads/alpha5/moon-platform" ]]; then
+            echo "Alpha 5 feature branch: APK is uploaded as a workflow artifact only; Alpha 4 Releases stay untouched."
+            exit 0
+          fi
           TAG="v0.4.0-alpha4"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
