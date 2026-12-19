@@ -212,7 +212,9 @@ jobs:
           grep -q 'moonImportPresetLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_launcher.xml"
           test -s "$JAVA/feature/catalog/MoonCryoImporter.kt"
           grep -q 'CRYOPRE1' "$JAVA/feature/catalog/MoonCryoImporter.kt"
-          echo "Moon Yggdrasil login, Catalog settings, FCL/ZL2 layout importers and safe Cryogenic preset importer are present."
+          grep -q 'binding.moonPreloadLayout' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
+          grep -q 'MinecraftDownloader().start' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
+          echo "Moon Yggdrasil login, Catalog, FCL/ZL2 import, Cryogenic preset import and background Minecraft preparation are present."
 
       - name: Verify Moon Account integration
         shell: bash
