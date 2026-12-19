@@ -44,14 +44,22 @@ Moon Account's current password/session API is not itself a Yggdrasil authentica
 
 ## Fast launch and background checks
 
-A fixed 3-second startup cannot be guaranteed across devices, Minecraft versions, cold starts or first downloads. The target is a warm-start path:
-1. persist a verified local launch manifest;
-2. check the manifest and critical launch files quickly on the launch path;
-3. run full non-critical hash verification and remote metadata refresh in the background;
-4. download missing/corrupt files in the background when possible;
-5. require the user to relaunch if a critical runtime/library was repaired.
+A fixed 3-second startup cannot be guaranteed across devices, Minecraft versions, cold starts or first downloads.
 
-Never launch against missing/corrupt critical libraries to save time. First install/download cannot be counted as a 3-second launch.
+Implemented in the Alpha 5 Android patch:
+- a persistent local verification cache for files whose SHA-1 check completed successfully;
+- cache entries are keyed by file path and require the expected SHA-1, file size and modification time to match;
+- an unknown, modified or mismatched file always falls back to the original full SHA-1 verification/download path;
+- the cache is flushed after the background download task finishes; an unreadable cache is ignored and cannot block startup.
+
+The existing Zalith download task runs through the launcher task executor and a worker pool, so download and file verification work does not run on the Android UI thread. The selected game still waits for required missing or changed files to be ready before starting.
+
+Next performance gates:
+1. measure cold and warm starts on the same Android device and Minecraft version;
+2. add a low-priority idle-time audit for cached files, without racing active game files;
+3. use cached metadata and local state to reduce avoidable network round-trips before launch.
+
+Never launch against missing/corrupt critical libraries to save time. First install/download cannot be counted as a 3-second launch. No exact three-second result is claimed until measured on-device.
 
 ## Release gate
 
