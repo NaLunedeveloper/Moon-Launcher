@@ -136,9 +136,9 @@ from pathlib import Path
 import sys
 layout_path, settings_path = map(Path, sys.argv[1:3])
 layout = layout_path.read_text(encoding="utf-8")
-if 'android:id="@+id/moonImportPresetLayout"' not in layout:
-    marker = '''            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
-
+hub_tail = '''                    android:text="Аккаунт Moon, пользовательские сборки, ресурс-паки, раскладки и пресеты." />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>'''
+rows = '''
             <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
                 android:id="@+id/moonPreloadLayout"
                 android:layout_width="match_parent"
@@ -162,10 +162,6 @@ if 'android:id="@+id/moonImportPresetLayout"' not in layout:
                     android:layout_alignParentEnd="true"
                     android:text="Проверка файлов, загрузка недостающих ресурсов и библиотек." />
             </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-    </androidx.appcompat.widget.LinearLayoutCompat>'''
-    row = '''            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
 
             <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
                 android:id="@+id/moonImportPresetLayout"
@@ -190,11 +186,13 @@ if 'android:id="@+id/moonImportPresetLayout"' not in layout:
                     android:layout_alignParentEnd="true"
                     android:text="Выбрать файл .cryo и перенести поддерживаемые фоны." />
             </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
-        </androidx.appcompat.widget.LinearLayoutCompat>
-
-    </androidx.appcompat.widget.LinearLayoutCompat>'''
-    if marker not in layout: raise SystemExit("Cannot locate Moon category section in layout.")
-    layout = layout.replace(marker, row, 1)
+'''
+if "moonHubLayout" not in layout:
+    raise SystemExit("Cannot find Moon Settings hub row in layout.")
+if "moonPreloadLayout" not in layout or "moonImportPresetLayout" not in layout:
+    if hub_tail not in layout:
+        raise SystemExit("Cannot locate exact end of Moon Settings hub row.")
+    layout = layout.replace(hub_tail, hub_tail + rows, 1)
 layout_path.write_text(layout, encoding="utf-8")
 
 settings = settings_path.read_text(encoding="utf-8")
