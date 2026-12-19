@@ -51,8 +51,8 @@ object MoonCryoImporter {
         val converted = MoonLayoutImporter.fromZl2(context, root)
         val info = root.optJSONObject("info")
         val name = info?.optJSONObject("name")?.optString("default")
-            ?.takeIf { it.isNotBlank() } ?: "Cryogenic layout"
-        val safeName = name.replace(Regex("[^A-Za-z0-9_-]+"), "_").take(40).ifBlank { "Cryogenic" }
+            ?.takeIf { it.isNotBlank() } ?: "Imported layout"
+        val safeName = name.replace(Regex("[^A-Za-z0-9_-]+"), "_").take(40).ifBlank { "external" }
         val directory = File(PathManager.DIR_CTRLMAP_PATH)
         if (!directory.exists() && !directory.mkdirs()) error("Не удалось создать папку раскладок.")
         val destination = File(directory, "moon_import_${safeName}_${System.currentTimeMillis()}.json")
@@ -113,7 +113,7 @@ rows = '''
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Импорт раскладки Cryogenic"
+                    android:text="Импорт внешней раскладки"
                     android:textColor="@color/black_or_white" />
                 <TextView
                     android:id="@+id/moonImportPreset_summary"
@@ -223,7 +223,7 @@ if "binding.moonImportPresetLayout" not in settings:
         raise SystemExit("Cannot locate end of onViewCreated().")
     settings = settings[:before] + calls + settings[before:]
 settings_path.write_text(settings, encoding="utf-8")
-print("Moon Settings, Catalog, background preparation and Cryogenic layout import are all in Settings -> Experimental.")
+print("Moon Settings, Catalog, background preparation and external layout import are in Settings -> Experimental.")
 PY
 
 echo "Moon external layout importer and background preparation integrated."
