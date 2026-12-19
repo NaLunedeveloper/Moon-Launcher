@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "moon-launcher-source-xz/07.part"
+      - "site-overlay/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -45,6 +46,15 @@ jobs:
           xz -t moon-launcher-source.tar.xz
           tar -tJf moon-launcher-source.tar.xz > /tmp/moon-launcher-files.txt
           tar -xJf moon-launcher-source.tar.xz
+          if [[ -s site-overlay/moon-site-overlay.tar.xz ]]; then
+            mkdir -p /tmp/moon-site-overlay
+            tar -xJf site-overlay/moon-site-overlay.tar.xz -C /tmp/moon-site-overlay
+            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/register.js
+            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js
+            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js
+            cp -a /tmp/moon-site-overlay/Moon-Launcher-Site/. Moon-Launcher-Site/
+            echo "Moon Account and verified Minecraft binding overlay applied."
+          fi
           test -s Moon-Launcher-Site/public/index.html
           test -s Moon-Launcher-Site/migrations/0001_init.sql
           test -s Moon-Launcher-Site/functions/api/health.js
