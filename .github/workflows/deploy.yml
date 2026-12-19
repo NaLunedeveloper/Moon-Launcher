@@ -53,6 +53,25 @@ jobs:
             test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js
             test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js
             cp -a /tmp/moon-site-overlay/Moon-Launcher-Site/. Moon-Launcher-Site/
+            python3 - <<'PY'
+          from pathlib import Path
+          path = Path("Moon-Launcher-Site/functions/api/auth/register.js")
+          source = path.read_text(encoding="utf-8")
+          source = source.replace(
+              'const invite = env.OWNER_BOOTSTRAP_TOKEN || "";',
+              'const invite = env.OWNER_BOOTSTRAP_TOKEN || env.ADMIN_TOKEN || "";'
+          )
+          path.write_text(source, encoding="utf-8")
+          PY
+            echo "Moon Account and verified Minecraft binding overlay applied."
+          fi
+          if [[ -s site-overlay/moon-site-overlay.tar.xz ]]; then
+            mkdir -p /tmp/moon-site-overlay
+            tar -xJf site-overlay/moon-site-overlay.tar.xz -C /tmp/moon-site-overlay
+            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/register.js
+            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js
+            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js
+            cp -a /tmp/moon-site-overlay/Moon-Launcher-Site/. Moon-Launcher-Site/
             echo "Moon Account and verified Minecraft binding overlay applied."
           fi
           test -s Moon-Launcher-Site/public/index.html
