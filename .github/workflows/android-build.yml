@@ -215,11 +215,11 @@ jobs:
           grep -q 'MoonLayoutImporter.isZl2' "$LAYOUT_JAVA/LayoutConverter.java"
           grep -q 'MoonLayoutImporter.isFcl' "$LAYOUT_JAVA/LayoutConverter.java"
           test -s "$LAYOUT_JAVA/MoonLayoutImporter.java"
-          grep -q 'moonImportPresetLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_launcher.xml"
+          grep -q 'moonImportPresetLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
           test -s "$JAVA/feature/catalog/MoonCryoImporter.kt"
           grep -q 'MoonLayoutImporter.isZl2' "$JAVA/feature/catalog/MoonCryoImporter.kt"
-          grep -q 'binding.moonPreloadLayout' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
-          grep -q 'MinecraftDownloader().start' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
+          grep -q 'binding.moonPreloadLayout' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
+          grep -q 'MinecraftDownloader().start' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
           echo "Moon Yggdrasil login, in-launcher Moon pages, compatible layout imports and background Minecraft preparation are present."
 
       - name: Verify Moon Account integration
