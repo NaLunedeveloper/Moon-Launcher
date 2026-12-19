@@ -266,6 +266,66 @@ background.write_text("""<?xml version="1.0" encoding="utf-8"?>
 """, encoding="utf-8")
 PY
 
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/ui/fragment/about/AboutInfoPageFragment.kt" "$MODULE/src/main/res/values/strings.xml" "$MODULE/src/main/res/values-ru/strings.xml" <<'PY'
+from pathlib import Path
+import sys
+
+about_path, en_path, ru_path = map(Path, sys.argv[1:4])
+
+# Show Moon Launcher as the product and NaLune as its creator, while retaining
+# the upstream contributor acknowledgements below this entry.
+about = about_path.read_text(encoding="utf-8")
+marker = '''        mAboutData.add(
+            AboutItemBean(
+                resources.getDrawable(R.drawable.ic_pojav_full, requireContext().theme),'''
+creator = '''        mAboutData.add(
+            AboutItemBean(
+                resources.getDrawable(R.mipmap.ic_launcher, requireContext().theme),
+                "NaLune",
+                getString(R.string.moon_about_creator_desc),
+                AboutItemButtonBean(requireActivity(), "GitHub", "https://github.com/NaLunedeveloper")
+            )
+        )
+        mAboutData.add(
+            AboutItemBean(
+                resources.getDrawable(R.drawable.ic_pojav_full, requireContext().theme),'''
+if "moon_about_creator_desc" not in about:
+    if about.count(marker) != 1:
+        raise SystemExit("Could not locate About contributor list insertion point.")
+    about = about.replace(marker, creator, 1)
+about_path.write_text(about, encoding="utf-8")
+
+def update_strings(path: Path, dec1: str, creator_desc: str, movtery_desc: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    import re
+    def replace(name: str, value: str, required: bool = True) -> None:
+        nonlocal text
+        pattern = rf'(<string name="{re.escape(name)}">).*?(</string>)'
+        text2, count = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), text, count=1, flags=re.DOTALL)
+        if count == 0 and required:
+            text += f'\n    <string name="{name}">{value}</string>\n'
+        else:
+            text = text2
+    replace("about_dec1", dec1)
+    replace("moon_about_creator_desc", creator_desc)
+    replace("about_MovTery_desc", movtery_desc, required=False)
+    path.write_text(text, encoding="utf-8")
+
+update_strings(
+    en_path,
+    "%s is an independent Minecraft: Java Edition launcher for Android, developed as the Moon Launcher project.",
+    "Creator and developer of Moon Launcher.",
+    "Contributor to third-party source components."
+)
+update_strings(
+    ru_path,
+    "%s — независимый лаунчер Minecraft: Java Edition для Android, развиваемый как проект Moon Launcher.",
+    "Создатель и разработчик Moon Launcher.",
+    "Участник разработки сторонних исходных компонентов."
+)
+print("About screen now identifies Moon Launcher and NaLune, retaining third-party acknowledgements.")
+PY
+
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
 echo "Moon Launcher identity, dark cosmic palette and native renderers prepared."
