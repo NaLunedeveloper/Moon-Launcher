@@ -129,10 +129,18 @@ public final class MoonLayoutImporter {
         if(!game&&!menu){game=true;menu=true;}
         return new ControlData(name,keys,dx,dy,w,h,false,1f,bg,stroke,sw,radius,game,menu,false,false);
     }
+    private static String localized(JSONObject source,String key,String fallback){
+        if(source==null)return fallback;
+        JSONObject value=source.optJSONObject(key);
+        return value==null?source.optString(key,fallback):value.optString("default",fallback);
+    }
     private static void fillInfo(CustomControls out,JSONObject source,String fallback){
-        ControlInfoData i=new ControlInfoData(); i.name=source==null?fallback:source.optString("name",fallback);
-        i.author=source==null?"":source.optString("author",""); i.version=source==null?"":source.optString("versionName","");
-        i.desc=source==null?"":source.optString("description",""); out.mControlInfoDataList=i; out.scaledAt=100f;
+        ControlInfoData i=new ControlInfoData();
+        i.name=localized(source,"name",fallback);
+        i.author=localized(source,"author","");
+        i.version=source==null?"":source.optString("versionName",source.optString("version",""));
+        i.desc=localized(source,"description","");
+        out.mControlInfoDataList=i; out.scaledAt=100f;
     }
     private static String append(String a,String b){return a==null||a.trim().isEmpty()?b:a+" "+b;}
     private static int[] ints(ArrayList<Integer> a){int[] r=new int[a.size()];for(int i=0;i<a.size();i++)r[i]=a.get(i);return r;}
