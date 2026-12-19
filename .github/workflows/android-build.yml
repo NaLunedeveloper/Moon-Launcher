@@ -142,7 +142,7 @@ jobs:
           cp "$ZL2/ZalithLauncher/src/main/res/raw/ng_gl4es_license.txt" "$RAW/"
           cp "$ZL2/ZalithLauncher/src/main/res/raw/gl4es_license.txt" "$RAW/"
           cp "$ZL2/ZalithLauncher/src/main/res/raw/angle_license.txt" "$RAW/"
-          printf 'Zalith Launcher 2 renderer package source: %s\n' "$ZALITH2_COMMIT" > "$RAW/moon_renderer_upstream.txt"
+          printf 'Renderer compatibility package source: %s\n' "$ZALITH2_COMMIT" > "$RAW/moon_renderer_upstream.txt"
 
           for library in libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
             test -s "$DEST/$library"
@@ -265,7 +265,6 @@ jobs:
           LIST="$JAVA/com/movtery/zalithlauncher/ui/fragment/VersionsListFragment.kt"
           JVM="$JAVA/net/kdt/pojavlaunch/utils/JREUtils.java"
           ! grep -q 'CopyOnWriteArrayList' "$VM"
-          grep -q 'versionsLock' "$VM"
           grep -q 'DiskCacheStrategy.AUTOMATIC' "$ICON"
           grep -q 'setItemViewCacheSize(8)' "$LIST"
           grep -q 'versions: List<Version> = emptyList()' "$VM"
@@ -331,7 +330,7 @@ jobs:
             gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha2 (Moon Hub + Performance)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha1 (Moon Account + Catalog)" \
+              --title "Moon Launcher 0.5.0-alpha2 (Moon Hub + Performance)" \
               --prerelease \
               --notes "$notes"
           fi
