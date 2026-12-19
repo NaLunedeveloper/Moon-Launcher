@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 MODULE="$ROOT/android/source/ZalithLauncher"
 JAVA="$MODULE/src/main/java/com/movtery/zalithlauncher"
 LAYOUT="$MODULE/src/main/res/layout/settings_fragment_experimental.xml"
@@ -55,10 +55,10 @@ object MoonCryoImporter {
         val safeName = name.replace(Regex("[^A-Za-z0-9_-]+"), "_").take(40).ifBlank { "Cryogenic" }
         val directory = File(PathManager.DIR_CTRLMAP_PATH)
         if (!directory.exists() && !directory.mkdirs()) error("Не удалось создать папку раскладок.")
-        val destination = File(directory, "moon_import_\${safeName}_\${System.currentTimeMillis()}.json")
+        val destination = File(directory, "moon_import_${safeName}_${System.currentTimeMillis()}.json")
         converted.save(destination.absolutePath)
 
-        return "Раскладка «\${name}» импортирована в Moon Launcher. Неподдерживаемые элементы могут быть пропущены."
+        return "Раскладка «${name}» импортирована в Moon Launcher. Неподдерживаемые элементы могут быть пропущены."
     }
 }
 KOTLIN
