@@ -227,6 +227,8 @@ jobs:
           grep -q 'DiskCacheStrategy.AUTOMATIC' "$ICON"
           grep -q 'setItemViewCacheSize(6)' "$LIST"
           grep -q 'final int initialHeapMb' "$JVM"
+          DOWNLOADER="$JAVA/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java"
+          grep -q "deviceThreadLimit" "$DOWNLOADER"
           grep -q '"-Xmx" + maxHeapMb' "$JVM"
           echo "Alpha 4 launcher and Minecraft startup optimizations verified."
 
