@@ -363,7 +363,7 @@ class MoonAccountActivity : AppCompatActivity() {
             setHintTextColor(Color.LTGRAY)
             setTextColor(Color.WHITE)
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_DONE
             background = rounded(Color.rgb(31, 26, 54), Color.rgb(111, 92, 175))
             setPadding(dp(12), dp(4), dp(12), dp(4))
@@ -391,7 +391,7 @@ class MoonAccountActivity : AppCompatActivity() {
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
         webView.settings.setSupportMultipleWindows(false)
         webView.settings.setSupportZoom(false)
-        webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER
+        webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         webView.addJavascriptInterface(MoonBridge(), "MoonLauncherBridge")
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
