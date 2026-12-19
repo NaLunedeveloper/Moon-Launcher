@@ -168,12 +168,21 @@ if old_verify in text:
 elif new_verify not in text:
     raise SystemExit("Cannot safely patch DownloaderTask SHA-1 fast path.")
 
-old_download = '''            }catch (Exception e) {
+old_download = '''        private void downloadFile() throws Exception {
+            try {
+                DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {
+                    DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
+                            getLocalBuffer(), this);
+                    return null;
+                });
+            }catch (Exception e) {
                 if(!mSkipIfFailed) throw e;
             }
             mProcessedFileCounter.incrementAndGet();
+        }
 '''
-new_download = '''            boolean verificationCompleted = false;
+new_download = '''        private void downloadFile() throws Exception {
+            boolean verificationCompleted = false;
             try {
                 DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {
                     DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
@@ -190,6 +199,7 @@ new_download = '''            boolean verificationCompleted = false;
                 MoonVerifiedFileCache.markVerified(mTargetPath, mTargetSha1);
             }
             mProcessedFileCounter.incrementAndGet();
+        }
 '''
 if old_download in text:
     text = text.replace(old_download, new_download, 1)
