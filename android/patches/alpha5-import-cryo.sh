@@ -11,122 +11,45 @@ cat > "$JAVA/feature/catalog/MoonCryoImporter.kt" <<'KOTLIN'
 package com.movtery.zalithlauncher.feature.catalog
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.net.Uri
-import com.movtery.zalithlauncher.event.single.MainBackgroundChangeEvent
-import com.movtery.zalithlauncher.feature.background.BackgroundManager
-import com.movtery.zalithlauncher.feature.background.BackgroundType
-import com.movtery.zalithlauncher.utils.path.PathManager
-import org.greenrobot.eventbus.EventBus
+import net.kdt.pojavlaunch.customcontrols.MoonLayoutImporter
+import net.kdt.pojavlaunch.utils.path.PathManager
 import org.json.JSONObject
-import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.EnumMap
-import java.util.zip.ZipInputStream
 
-/** Safe limited reader for Cryogenic .cryo (CRYOPRE1 + ZIP). */
+/**
+ * Imports Cryogenic Launcher control layouts: Cryogenic's current control
+ * format is the Zalith 2 JSON layout format (info + layers + normalButtons).
+ * Only supported key/button actions are converted; unsupported widgets are
+ * left out by MoonLayoutImporter rather than executed.
+ */
 object MoonCryoImporter {
-    private const val MAGIC = "CRYOPRE1"
-    private const val MAX_THEME = 256 * 1024L
-    private const val MAX_ENTRY = 24L * 1024 * 1024
-    private const val MAX_TOTAL = 96L * 1024 * 1024
+    private const val MAX_BYTES = 4 * 1024 * 1024
 
     fun import(context: Context, uri: Uri): String {
-        val privateDir = File(context.filesDir, "moon-presets/imports/" + System.currentTimeMillis())
-        val backgroundDir = PathManager.DIR_BACKGROUND
-        if (!privateDir.mkdirs() && !privateDir.isDirectory) error("Не удалось создать папку пресетов.")
-        if (!backgroundDir.exists() && !backgroundDir.mkdirs()) error("Не удалось подготовить фон лаунчера.")
+        val raw = context.contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = input.readNBytes(MAX_BYTES + 1)
+            require(bytes.size <= MAX_BYTES) { "Файл раскладки больше 4 МБ." }
+            String(bytes, Charsets.UTF_8)
+        } ?: error("Не удалось открыть JSON-файл.")
 
-        var themeBytes: ByteArray? = null
-        val files = LinkedHashMap<String, ByteArray>()
-        var total = 0L
-        val source = BufferedInputStream(context.contentResolver.openInputStream(uri) ?: error("Не удалось открыть файл."))
-        source.use { input ->
-            val header = ByteArray(8)
-            var offset = 0
-            while (offset < header.size) {
-                val count = input.read(header, offset, header.size - offset)
-                if (count < 0) break
-                offset += count
-            }
-            if (offset != 8 || String(header, Charsets.US_ASCII) != MAGIC) error("Это не Cryogenic preset (.cryo).")
-            ZipInputStream(input).use { zip ->
-                var entry = zip.nextEntry
-                while (entry != null) {
-                    when (entry.name) {
-                        "theme.json" -> {
-                            if (themeBytes != null) error("В архиве несколько theme.json.")
-                            themeBytes = readLimited(zip, MAX_THEME)
-                            total += themeBytes!!.size
-                        }
-                        "background01.file", "hero_wallpaper.file", "portrait_wallpaper.file", "fm_wallpaper.file" -> {
-                            if (!files.containsKey(entry.name)) {
-                                val bytes = readLimited(zip, MAX_ENTRY)
-                                total += bytes.size
-                                files[entry.name] = bytes
-                            }
-                        }
-                        else -> {
-                            // Bound decompression of unknown entries too, to prevent ZIP bombs.
-                            val ignored = readLimited(zip, 4L * 1024 * 1024)
-                            total += ignored.size
-                        }
-                    }
-                    if (total > MAX_TOTAL) error("Файл пресета слишком большой.")
-                    zip.closeEntry()
-                    entry = zip.nextEntry
-                }
-            }
+        val root = runCatching { JSONObject(raw) }
+            .getOrElse { error("Файл не является корректным JSON.") }
+        require(MoonLayoutImporter.isZl2(root)) {
+            "Это не раскладка Cryogenic/Zalith 2. Выбери JSON с полем layers."
         }
 
-        val themeText = themeBytes?.toString(Charsets.UTF_8) ?: error("В пресете отсутствует theme.json.")
-        val theme = runCatching { JSONObject(themeText) }.getOrElse { error("Повреждён theme.json.") }
-        privateDir.resolve("theme.json").writeText(themeText)
+        val converted = MoonLayoutImporter.fromZl2(context, root)
+        val info = root.optJSONObject("info")
+        val name = info?.optJSONObject("name")?.optString("default")
+            ?.takeIf { it.isNotBlank() } ?: "Cryogenic layout"
+        val safeName = name.replace(Regex("[^A-Za-z0-9_-]+"), "_").take(40).ifBlank { "Cryogenic" }
+        val directory = File(PathManager.DIR_CTRLMAP_PATH)
+        if (!directory.exists() && !directory.mkdirs()) error("Не удалось создать папку раскладок.")
+        val destination = File(directory, "moon_import_${safeName}_${System.currentTimeMillis()}.json")
+        converted.save(destination.absolutePath)
 
-        val props = BackgroundManager.properties
-        val mapped = EnumMap<BackgroundType, String>(BackgroundType::class.java)
-        BackgroundType.values().forEach { type -> mapped[type] = props.getProperty(type.name, BackgroundManager.NULL) }
-
-        var importedImages = 0
-        val slots = listOf(
-            "background01.file" to BackgroundType.MAIN_MENU,
-            "hero_wallpaper.file" to BackgroundType.CUSTOM_CONTROLS,
-            "portrait_wallpaper.file" to BackgroundType.IN_GAME
-        )
-        slots.forEachIndexed { index, pair ->
-            val bytes = files[pair.first] ?: return@forEachIndexed
-            val file = File(backgroundDir, "moon_cryo_" + System.currentTimeMillis() + "_" + index + ".img")
-            file.writeBytes(bytes)
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.absolutePath, bounds)
-            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
-                mapped[pair.second] = file.name
-                importedImages++
-            } else file.delete()
-        }
-
-        files["fm_wallpaper.file"]?.let { privateDir.resolve("fm_wallpaper.file").writeBytes(it) }
-        BackgroundManager.saveProperties(mapped)
-        EventBus.getDefault().post(MainBackgroundChangeEvent())
-
-        return "Cryogenic-пресет «" + theme.optString("name", "Без названия") +
-            "» импортирован. Фонов перенесено: " + importedImages +
-            ". Остальные параметры сохранены; эффекты Cryogenic, которых нет в Zalith 1, не применялись."
-    }
-
-    private fun readLimited(zip: ZipInputStream, limit: Long): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        var count = 0L
-        while (true) {
-            val read = zip.read(buffer)
-            if (read < 0) break
-            count += read
-            if (count > limit) error("Элемент архива превышает ограничение размера.")
-            out.write(buffer, 0, read)
-        }
-        return out.toByteArray()
+        return "Раскладка «${name}» импортирована. Совместимые кнопки перенесены в Moon/Zalith 1; джойстики, текстовые поля и неподдерживаемые события могут быть пропущены."
     }
 }
 KOTLIN
@@ -175,7 +98,7 @@ rows = '''
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Импорт пресета Cryogenic"
+                    android:text="Импорт раскладки Cryogenic / ZL2"
                     android:textColor="@color/black_or_white" />
                 <TextView
                     android:id="@+id/moonImportPreset_summary"
@@ -184,7 +107,7 @@ rows = '''
                     android:layout_below="@+id/moonImportPreset_title"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Выбрать файл .cryo и перенести поддерживаемые фоны." />
+                    android:text="Выбрать JSON-раскладку Cryogenic или Zalith 2 и перенести совместимые кнопки." />
             </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
 '''
 if "moonHubLayout" not in layout:
@@ -245,7 +168,7 @@ if "override fun onCreate(savedInstanceState: Bundle?)" not in settings:
 
 call = '''
         BaseSettingsWrapper(context, binding.moonImportPresetLayout) {
-            moonCryoPicker?.launch(arrayOf("*/*"))
+            moonCryoPicker?.launch(arrayOf("application/json", "text/json"))
         }
 
         BaseSettingsWrapper(context, binding.moonPreloadLayout) {
