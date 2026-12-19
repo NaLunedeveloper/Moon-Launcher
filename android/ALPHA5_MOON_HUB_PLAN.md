@@ -12,7 +12,7 @@ Alpha 5 introduces a dedicated **Moon** area in launcher Settings. The area cont
 
 ## Moon Account
 
-Moon Account is the launcher/community identity, similar in product scope to Ely.by accounts: username, profile, avatar, session management, public creator page and catalog attribution. It is not a replacement for Microsoft/Minecraft authentication. Online-mode Minecraft access must continue to use a valid Microsoft/Xbox/Minecraft entitlement where required. Offline/local profiles remain explicitly unverified and never receive owner/admin/creator privileges from their nickname.
+Moon Account is both the launcher/community identity and a third-party Java Edition game account, similar in user experience to Ely.by. The launcher authenticates Moon credentials through the Moon Yggdrasil/Authlib-Injector API and stores a separate Minecraft profile UUID, access token and client token. Passwords must not be persisted in the Minecraft account JSON; existing Yggdrasil access tokens are refreshed server-side. Moon Yggdrasil accounts work in single-player and on multiplayer servers configured to trust the Moon Yggdrasil/Authlib-Injector service. They do not authenticate against Mojang/Microsoft session servers, Realms or arbitrary vanilla online-mode servers. Microsoft login remains available as a separate official account type. Offline/local profiles remain explicitly unverified and never receive owner/admin/creator privileges from their nickname.
 
 Security requirements:
 - server-side authorization for every privileged action;
