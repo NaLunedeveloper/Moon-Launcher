@@ -26,6 +26,11 @@ if "import com.movtery.zalithlauncher.feature.login.OtherLoginApi" not in text:
     if anchor not in text:
         raise SystemExit("Cannot find import block in AccountUtils.kt")
     text = text.replace(anchor, "import com.movtery.zalithlauncher.feature.login.OtherLoginApi\n" + anchor, 1)
+if "import com.movtery.zalithlauncher.task.TaskExecutors" not in text:
+    anchor = "import com.movtery.zalithlauncher.task.Task\\n"
+    if anchor not in text:
+        raise SystemExit("Cannot find Task import in AccountUtils.kt")
+    text = text.replace(anchor, anchor + "import com.movtery.zalithlauncher.task.TaskExecutors\\n", 1)
 
 start = text.find("        fun otherLogin(")
 end = text.find("        @JvmStatic\n        fun isOtherLoginAccount", start)
