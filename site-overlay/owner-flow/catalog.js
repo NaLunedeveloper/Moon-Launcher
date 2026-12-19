@@ -9,11 +9,11 @@ const SAFE_EXTENSIONS = {
   shaderpack: new Set(["zip"]),
   mod: new Set(["jar"]),
   layout: new Set(["json"]),
-  customization: new Set(["json", "cryo"])
+  customization: new Set(["json"])
 };
 const MIME = {
   zip: "application/zip", mrpack: "application/octet-stream", mcpack: "application/zip",
-  jar: "application/java-archive", json: "application/json", cryo: "application/octet-stream"
+  jar: "application/java-archive", json: "application/json"
 };
 
 function json(data, status = 200, headers = {}) {
