@@ -51,8 +51,18 @@ function renderItems() {
   });
 }
 
-function requireAccount() {
-  if (token()) return true;
+async function requireAccount() {
+  try {
+    const response = await fetch("/api/auth/me", {
+      headers: headers(),
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    const data = await response.json();
+    if (response.ok && data.authenticated && data.user) return true;
+  } catch {
+    // The HttpOnly Moon session cookie is the fallback when sessionStorage is empty.
+  }
   location.href = "/account/?return=" + encodeURIComponent("/catalog/");
   return false;
 }
@@ -71,7 +81,7 @@ $("#catalogCategories").addEventListener("click", (event) => {
 });
 
 $("#publishButton").addEventListener("click", async () => {
-  if (!requireAccount()) return;
+  if (!(await requireAccount())) return;
   const file = $("#publishFile").files[0];
   if (!file) { $("#publishStatus").textContent = "Выбери файл."; return; }
   const form = new FormData();
@@ -84,7 +94,12 @@ $("#publishButton").addEventListener("click", async () => {
   $("#publishButton").disabled = true;
   $("#publishStatus").textContent = "Загружаем и проверяем файл…";
   try {
-    const response = await fetch("/api/catalog/publish", { method: "POST", headers: headers(), body: form });
+    const response = await fetch("/api/catalog/publish", {
+      method: "POST",
+      headers: headers(),
+      credentials: "same-origin",
+      body: form
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось отправить материал.");
     $("#publishStatus").textContent = data.message;
@@ -189,7 +204,7 @@ async function readZipJson(file) {
 }
 
 $("#importPublishButton").addEventListener("click", async () => {
-  if (!requireAccount()) return;
+  if (!(await requireAccount())) return;
   if (!state.importFile) { $("#importStatus").textContent = "Сначала выбери и распознай JSON/ZIP-пресет."; return; }
   const form = new FormData();
   form.set("title", ($("#importTitle").value || state.importFile.name).trim());
@@ -199,7 +214,12 @@ $("#importPublishButton").addEventListener("click", async () => {
   form.set("file", state.importFile, state.importFile.name);
   $("#importPublishButton").disabled = true;
   try {
-    const response = await fetch("/api/catalog/publish", { method: "POST", headers: headers(), body: form });
+    const response = await fetch("/api/catalog/publish", {
+      method: "POST",
+      headers: headers(),
+      credentials: "same-origin",
+      body: form
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось отправить пресет.");
     $("#importStatus").textContent = data.message;
@@ -213,12 +233,12 @@ $("#importPublishButton").addEventListener("click", async () => {
 
 async function loadMyUploads() {
   const panel = $("#myUploadsPanel");
-  if (!token()) {
-    $("#myUploadStatus").textContent = "Войди в Moon Account, чтобы увидеть свои публикации.";
-    return;
-  }
   try {
-    const response = await fetch("/api/catalog/my", { headers: headers() });
+    const response = await fetch("/api/catalog/my", {
+      headers: headers(),
+      credentials: "same-origin",
+      cache: "no-store"
+    });
     const data = await response.json();
     if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось загрузить публикации.");
     const grid = $("#myUploadGrid");
@@ -240,13 +260,20 @@ async function loadMyUploads() {
 }
 
 async function loadModerationQueue() {
-  if (!token()) return;
   try {
-    const me = await fetch("/api/auth/me", { headers: headers() });
+    const me = await fetch("/api/auth/me", {
+      headers: headers(),
+      credentials: "same-origin",
+      cache: "no-store"
+    });
     const profile = await me.json();
     if (!profile.authenticated || !profile.user?.permissions?.admin_console) return;
     $("#moderationPanel").hidden = false;
-    const response = await fetch("/api/catalog/queue", { headers: headers() });
+    const response = await fetch("/api/catalog/queue", {
+      headers: headers(),
+      credentials: "same-origin",
+      cache: "no-store"
+    });
     const data = await response.json();
     if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось загрузить очередь.");
     const root = $("#moderationQueue");
@@ -282,6 +309,7 @@ document.addEventListener("click", async (event) => {
     const response = await fetch("/api/catalog/review", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers() },
+      credentials: "same-origin",
       body: JSON.stringify({ id: button.dataset.reviewId, status: button.dataset.reviewStatus })
     });
     const data = await response.json();
