@@ -152,10 +152,11 @@ async function refresh({ request, env }) {
   }
 
   const profile = { id: normalizeId(old.profile_uuid), name: old.moon_profile_name };
+  const account = { id: old.account_id, username: old.username, role: old.role };
   const clientToken = old.client_token;
   await env.DB.prepare("DELETE FROM yggdrasil_tokens WHERE token_hash = ?").bind(old.token_hash).run();
-  const token = await issueToken(env, old, profile, clientToken);
-  return json(authResult(token, profile, old, body.requestUser === true));
+  const token = await issueToken(env, account, profile, clientToken);
+  return json(authResult(token, profile, account, body.requestUser === true));
 }
 
 async function validate({ request, env }) {
@@ -211,17 +212,17 @@ async function hasJoined({ request, env, url }) {
   const username = (url.searchParams.get("username") || "").trim();
   const serverId = url.searchParams.get("serverId") || "";
   const ip = url.searchParams.get("ip") || "";
-  if (!username || !serverId) return json(null, 204);
+  if (!username || !serverId) return noContent();
   const now = new Date().toISOString();
   const row = await env.DB.prepare(
     "SELECT a.moon_profile_uuid, a.moon_profile_name, j.account_id FROM yggdrasil_joins j JOIN accounts a ON a.id = j.account_id WHERE a.moon_profile_name = ? COLLATE NOCASE AND j.server_id = ? AND j.expires_at > ? LIMIT 1"
   ).bind(username, serverId, now).first();
-  if (!row) return json(null, 204);
+  if (!row) return noContent();
   if (ip) {
     const join = await env.DB.prepare(
       "SELECT ip_address FROM yggdrasil_joins WHERE account_id = ? AND server_id = ? LIMIT 1"
     ).bind(row.account_id, serverId).first();
-    if (join?.ip_address && join.ip_address !== ip) return json(null, 204);
+    if (join?.ip_address && join.ip_address !== ip) return noContent();
   }
   return json({ id: normalizeId(row.moon_profile_uuid), name: row.moon_profile_name, properties: [] });
 }
@@ -232,7 +233,7 @@ async function profile({ env, profileId }) {
   const row = await env.DB.prepare(
     "SELECT moon_profile_uuid, moon_profile_name FROM accounts WHERE REPLACE(LOWER(moon_profile_uuid), '-', '') = ? LIMIT 1"
   ).bind(id).first();
-  if (!row) return json(null, 204);
+  if (!row) return noContent();
   return json({ id, name: row.moon_profile_name, properties: [] });
 }
 
