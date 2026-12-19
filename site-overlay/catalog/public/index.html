@@ -77,10 +77,18 @@
         <p id="importStatus" class="status"></p>
         <button id="importPublishButton" class="btn primary">Опубликовать импортированный пресет</button>
       </section>
-      <section class="panel">
+      <section class="panel" id="myUploadsPanel">
         <h2>Мои публикации</h2>
-        <p class="small">Материалы ожидают ручной модерации Moon. Прямое скачивание доступно только после публикации.</p>
+        <p class="small">Новые материалы появляются в каталоге после проверки модератором Moon.</p>
+        <div id="myUploadGrid" class="grid"></div>
+        <p id="myUploadStatus" class="status">Загружаем твои публикации…</p>
         <a class="btn" href="/account/">Открыть Moon Account</a>
+      </section>
+
+      <section class="panel" id="moderationPanel" hidden>
+        <h2>Очередь модерации Moon</h2>
+        <div id="moderationQueue" class="grid"></div>
+        <p id="moderationStatus" class="status"></p>
       </section>
     </main>
     <footer>Moon Launcher · Community Catalog · Не загружай файлы, на которые у тебя нет прав распространения.</footer>
