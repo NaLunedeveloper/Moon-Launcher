@@ -1,0 +1,223 @@
+import { getSessionUser, sameOrigin } from "../../_auth.js";
+
+const TYPES = new Set(["build", "resourcepack", "shaderpack", "mod", "layout", "customization"]);
+const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_JSON_BYTES = 1024 * 1024;
+const SAFE_EXTENSIONS = {
+  build: new Set(["zip", "mrpack"]),
+  resourcepack: new Set(["zip", "mcpack"]),
+  shaderpack: new Set(["zip"]),
+  mod: new Set(["jar"]),
+  layout: new Set(["json"]),
+  customization: new Set(["json"])
+};
+const MIME = {
+  zip: "application/zip", mrpack: "application/octet-stream", mcpack: "application/zip",
+  jar: "application/java-archive", json: "application/json"
+};
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers }
+  });
+}
+function randomId() {
+  return crypto.randomUUID().replaceAll("-", "");
+}
+function ext(name) {
+  const part = String(name || "").split(".").pop() || "";
+  return part.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function cleanFileName(name) {
+  return String(name || "download.bin").replace(/[\\/\r\n"\u0000-\u001f]/g, "_").slice(0, 120);
+}
+function text(value, max) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+function publicItem(row) {
+  if (!row) return null;
+  let tags = [];
+  try { tags = JSON.parse(row.tags_json || "[]"); } catch { tags = []; }
+  return {
+    id: row.id, title: row.title, description: row.description, type: row.item_type,
+    version: row.version, minecraft_version: row.minecraft_version,
+    source_launcher: row.source_launcher, tags,
+    file_name: row.file_name, file_size: row.file_size, sha256: row.sha256,
+    downloads: row.download_count, created_at: row.created_at,
+    author: row.author_name || "Moon user",
+    status: row.status,
+    download_url: "/api/catalog/" + row.id + "/download"
+  };
+}
+async function account(request, env) {
+  if (!env.DB) return null;
+  return getSessionUser(request, env);
+}
+async function listItems(url, env, user) {
+  const type = url.searchParams.get("type") || "";
+  const search = text(url.searchParams.get("q"), 80);
+  const own = url.searchParams.get("mine") === "1";
+  if (own && !user) return json({ error: "auth_required" }, 401);
+  let sql = `SELECT c.*, a.username AS author_name FROM catalog_items c
+    JOIN accounts a ON a.id = c.owner_id WHERE `;
+  const values = [];
+  if (own) {
+    sql += "c.owner_id = ? ";
+    values.push(user.id);
+  } else {
+    sql += "c.status = 'approved' ";
+  }
+  if (type && TYPES.has(type)) {
+    sql += "AND c.item_type = ? ";
+    values.push(type);
+  }
+  if (search) {
+    sql += "AND (c.title LIKE ? OR c.description LIKE ? OR c.tags_json LIKE ?) ";
+    values.push("%" + search + "%", "%" + search + "%", "%" + search + "%");
+  }
+  sql += "ORDER BY c.created_at DESC LIMIT 60";
+  const result = await env.DB.prepare(sql).bind(...values).all();
+  return json({ items: (result.results || []).map(publicItem) });
+}
+async function uploadItem(request, env, user) {
+  if (!user) return json({ error: "auth_required", message: "Войди в Moon Account, чтобы публиковать материалы." }, 401);
+  if (!env.CATALOG_FILES) return json({ error: "catalog_storage_unavailable" }, 503);
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length && length > MAX_FILE_BYTES + 32_000) {
+    return json({ error: "file_too_large", message: "Максимальный размер файла — 100 МБ." }, 413);
+  }
+  const form = await request.formData();
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size < 1 || file.size > MAX_FILE_BYTES) {
+    return json({ error: "invalid_file", message: "Выбери файл размером до 100 МБ." }, 400);
+  }
+  const itemType = text(form.get("type"), 24);
+  if (!TYPES.has(itemType)) return json({ error: "invalid_type" }, 400);
+  const extension = ext(file.name);
+  if (!SAFE_EXTENSIONS[itemType].has(extension)) {
+    return json({ error: "invalid_extension", message: "Этот формат не поддерживается для выбранного типа материала." }, 400);
+  }
+  if (["layout", "customization"].includes(itemType)) {
+    if (file.size > MAX_JSON_BYTES) return json({ error: "json_too_large" }, 413);
+  }
+  const title = text(form.get("title"), 80);
+  const description = text(form.get("description"), 1500);
+  if (title.length < 3) return json({ error: "invalid_title", message: "Название должно содержать не менее 3 символов." }, 400);
+  const version = text(form.get("version"), 32);
+  const minecraftVersion = text(form.get("minecraft_version"), 32);
+  const sourceLauncher = text(form.get("source_launcher"), 32);
+  let tags = [];
+  try {
+    const raw = JSON.parse(String(form.get("tags") || "[]"));
+    if (Array.isArray(raw)) tags = raw.slice(0, 10).map(value => text(value, 24)).filter(Boolean);
+  } catch { return json({ error: "invalid_tags" }, 400); }
+
+  const bytes = await file.arrayBuffer();
+  if (extension === "json") {
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_json_shape");
+      if (JSON.stringify(parsed).length > MAX_JSON_BYTES) throw new Error("json_too_large");
+    } catch {
+      return json({ error: "invalid_json_file", message: "Файл JSON повреждён или имеет неверный формат." }, 400);
+    }
+  }
+  const checksum = await crypto.subtle.digest("SHA-256", bytes);
+  const sha256 = [...new Uint8Array(checksum)].map(v => v.toString(16).padStart(2, "0")).join("");
+  const id = randomId();
+  const filename = cleanFileName(file.name);
+  const objectKey = "catalog/" + id + "/" + randomId() + "-" + filename;
+  const now = new Date().toISOString();
+  try {
+    await env.CATALOG_FILES.put(objectKey, bytes, {
+      httpMetadata: {
+        contentType: MIME[extension] || "application/octet-stream",
+        contentDisposition: "attachment; filename*=UTF-8''" + encodeURIComponent(filename)
+      },
+      customMetadata: { sha256, uploadedBy: String(user.id), itemType }
+    });
+    await env.DB.prepare(
+      `INSERT INTO catalog_items
+       (id, owner_id, title, description, item_type, version, minecraft_version, source_launcher,
+        tags_json, file_name, object_key, file_size, sha256, download_count, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)`
+    ).bind(id, user.id, title, description, itemType, version, minecraftVersion, sourceLauncher,
+      JSON.stringify(tags), filename, objectKey, file.size, sha256, now, now).run();
+  } catch (error) {
+    await env.CATALOG_FILES.delete(objectKey).catch(() => {});
+    return json({ error: "upload_failed", message: "Не удалось сохранить публикацию." }, 500);
+  }
+  return json({ ok: true, id, status: "pending", message: "Материал отправлен на модерацию." }, 201);
+}
+async function downloadItem(id, env) {
+  const item = await env.DB.prepare(
+    "SELECT id, object_key, file_name, sha256 FROM catalog_items WHERE id = ? AND status = 'approved' LIMIT 1"
+  ).bind(id).first();
+  if (!item || !env.CATALOG_FILES) return json({ error: "not_found" }, 404);
+  const object = await env.CATALOG_FILES.get(item.object_key);
+  if (!object) return json({ error: "file_missing" }, 404);
+  await env.DB.prepare("UPDATE catalog_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
+  const filename = cleanFileName(item.file_name);
+  return new Response(object.body, {
+    headers: {
+      "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
+      "Content-Length": String(object.size),
+      "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=0, no-store",
+      "ETag": object.httpEtag || ""
+    }
+  });
+}
+async function report(request, env, user, id) {
+  if (!user) return json({ error: "auth_required" }, 401);
+  const body = await request.json().catch(() => ({}));
+  const reason = text(body.reason, 400);
+  if (reason.length < 5) return json({ error: "invalid_reason" }, 400);
+  const found = await env.DB.prepare("SELECT id FROM catalog_items WHERE id = ? AND status = 'approved'").bind(id).first();
+  if (!found) return json({ error: "not_found" }, 404);
+  await env.DB.prepare("INSERT INTO catalog_reports (item_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?)")
+    .bind(id, user.id, reason, new Date().toISOString()).run();
+  return json({ ok: true }, 201);
+}
+async function moderate(request, env, user, id) {
+  if (!user || !["owner", "admin"].includes(user.role)) return json({ error: "forbidden" }, 403);
+  const body = await request.json().catch(() => ({}));
+  const status = text(body.status, 16);
+  if (!["approved", "rejected"].includes(status)) return json({ error: "invalid_status" }, 400);
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare("UPDATE catalog_items SET status = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+    .bind(status, now, id).run();
+  if (!result.meta?.changes) return json({ error: "not_found_or_already_reviewed" }, 404);
+  return json({ ok: true, id, status });
+}
+export async function onRequest({ request, env }) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+  if (!env.DB) return json({ error: "database_unavailable" }, 503);
+  const user = await account(request, env);
+  try {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/^\/api\/catalog\/?/, "").replace(/\/$/, "");
+    const segments = path ? path.split("/") : [];
+    if (request.method === "GET" && segments.length === 0) return listItems(url, env, user);
+    if (request.method === "POST" && segments.length === 0) {
+      if (!sameOrigin(request)) return json({ error: "origin_denied" }, 403);
+      return uploadItem(request, env, user);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[1] === "download") {
+      return downloadItem(segments[0], env);
+    }
+    if (request.method === "POST" && segments.length === 2 && segments[1] === "report") {
+      if (!sameOrigin(request)) return json({ error: "origin_denied" }, 403);
+      return report(request, env, user, segments[0]);
+    }
+    if (request.method === "POST" && segments.length === 2 && segments[1] === "moderate") {
+      if (!sameOrigin(request)) return json({ error: "origin_denied" }, 403);
+      return moderate(request, env, user, segments[0]);
+    }
+    return json({ error: "not_found" }, 404);
+  } catch (error) {
+    return json({ error: "internal_error", message: "Не удалось обработать запрос каталога." }, 500);
+  }
+}
