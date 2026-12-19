@@ -56,8 +56,8 @@ PY
 cat > "$MODULE/gradle.properties" <<'EOF'
 launcher_name=MoonLauncher
 launcher_app_name=Moon Launcher
-launcher_version_code=1020
-launcher_version_name=0.2.0-alpha1
+launcher_version_code=1041
+launcher_version_name=0.4.0-alpha2
 EOF
 
 python3 - "$MODULE/src/main/res/values/colors.xml" "$MODULE/src/main/res/values-night/colors_night.xml" <<'PY'
@@ -593,8 +593,8 @@ from pathlib import Path
 import sys
 path = Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
-text = text.replace("launcher_version_code=1020", "launcher_version_code=1040")
-text = text.replace("launcher_version_name=0.2.0-alpha1", "launcher_version_name=0.4.0-alpha1")
+text = text.replace("launcher_version_code=1020", "launcher_version_code=1041")
+text = text.replace("launcher_version_name=0.2.0-alpha1", "launcher_version_name=0.4.0-alpha2")
 path.write_text(text, encoding="utf-8")
 PY
 

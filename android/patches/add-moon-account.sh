@@ -149,6 +149,50 @@ object MoonAccountSession {
         })
     }
 
+
+    fun linkMinecraftProfile(
+        context: Context,
+        gameAccessToken: String,
+        callback: (JSONObject?, String?) -> Unit
+    ) {
+        val accountToken = token(context)
+        if (accountToken.isNullOrBlank()) {
+            main.post { callback(null, "Сначала войди в Moon Account на этой странице.") }
+            return
+        }
+        if (gameAccessToken.isBlank() || gameAccessToken == "0") {
+            main.post { callback(null, "Не найден действующий токен Microsoft/Minecraft. Повтори вход в игре.") }
+            return
+        }
+
+        val payload = JSONObject().put("minecraft_access_token", gameAccessToken)
+        val request = Request.Builder()
+            .url(BASE_URL + "/api/auth/link-minecraft")
+            .header("Authorization", "Bearer " + accountToken)
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+
+        client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, error: IOException) {
+                main.post { callback(null, error.message ?: "Не удалось связаться с сервером Moon Launcher.") }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val result = response.use {
+                    val body = it.body?.string().orEmpty()
+                    val json = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
+                    if (it.isSuccessful && json.optBoolean("ok")) {
+                        Pair(json.optJSONObject("user"), json.optString("message").ifBlank { "Minecraft-профиль привязан и проверен." })
+                    } else {
+                        Pair(null, json.optString("message").ifBlank { "Сервер не подтвердил Minecraft-профиль (HTTP " + it.code + ")." })
+                    }
+                }
+                main.post { callback(result.first, result.second) }
+            }
+        })
+    }
+
     fun refreshAdminAccess(context: Context, callback: (Boolean) -> Unit) {
         fetchProfile(context) { user ->
             val admin = user?.optJSONObject("permissions")?.optBoolean("admin_console", false) == true
@@ -204,6 +248,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.account.MoonAccountSession
+import com.movtery.zalithlauncher.feature.accounts.AccountUtils
+import com.movtery.zalithlauncher.feature.accounts.AccountsManager
+import net.kdt.pojavlaunch.authenticator.listener.DoneListener
+import net.kdt.pojavlaunch.authenticator.listener.ErrorListener
 import org.json.JSONObject
 
 class MoonAccountActivity : AppCompatActivity() {
@@ -224,6 +272,9 @@ class MoonAccountActivity : AppCompatActivity() {
     private var requestedPage = PAGE_ACCOUNT
     private var currentPath = "/account/"
     private var pendingTab: String? = null
+    private lateinit var accountActions: LinearLayout
+    private lateinit var linkMinecraftStatus: TextView
+    private lateinit var linkMinecraftButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -304,6 +355,28 @@ class MoonAccountActivity : AppCompatActivity() {
         configureWebView()
         root.addView(webView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        accountActions = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(3), dp(12), dp(8))
+            visibility = if (requestedPage == PAGE_ACCOUNT) View.VISIBLE else View.GONE
+        }
+        linkMinecraftStatus = TextView(this).apply {
+            text = "После входа в Moon Account привяжи свой действующий Microsoft Minecraft-профиль."
+            setTextColor(Color.rgb(196, 181, 253))
+            textSize = 12f
+            setPadding(dp(4), dp(2), dp(4), dp(4))
+        }
+        accountActions.addView(linkMinecraftStatus)
+        linkMinecraftButton = makeButton("Привязать текущий Minecraft-профиль") {
+            linkCurrentMinecraftProfile()
+        }
+        accountActions.addView(linkMinecraftButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+        ))
+        root.addView(accountActions, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
         consoleView = buildConsole()
@@ -476,8 +549,57 @@ class MoonAccountActivity : AppCompatActivity() {
         }
     }
 
+
+    private fun linkCurrentMinecraftProfile() {
+        if (MoonAccountSession.token(this).isNullOrBlank()) {
+            linkMinecraftStatus.text = "Сначала войди или зарегистрируй Moon Account на странице выше."
+            return
+        }
+
+        val selected = AccountsManager.currentAccount
+        if (selected == null || !AccountUtils.isMicrosoftAccount(selected)) {
+            linkMinecraftStatus.text = "Сначала войди в настоящий Microsoft-аккаунт в разделе игровых аккаунтов."
+            return
+        }
+
+        linkMinecraftButton.isEnabled = false
+        linkMinecraftStatus.text = "Обновляем Microsoft/Minecraft-сеанс…"
+        AccountsManager.performLogin(
+            this,
+            selected,
+            DoneListener { account ->
+                val gameToken = account.accessToken.orEmpty()
+                if (gameToken.isBlank() || gameToken == "0") {
+                    runOnUiThread {
+                        linkMinecraftButton.isEnabled = true
+                        linkMinecraftStatus.text = "Microsoft не выдал действующий Minecraft-токен. Повтори вход."
+                    }
+                    return@DoneListener
+                }
+                MoonAccountSession.linkMinecraftProfile(this, gameToken) { user, message ->
+                    linkMinecraftButton.isEnabled = true
+                    linkMinecraftStatus.text = message ?: "Не удалось привязать Minecraft-профиль."
+                    if (user != null) {
+                        val role = user.optString("role")
+                        if (role == "owner" || user.optBoolean("creator_badge")) {
+                            linkMinecraftStatus.text = (message ?: "Профиль подтверждён.") +
+                                "\nРоль создателя NaLune подтверждена сервером."
+                        }
+                    }
+                }
+            },
+            ErrorListener { error ->
+                runOnUiThread {
+                    linkMinecraftButton.isEnabled = true
+                    linkMinecraftStatus.text = error.message ?: "Не удалось обновить Microsoft-сеанс."
+                }
+            }
+        )
+    }
+
     private fun showWeb(path: String) {
         currentPath = path
+        accountActions.visibility = if (path == "/account/") View.VISIBLE else View.GONE
         consoleView.visibility = View.GONE
         webView.visibility = View.VISIBLE
         pageStatus.visibility = View.VISIBLE
