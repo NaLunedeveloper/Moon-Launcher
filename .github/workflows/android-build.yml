@@ -24,6 +24,7 @@ jobs:
     env:
       ZALITH_COMMIT: ed8a5c873b25f19d08aef5bdfc1084fd9aff836c
       ZALITH2_COMMIT: 51ad6fb6981445d9af6f782fcb96cae70f48bc89
+      FCL_COMMIT: 599cf8df6e7e23f029e9d038fded0d25765aca42
       OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
 
@@ -142,10 +143,38 @@ jobs:
           cp "$ZL2/ZalithLauncher/src/main/res/raw/angle_license.txt" "$RAW/"
           printf 'Zalith Launcher 2 renderer package source: %s\n' "$ZALITH2_COMMIT" > "$RAW/moon_renderer_upstream.txt"
 
-          for library in libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so; do
+          for library in libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so libvgpu.so; do
             test -s "$DEST/$library"
             echo "Required additional renderer library verified: $library"
           done
+
+      - name: Import legacy VGPU renderer library from FCL
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          FCL="$RUNNER_TEMP/fcl-renderer-source"
+          git clone --filter=blob:none --no-checkout --depth 1 \
+            https://github.com/FCL-Team/FoldCraftLauncher.git "$FCL"
+          git -C "$FCL" sparse-checkout init --no-cone
+          cat > "$FCL/.git/info/sparse-checkout" <<'EOF'
+          /LICENSE
+          /FCL/src/main/jniLibs/arm64-v8a/libvgpu.so
+          EOF
+          git -C "$FCL" fetch --filter=blob:none --depth 1 origin "$FCL_COMMIT"
+          git -C "$FCL" checkout --detach "$FCL_COMMIT"
+          test "$(git -C "$FCL" rev-parse HEAD)" = "$FCL_COMMIT"
+
+          DEST="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/jniLibs/arm64-v8a"
+          RAW="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/raw"
+          test -s "$FCL/FCL/src/main/jniLibs/arm64-v8a/libvgpu.so"
+          cp "$FCL/FCL/src/main/jniLibs/arm64-v8a/libvgpu.so" "$DEST/libvgpu.so"
+          cp "$FCL/LICENSE" "$RAW/fcl_renderer_license.txt"
+          printf 'Fold Craft Launcher VGPU source: %s\n' "$FCL_COMMIT" > "$RAW/moon_vgpu_upstream.txt"
+          echo "Imported FCL ARM64 VGPU backend."
+
+      - name: Prepare Moon Launcher identity, renderer set and theme
+        shell: bash
+        run: bash android/patches/prepare-moon-build.sh
 
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
@@ -153,7 +182,7 @@ jobs:
           set -Eeuo pipefail
           JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/renderer"
           LIB="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/jniLibs/arm64-v8a"
-          for renderer in GL4ESRenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
+          for renderer in GL4ESRenderer VGPURenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
             test -s "$JAVA/renderers/${renderer}.kt"
             echo "Renderer source OK: $renderer"
           done
@@ -164,7 +193,7 @@ jobs:
           for renderer in GL4ESRenderer KopperZinkRenderer NGGL4ESRenderer MobileGluesRenderer VirGLRenderer FreedrenoRenderer PanfrostRenderer; do
             grep -q "${renderer}()" "$JAVA/Renderers.kt"
           done
-          echo "All seven built-in renderer implementations are registered."
+          echo "All eight built-in renderer implementations are registered."
 
       - name: Build Zalith runtime support
         working-directory: android/source
