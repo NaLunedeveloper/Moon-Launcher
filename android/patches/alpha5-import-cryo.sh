@@ -20,7 +20,7 @@ import java.io.File
 
 /**
  * Imports Cryogenic Launcher control layouts: Cryogenic's current control
- * format is the Zalith 2 JSON layout format (info + layers + normalButtons).
+ * format is a supported external JSON layout (info + layers + normalButtons).
  * Only supported key/button actions are converted; unsupported widgets are
  * left out by MoonLayoutImporter rather than executed.
  */
@@ -45,7 +45,7 @@ object MoonCryoImporter {
         val root = runCatching { JSONObject(raw) }
             .getOrElse { error("Файл не является корректным JSON.") }
         require(MoonLayoutImporter.isZl2(root)) {
-            "Это не раскладка Cryogenic/Zalith 2. Выбери JSON с полем layers."
+            "Это не поддерживаемая JSON-раскладка. Выбери файл с полем layers."
         }
 
         val converted = MoonLayoutImporter.fromZl2(context, root)
@@ -58,7 +58,7 @@ object MoonCryoImporter {
         val destination = File(directory, "moon_import_${safeName}_${System.currentTimeMillis()}.json")
         converted.save(destination.absolutePath)
 
-        return "Раскладка «${name}» импортирована. Совместимые кнопки перенесены в Moon/Zalith 1; джойстики, текстовые поля и неподдерживаемые события могут быть пропущены."
+        return "Раскладка «${name}» импортирована в Moon Launcher. Джойстики, текстовые поля и неподдерживаемые события могут быть пропущены."
     }
 }
 KOTLIN
@@ -107,7 +107,7 @@ rows = '''
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Импорт раскладки Cryogenic / ZL2"
+                    android:text="Импорт раскладки Cryogenic"
                     android:textColor="@color/black_or_white" />
                 <TextView
                     android:id="@+id/moonImportPreset_summary"
@@ -116,7 +116,7 @@ rows = '''
                     android:layout_below="@+id/moonImportPreset_title"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Выбрать JSON-раскладку Cryogenic или Zalith 2 и перенести совместимые кнопки." />
+                    android:text="Выбрать JSON-раскладку Cryogenic и перенести совместимые кнопки." />
             </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
 '''
 if "moonHubLayout" not in layout:
