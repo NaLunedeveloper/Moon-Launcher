@@ -53,7 +53,8 @@ jobs:
             test -s "site-overlay/base64/${n}.part"
             cat "site-overlay/base64/${n}.part" >> "$OVERLAY_B64"
           done
-          for n in $(seq -w 0 5); do
+          for i in $(seq 0 5); do
+            printf -v n '%02d' "$i"
             test -s "site-overlay/base64/11/${n}.part"
             cat "site-overlay/base64/11/${n}.part" >> "$OVERLAY_B64"
           done
