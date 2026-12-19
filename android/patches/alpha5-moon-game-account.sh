@@ -171,13 +171,13 @@ print("Moon Yggdrasil account provider and token-only refresh integrated.")
 PY
 
 
-python3 - "$JAVA/ui/activity/MoonAccountActivity.kt" "$MODULE/src/main/res/layout/settings_fragment_launcher.xml" "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt" <<'PY'
+python3 - "$JAVA/ui/activity/MoonAccountActivity.kt" "$MODULE/src/main/res/layout/settings_fragment_experimental.xml" "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt" <<'PY'
 from pathlib import Path
 import sys
 
 activity_path, layout_path, settings_path = map(Path, sys.argv[1:4])
 
-# Reuse the secure Moon Account WebView bridge for Moon Account, Settings and Catalog.
+# Keep the account, Moon Settings and Catalog pages inside the launcher WebView.
 activity = activity_path.read_text(encoding="utf-8")
 if 'const val PAGE_MOON_SETTINGS = "settings"' not in activity:
     anchor = '        const val PAGE_ACCOUNT = "account"\n'
@@ -209,66 +209,75 @@ elif 'showWeb(when (requestedPage)' not in activity:
     raise SystemExit("Cannot locate Moon Account activity page selection")
 activity_path.write_text(activity, encoding="utf-8")
 
-# Add a distinct Moon section to Launcher Settings without replacing Zalith settings.
+# Place both Moon pages inside Settings -> Experimental, not in the general settings list.
 layout = layout_path.read_text(encoding="utf-8")
-row_id = 'android:id="@+id/moonHubLayout"'
-if row_id not in layout:
-    marker = '''        </androidx.appcompat.widget.LinearLayoutCompat>
+if 'android:id="@+id/moonSettingsLayout"' not in layout:
+    marker = '''            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
-
-</ScrollView>'''
-    section = '''        </androidx.appcompat.widget.LinearLayoutCompat>
+        </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
-            android:id="@+id/moon_category"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_12sdp"
-            android:background="@drawable/background_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="@dimen/_2sdp"
-            android:paddingVertical="@dimen/_12sdp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/_12sdp"
-                android:text="MOON"
-                android:textColor="@color/settings_category" />
+            android:id="@+id/support_category"'''
+    section = '''            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
 
             <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
-                android:id="@+id/moonHubLayout"
+                android:id="@+id/moonSettingsLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
                 android:padding="@dimen/_12sdp">
 
                 <TextView
-                    android:id="@+id/moonHub_title"
+                    android:id="@+id/moonSettingsTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Moon Settings и Catalog"
+                    android:text="Moon Settings"
                     android:textColor="@color/black_or_white" />
 
                 <TextView
-                    android:id="@+id/moonHub_summary"
+                    android:id="@+id/moonSettingsSummary"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_below="@+id/moonHub_title"
+                    android:layout_below="@+id/moonSettingsTitle"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Аккаунт Moon, пользовательские сборки, ресурс-паки, раскладки и пресеты." />
+                    android:text="Параметры Moon Account, оформления и работы сервисов Moon." />
             </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:id="@+id/moonCatalogLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:padding="@dimen/_12sdp">
+
+                <TextView
+                    android:id="@+id/moonCatalogTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:text="Moon Catalog"
+                    android:textColor="@color/black_or_white" />
+
+                <TextView
+                    android:id="@+id/moonCatalogSummary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/moonCatalogTitle"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:text="Сборки, моды, ресурс-паки, шейдеры, раскладки и пресеты." />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
         </androidx.appcompat.widget.LinearLayoutCompat>
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
-
-</ScrollView>'''
-    if marker not in layout:
-        raise SystemExit("Cannot locate end of Launcher Settings layout")
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/support_category"'''
+    if layout.count(marker) != 1:
+        raise SystemExit("Cannot safely locate the Experimental settings insertion point")
     layout = layout.replace(marker, section, 1)
 layout_path.write_text(layout, encoding="utf-8")
 
@@ -276,24 +285,35 @@ settings = settings_path.read_text(encoding="utf-8")
 if "import android.content.Intent" not in settings:
     settings = settings.replace("import android.os.Bundle\n", "import android.content.Intent\nimport android.os.Bundle\n", 1)
 if "import com.movtery.zalithlauncher.ui.activity.MoonAccountActivity" not in settings:
-    anchor = "import com.movtery.zalithlauncher.ui.fragment.CustomBackgroundFragment\n"
+    anchor = "import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.SeekBarSettingsWrapper\n"
     if anchor not in settings:
-        raise SystemExit("Cannot locate Launcher Settings imports")
+        raise SystemExit("Cannot locate Experimental Settings imports")
     settings = settings.replace(anchor, anchor + "import com.movtery.zalithlauncher.ui.activity.MoonAccountActivity\n", 1)
-call = '''        BaseSettingsWrapper(context, binding.moonHubLayout) {
-            startActivity(
+if "import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.BaseSettingsWrapper" not in settings:
+    anchor = "import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.SeekBarSettingsWrapper\n"
+    settings = settings.replace(anchor, "import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.BaseSettingsWrapper\n" + anchor, 1)
+
+calls = '''        BaseSettingsWrapper(context, binding.moonSettingsLayout) {
+            context.startActivity(
                 Intent(context, MoonAccountActivity::class.java)
                     .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_MOON_SETTINGS)
             )
         }
+
+        BaseSettingsWrapper(context, binding.moonCatalogLayout) {
+            context.startActivity(
+                Intent(context, MoonAccountActivity::class.java)
+                    .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_CATALOG)
+            )
+        }
 '''
-if "binding.moonHubLayout" not in settings:
-    anchor = "        setupNotificationRequestPreference(notificationPermissionRequest)\n"
+if "binding.moonSettingsLayout" not in settings:
+    anchor = "        val context = requireContext()\n"
     if anchor not in settings:
-        raise SystemExit("Cannot locate Launcher Settings initialization end")
-    settings = settings.replace(anchor, anchor + "\n" + call, 1)
+        raise SystemExit("Cannot locate Experimental Settings initialization")
+    settings = settings.replace(anchor, anchor + "\n" + calls, 1)
 settings_path.write_text(settings, encoding="utf-8")
-print("Moon Settings entry opens the dedicated Moon Settings hub.")
+print("Moon Settings and Moon Catalog are embedded in Settings -> Experimental.")
 PY
 
 echo "Moon Account is now a selectable in-game Yggdrasil account."
