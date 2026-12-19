@@ -740,7 +740,7 @@ class MoonAccountActivity : AppCompatActivity() {
 }
 KOTLIN
 
-python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/ui/fragment/settings/LauncherSettingsFragment.kt" <<'PY'
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/ui/fragment/AccountFragment.kt" <<'PY'
 from pathlib import Path
 import sys
 
@@ -748,104 +748,107 @@ path = Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
 imports = [
     "import android.content.Intent",
-    "import android.graphics.Color",
     "import android.graphics.drawable.GradientDrawable",
-    "import android.view.View",
-    "import android.view.ViewGroup",
     "import android.widget.LinearLayout",
     "import android.widget.TextView",
-    "import androidx.appcompat.widget.LinearLayoutCompat",
+    "import androidx.constraintlayout.widget.ConstraintLayout",
     "import com.movtery.zalithlauncher.account.MoonAccountSession",
     "import com.movtery.zalithlauncher.ui.activity.MoonAccountActivity",
 ]
-anchor = "import android.os.Bundle\n"
+anchor = "import android.annotation.SuppressLint\n"
 if not all(line in text for line in imports):
     if anchor not in text:
-        raise SystemExit("Could not locate LauncherSettingsFragment import block.")
+        raise SystemExit("Could not locate AccountFragment import block.")
     text = text.replace(anchor, anchor + "\n".join(line for line in imports if line not in text) + "\n", 1)
 
-field_anchor = "    private var parentFragment: FragmentWithAnim? = null\n"
-field = field_anchor + "    private var moonAdminRow: View? = null\n"
+field_anchor = "    private lateinit var mProgressDialog: AlertDialog\n"
 if "private var moonAdminRow" not in text:
     if field_anchor not in text:
-        raise SystemExit("Could not locate LauncherSettingsFragment fields.")
-    text = text.replace(field_anchor, field, 1)
+        raise SystemExit("Could not locate AccountFragment fields.")
+    text = text.replace(field_anchor, field_anchor + "    private var moonAdminRow: View? = null\n\n", 1)
 
-call_anchor = "        setupNotificationRequestPreference(notificationPermissionRequest)\n"
-if "setupMoonAccountControls(context)" not in text:
-    if call_anchor not in text:
-        raise SystemExit("Could not locate settings setup end.")
-    text = text.replace(call_anchor, call_anchor + "        setupMoonAccountControls(context)\n", 1)
-
+insert_anchor = "        reloadAccounts()\n        refreshOtherServer()\n"
 methods = '''
-    override fun onResume() {
-        super.onResume()
+        setupMoonAccountEntry()
         refreshMoonAdminVisibility()
-    }
+        reloadAccounts()
+        refreshOtherServer()
+'''
+if "setupMoonAccountEntry()" not in text:
+    if text.count(insert_anchor) != 1:
+        raise SystemExit("Could not locate AccountFragment initialization point.")
+    text = text.replace(insert_anchor, methods, 1)
 
-    private fun setupMoonAccountControls(context: android.content.Context) {
-        val scroll = binding.root as? ViewGroup ?: return
-        val content = scroll.getChildAt(0) as? LinearLayoutCompat ?: return
-        if (content.findViewWithTag<View>("moon_account_settings") != null) return
-
+helper = '''
+    private fun setupMoonAccountEntry() {
+        val context = requireContext()
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density + 0.5f).toInt()
+
         val card = LinearLayout(context).apply {
-            tag = "moon_account_settings"
+            id = View.generateViewId()
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(4), dp(12), dp(4), dp(12))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(24, 20, 46))
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.rgb(90, 75, 145))
+                setColor(Color.rgb(25, 20, 48))
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.rgb(105, 83, 171))
             }
         }
-        card.addView(TextView(context).apply {
-            text = "MOON ACCOUNT"
-            textSize = 12f
-            setTextColor(Color.rgb(177, 156, 255))
-            setPadding(dp(12), dp(4), dp(12), dp(8))
-        })
 
-        fun addRow(title: String, summary: String, action: () -> Unit): View {
+        fun addEntry(title: String, subtitle: String, action: () -> Unit): View {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 isClickable = true
                 isFocusable = true
                 setBackgroundResource(android.R.drawable.list_selector_background)
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setPadding(dp(8), dp(8), dp(8), dp(8))
             }
             row.addView(TextView(context).apply {
                 text = title
                 textSize = 14f
-                setTextColor(Color.rgb(244, 240, 255))
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(245, 241, 255))
+                typeface = Typeface.DEFAULT_BOLD
             })
             row.addView(TextView(context).apply {
-                text = summary
-                textSize = 12f
-                setTextColor(Color.rgb(183, 176, 211))
-                setPadding(0, dp(3), 0, 0)
+                text = subtitle
+                textSize = 11f
+                setTextColor(Color.rgb(185, 176, 215))
+                setPadding(0, dp(2), 0, 0)
             })
             row.setOnClickListener { action() }
             card.addView(row)
             return row
         }
 
-        addRow("Войти / создать Moon Account", "Аккаунт проекта, профиль и привязка Minecraft") {
+        addEntry("Moon Account", "Вход и регистрация по логину и паролю") {
             startActivity(Intent(context, MoonAccountActivity::class.java).putExtra(
                 MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_ACCOUNT
             ))
         }
-        moonAdminRow = addRow("Консоль администратора", "Публикации, каталог, APK-релизы и команды") {
+        moonAdminRow = addEntry("Консоль администратора", "Управление проектом Moon Launcher") {
             startActivity(Intent(context, MoonAccountActivity::class.java).putExtra(
                 MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_ADMIN
             ))
         }.apply { visibility = View.GONE }
 
-        content.addView(card, LinearLayoutCompat.LayoutParams(
+        val menu = binding.accountMenu
+        if (menu.findViewById<View>(card.id) != null) return
+        val cardParams = ConstraintLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(14) })
+        ).apply {
+            topToBottom = binding.accountTypeLayout.id
+            startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            topMargin = dp(8)
+            marginStart = dp(12)
+            marginEnd = dp(8)
+        }
+        menu.addView(card, cardParams)
+
+        val recyclerParams = binding.accountsRecycler.layoutParams as ConstraintLayout.LayoutParams
+        recyclerParams.topToBottom = card.id
+        binding.accountsRecycler.layoutParams = recyclerParams
     }
 
     private fun refreshMoonAdminVisibility() {
@@ -861,15 +864,21 @@ methods = '''
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshMoonAdminVisibility()
+    }
+
 '''
-if "private fun setupMoonAccountControls" not in text:
-    marker = "    override fun slideIn(animPlayer: AnimPlayer) {\n"
-    if marker not in text:
-        raise SystemExit("Could not locate settings fragment method insertion point.")
-    text = text.replace(marker, methods + marker, 1)
+if ("private fun setupMoonAccountEntry()" not in text) {
+    const_marker = "    private fun reloadRecyclerView() {\n"
+    if text.count(const_marker) != 1:
+        raise SystemExit("Could not locate AccountFragment method insertion point.")
+    text = text.replace(const_marker, helper + const_marker, 1)
+}
 
 path.write_text(text, encoding="utf-8")
-print("Moon Account settings entry and server-verified administrator entry added.")
+print("Moon Account entry moved to the Account section.")
 PY
 
 python3 - "$MODULE/src/main/AndroidManifest.xml" <<'PY'
