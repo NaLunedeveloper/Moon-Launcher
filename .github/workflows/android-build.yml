@@ -193,7 +193,7 @@ jobs:
         shell: bash
         run: bash android/patches/alpha5-import-layouts.sh
 
-      - name: Import compatible Cryogenic control layouts
+      - name: Import external control layouts
         shell: bash
         run: bash android/patches/alpha5-import-cryo.sh
 
