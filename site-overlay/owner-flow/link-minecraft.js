@@ -55,14 +55,14 @@ export async function onRequestPost({ request, env }) {
     }
 
     await env.DB.prepare(
-      "UPDATE accounts SET minecraft_username = ?, minecraft_uuid = ?, role = ? WHERE id = ?"
+      "UPDATE accounts SET minecraft_username = ?, minecraft_uuid = ?, offline_minecraft_username = NULL, role = ? WHERE id = ?"
     ).bind(minecraftUsername, minecraftUuid, resultingRole, actor.id).run();
     await env.DB.prepare(
       "INSERT INTO audit_log (actor_id, action, details, created_at) VALUES (?, ?, ?, ?)"
     ).bind(actor.id, resultingRole === "owner" && actor.role !== "owner" ? "owner_verified_claim" : "minecraft_profile_linked", JSON.stringify({ minecraft_username: minecraftUsername, minecraft_uuid: minecraftUuid, role: resultingRole }), new Date().toISOString()).run();
 
     const updated = await env.DB.prepare(
-      "SELECT id, username, role, minecraft_username, minecraft_uuid, created_at, last_login_at FROM accounts WHERE id = ?"
+      "SELECT id, username, role, minecraft_username, minecraft_uuid, offline_minecraft_username, created_at, last_login_at FROM accounts WHERE id = ?"
     ).bind(actor.id).first();
     return json({ ok: true, user: safeAccount(updated), message: resultingRole === "owner" && actor.role !== "owner" ? "Minecraft-профиль NaLune подтверждён. Роль создателя активирована." : `Minecraft-профиль ${minecraftUsername} подтверждён и связан с Moon Account.` });
   } catch (error) {
