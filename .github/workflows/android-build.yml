@@ -190,6 +190,8 @@ jobs:
           grep -q 'MoonAccountActivity' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/AndroidManifest.xml"
           grep -q 'setupMoonAccountEntry()' "$JAVA/ui/fragment/AccountFragment.kt"
           grep -q 'admin_console' "$JAVA/account/MoonAccountSession.kt"
+          grep -q 'linkOfflineMinecraftProfile' "$JAVA/account/MoonAccountSession.kt"
+          grep -q 'AccountUtils.isNoLoginRequired(selected)' "$JAVA/ui/activity/MoonAccountActivity.kt"
           echo "Moon Account is in the Account section; server-gated Android admin console sources are present."
 
       - name: Verify all built-in renderers and ARM64 libraries
