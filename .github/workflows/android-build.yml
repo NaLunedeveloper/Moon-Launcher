@@ -189,7 +189,7 @@ jobs:
         shell: bash
         run: bash android/patches/alpha5-import-layouts.sh
 
-      - name: Add Cryogenic .cryo preset importer
+      - name: Add Cryogenic/ZL2 JSON control-layout importer
         shell: bash
         run: bash android/patches/alpha5-import-cryo.sh
 
@@ -211,7 +211,7 @@ jobs:
           test -s "$LAYOUT_JAVA/MoonLayoutImporter.java"
           grep -q 'moonImportPresetLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_launcher.xml"
           test -s "$JAVA/feature/catalog/MoonCryoImporter.kt"
-          grep -q 'CRYOPRE1' "$JAVA/feature/catalog/MoonCryoImporter.kt"
+          grep -q 'MoonLayoutImporter.isZl2' "$JAVA/feature/catalog/MoonCryoImporter.kt"
           grep -q 'binding.moonPreloadLayout' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
           grep -q 'MinecraftDownloader().start' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
           echo "Moon Yggdrasil login, Catalog, FCL/ZL2 import, Cryogenic preset import and background Minecraft preparation are present."
