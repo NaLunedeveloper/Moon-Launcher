@@ -831,7 +831,7 @@ if "private var moonAdminRow" not in text:
         raise SystemExit("Could not locate AccountFragment fields.")
     text = text.replace(field_anchor, field_anchor + "    private var moonAdminRow: View? = null\n\n", 1)
 
-insert_anchor = "        reloadAccounts()\n        refreshOtherServer()\n"
+insert_anchor = "        setupMoonAccountEntry()\n        refreshMoonAdminVisibility()\n        ensureMoonAuthServer()\n        reloadAccounts()\n        refreshOtherServer()\n"
 methods = '''
         setupMoonAccountEntry()
         refreshMoonAdminVisibility()
@@ -935,7 +935,38 @@ helper = '''
 
 '''
 if "private fun setupMoonAccountEntry()" not in text:
-    const_marker = "    private fun reloadRecyclerView() {\n"
+    const_marker = "    /** Adds Moon's Yggdrasil endpoint to the built-in external-account providers. */
+    private fun ensureMoonAuthServer() {
+        runCatching {
+            val config = if (mOtherServerConfigFile.exists()) {
+                Tools.GLOBAL_GSON.fromJson(
+                    Tools.read(mOtherServerConfigFile.absolutePath),
+                    Servers::class.java
+                ) ?: Servers()
+            } else {
+                Servers()
+            }
+            val servers = config.server ?: ArrayList()
+            val moonBase = "https://moon-launcher.pages.dev/api/yggdrasil"
+            if (servers.none { it.baseUrl?.trimEnd('/') == moonBase }) {
+                val moon = Server().apply {
+                    serverName = "Moon Account"
+                    baseUrl = moonBase
+                    register = "https://moon-launcher.pages.dev/account/"
+                }
+                servers.add(0, moon)
+                config.server = servers
+                Tools.write(
+                    mOtherServerConfigFile.absolutePath,
+                    Tools.GLOBAL_GSON.toJson(config, Servers::class.java)
+                )
+            }
+        }.onFailure { error ->
+            Logging.e("Moon Account", "Could not register Moon Yggdrasil provider.", error)
+        }
+    }
+
+    private fun reloadRecyclerView() {\n"
     if text.count(const_marker) != 1:
         raise SystemExit("Could not locate AccountFragment method insertion point.")
     text = text.replace(const_marker, helper + const_marker, 1)
