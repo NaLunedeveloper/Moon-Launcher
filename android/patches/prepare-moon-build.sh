@@ -448,11 +448,11 @@ helper = r'''
         val configText = runCatching {
             context.packageManager.getResourcesForApplication(info).getString(configResource)
         }.getOrElse { error ->
-            Logging.e("RendererPlugin", "Failed to read V2 renderer config from \${info.packageName}", error)
+            Logging.e("RendererPlugin", "Failed to read V2 renderer config from ${info.packageName}", error)
             return
         }
         val config = runCatching { JSONObject(configText) }.getOrElse { error ->
-            Logging.e("RendererPlugin", "Invalid V2 renderer config from \${info.packageName}", error)
+            Logging.e("RendererPlugin", "Invalid V2 renderer config from ${info.packageName}", error)
             return
         }
 
@@ -461,7 +461,7 @@ helper = r'''
         val displayName = config.optString("displayName").takeIf { it.isNotBlank() } ?: info.packageName
 
         fun pluginPath(value: String): String =
-            if (value.startsWith("**|")) "/\${value.removePrefix("**|")}" else value
+            if (value.startsWith("**|")) "/${value.removePrefix("**|")}" else value
 
         fun envPath(key: String, value: String): String {
             if (!value.startsWith("**|")) return value
@@ -523,7 +523,7 @@ helper = r'''
         }.getOrDefault(info.packageName)
         val plugin = ApkRendererPlugin(
             finalRendererId,
-            "$displayName (\${context.getString(R.string.setting_renderer_from_plugins, label)})",
+            "$displayName (${context.getString(R.string.setting_renderer_from_plugins, label)})",
             info.packageName,
             pluginPath(config.optString("rendererGLPath")),
             pluginPath(config.optString("rendererEGLPath")).progressEglName(nativeDirectory),
