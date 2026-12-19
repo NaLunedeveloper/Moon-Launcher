@@ -68,7 +68,10 @@ jobs:
           test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js"
           test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js"
           cp -a "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/." Moon-Launcher-Site/
-          echo "Moon Account and verified Minecraft binding overlay applied."
+          cp site-overlay/owner-flow/register.js Moon-Launcher-Site/functions/api/auth/register.js
+          cp site-overlay/owner-flow/link-minecraft.js Moon-Launcher-Site/functions/api/auth/link-minecraft.js
+          cp site-overlay/owner-flow/account.js Moon-Launcher-Site/public/account/account.js
+          echo "Creator role is granted only after Minecraft Services confirms the NaLune profile."
           test -s Moon-Launcher-Site/public/index.html
           test -s Moon-Launcher-Site/migrations/0001_init.sql
           test -s Moon-Launcher-Site/functions/api/health.js
