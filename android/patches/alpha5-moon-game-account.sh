@@ -165,4 +165,125 @@ account_fragment.write_text(text, encoding="utf-8")
 print("Moon Yggdrasil account provider and token-only refresh integrated.")
 PY
 
+
+python3 - "$JAVA/ui/activity/MoonAccountActivity.kt" "$MODULE/src/main/res/layout/settings_fragment_launcher.xml" "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt" <<'PY'
+from pathlib import Path
+import sys
+
+activity_path, layout_path, settings_path = map(Path, sys.argv[1:4])
+
+# Reuse the secure Moon Account WebView bridge for a native in-launcher catalog entry.
+activity = activity_path.read_text(encoding="utf-8")
+if 'const val PAGE_CATALOG = "catalog"' not in activity:
+    anchor = '        const val PAGE_ACCOUNT = "account"\n'
+    if anchor not in activity:
+        raise SystemExit("Cannot locate MoonAccountActivity page constants")
+    activity = activity.replace(anchor, anchor + '        const val PAGE_CATALOG = "catalog"\n', 1)
+
+old_title = '            text = if (requestedPage == PAGE_ADMIN) "MOON  /  ADMIN" else "MOON  /  ACCOUNT"'
+new_title = '''            text = when (requestedPage) {
+                PAGE_ADMIN -> "MOON  /  ADMIN"
+                PAGE_CATALOG -> "MOON  /  CATALOG"
+                else -> "MOON  /  ACCOUNT"
+            }'''
+if old_title in activity:
+    activity = activity.replace(old_title, new_title, 1)
+elif new_title not in activity:
+    raise SystemExit("Cannot locate Moon Account activity title")
+
+old_page = '        } else {\n            showWeb("/account/")\n        }'
+new_page = '        } else {\n            showWeb(if (requestedPage == PAGE_CATALOG) "/catalog/" else "/account/")\n        }'
+if old_page in activity:
+    activity = activity.replace(old_page, new_page, 1)
+elif 'showWeb(if (requestedPage == PAGE_CATALOG)' not in activity:
+    raise SystemExit("Cannot locate Moon Account activity page selection")
+activity_path.write_text(activity, encoding="utf-8")
+
+# Add a distinct Moon section to Launcher Settings without replacing Zalith settings.
+layout = layout_path.read_text(encoding="utf-8")
+row_id = 'android:id="@+id/moonHubLayout"'
+if row_id not in layout:
+    marker = '''        </androidx.appcompat.widget.LinearLayoutCompat>
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
+</ScrollView>'''
+    section = '''        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/moon_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_12sdp"
+            android:background="@drawable/background_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_2sdp"
+            android:paddingVertical="@dimen/_12sdp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_12sdp"
+                android:text="MOON"
+                android:textColor="@color/settings_category" />
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:id="@+id/moonHubLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:padding="@dimen/_12sdp">
+
+                <TextView
+                    android:id="@+id/moonHub_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:text="Moon Settings и Catalog"
+                    android:textColor="@color/black_or_white" />
+
+                <TextView
+                    android:id="@+id/moonHub_summary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/moonHub_title"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentEnd="true"
+                    android:text="Аккаунт Moon, пользовательские сборки, ресурс-паки, раскладки и пресеты." />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
+</ScrollView>'''
+    if marker not in layout:
+        raise SystemExit("Cannot locate end of Launcher Settings layout")
+    layout = layout.replace(marker, section, 1)
+layout_path.write_text(layout, encoding="utf-8")
+
+settings = settings_path.read_text(encoding="utf-8")
+if "import android.content.Intent" not in settings:
+    settings = settings.replace("import android.os.Bundle\n", "import android.content.Intent\nimport android.os.Bundle\n", 1)
+if "import com.movtery.zalithlauncher.ui.activity.MoonAccountActivity" not in settings:
+    anchor = "import com.movtery.zalithlauncher.ui.fragment.CustomBackgroundFragment\n"
+    if anchor not in settings:
+        raise SystemExit("Cannot locate Launcher Settings imports")
+    settings = settings.replace(anchor, anchor + "import com.movtery.zalithlauncher.ui.activity.MoonAccountActivity\n", 1)
+call = '''        BaseSettingsWrapper(context, binding.moonHubLayout) {
+            startActivity(
+                Intent(context, MoonAccountActivity::class.java)
+                    .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_CATALOG)
+            )
+        }
+'''
+if "binding.moonHubLayout" not in settings:
+    anchor = "        setupNotificationRequestPreference(notificationPermissionRequest)\n"
+    if anchor not in settings:
+        raise SystemExit("Cannot locate Launcher Settings initialization end")
+    settings = settings.replace(anchor, anchor + "\n" + call, 1)
+settings_path.write_text(settings, encoding="utf-8")
+print("Moon Settings entry opens the embedded Moon Catalog.")
+PY
+
 echo "Moon Account is now a selectable in-game Yggdrasil account."
