@@ -13,7 +13,7 @@
 - `CLOUDFLARE_ACCOUNT_ID`
 - `MOON_ADMIN_TOKEN`
 
-Для загрузки файлов каталога дополнительно требуется Cloudflare Account permission `R2 Storage: Edit`. Bucket: `moon-catalog-files`; binding в Pages Worker: `CATALOG_FILES`.
+Для загрузки файлов каталога дополнительно требуется Cloudflare Account permission `Workers R2 Storage: Edit`. Bucket: `moon-catalog-files`; binding в Pages Worker: `CATALOG_FILES`.
 
 ## Android-лаунчер
 
