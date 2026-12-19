@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "$BASH_SOURCE[0]}")/../.." && pwd)"
+
+ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
 MODULE="$ROOT/android/source/ZalithLauncher"
 JAVA="$MODULE/src/main/java/com/movtery/zalithlauncher"
-LAYOUT="$MODULE/src/main/res/layout/settings_fragment_launcher.xml"
-SETTINGS="$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
+LAYOUT="$MODULE/src/main/res/layout/settings_fragment_experimental.xml"
+SETTINGS="$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
 
 mkdir -p "$JAVA/feature/catalog"
 cat > "$JAVA/feature/catalog/MoonCryoImporter.kt" <<'KOTLIN'
@@ -19,10 +20,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Imports Cryogenic Launcher control layouts: Cryogenic's current control
- * format is a supported external JSON layout (info + layers + normalButtons).
- * Only supported key/button actions are converted; unsupported widgets are
- * left out by MoonLayoutImporter rather than executed.
+ * Imports supported external control-layout JSON files into Moon Launcher.
+ * Only compatible key/button actions are converted; unsupported widgets
+ * are skipped rather than executed.
  */
 object MoonCryoImporter {
     private const val MAX_BYTES = 4 * 1024 * 1024
@@ -55,10 +55,10 @@ object MoonCryoImporter {
         val safeName = name.replace(Regex("[^A-Za-z0-9_-]+"), "_").take(40).ifBlank { "Cryogenic" }
         val directory = File(PathManager.DIR_CTRLMAP_PATH)
         if (!directory.exists() && !directory.mkdirs()) error("Не удалось создать папку раскладок.")
-        val destination = File(directory, "moon_import_${safeName}_${System.currentTimeMillis()}.json")
+        val destination = File(directory, "moon_import_\${safeName}_\${System.currentTimeMillis()}.json")
         converted.save(destination.absolutePath)
 
-        return "Раскладка «${name}» импортирована в Moon Launcher. Джойстики, текстовые поля и неподдерживаемые события могут быть пропущены."
+        return "Раскладка «\${name}» импортирована в Moon Launcher. Неподдерживаемые элементы могут быть пропущены."
     }
 }
 KOTLIN
@@ -66,10 +66,16 @@ KOTLIN
 python3 - "$LAYOUT" "$SETTINGS" <<'PY'
 from pathlib import Path
 import sys
+
 layout_path, settings_path = map(Path, sys.argv[1:3])
 layout = layout_path.read_text(encoding="utf-8")
-hub_tail = '''                    android:text="Аккаунт Moon, пользовательские сборки, ресурс-паки, раскладки и пресеты." />
-            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>'''
+
+# Moon Settings, Catalog, Minecraft preload and external-layout import all live
+# together in Settings -> Experimental.
+marker = '''        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/support_category"'''
 rows = '''
             <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
                 android:id="@+id/moonPreloadLayout"
@@ -116,15 +122,13 @@ rows = '''
                     android:layout_below="@+id/moonImportPreset_title"
                     android:layout_alignParentStart="true"
                     android:layout_alignParentEnd="true"
-                    android:text="Выбрать JSON-раскладку Cryogenic и перенести совместимые кнопки." />
+                    android:text="Выбрать JSON-раскладку и перенести совместимые кнопки." />
             </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
 '''
-if "moonHubLayout" not in layout:
-    raise SystemExit("Cannot find Moon Settings hub row in layout.")
-if "moonPreloadLayout" not in layout or "moonImportPresetLayout" not in layout:
-    if hub_tail not in layout:
-        raise SystemExit("Cannot locate exact end of Moon Settings hub row.")
-    layout = layout.replace(hub_tail, hub_tail + rows, 1)
+if 'android:id="@+id/moonPreloadLayout"' not in layout:
+    if layout.count(marker) != 1:
+        raise SystemExit("Cannot locate the end of the Experimental settings category.")
+    layout = layout.replace(marker, rows + '\n' + marker, 1)
 layout_path.write_text(layout, encoding="utf-8")
 
 settings = settings_path.read_text(encoding="utf-8")
@@ -135,20 +139,23 @@ imports = [
     "import androidx.activity.result.contract.ActivityResultContracts",
     "import com.movtery.zalithlauncher.feature.catalog.MoonCryoImporter",
     "import com.movtery.zalithlauncher.feature.version.VersionsManager",
+    "import com.movtery.zalithlauncher.task.Task",
+    "import com.movtery.zalithlauncher.task.TaskExecutors",
+    "import com.movtery.zalithlauncher.ui.fragment.settings.wrapper.BaseSettingsWrapper",
     "import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader",
     "import net.kdt.pojavlaunch.tasks.MinecraftDownloader",
-    "import com.movtery.zalithlauncher.task.Task",
-    "import com.movtery.zalithlauncher.task.TaskExecutors"
 ]
 anchor = "import android.os.Bundle\n"
 if not all(line in settings for line in imports):
-    if anchor not in settings: raise SystemExit("Cannot locate Android imports in LauncherSettingsFragment.")
+    if anchor not in settings:
+        raise SystemExit("Cannot locate Experimental Settings imports.")
     settings = settings.replace(anchor, anchor + "\n".join(line for line in imports if line not in settings) + "\n", 1)
 
 field = "    private var moonCryoPicker: ActivityResultLauncher<Array<String>>? = null\n"
 if "private var moonCryoPicker" not in settings:
-    marker = "    private var parentFragment: FragmentWithAnim? = null\n"
-    if marker not in settings: raise SystemExit("Cannot locate launcher settings fields.")
+    marker = "    private lateinit var binding: SettingsFragmentExperimentalBinding\n"
+    if marker not in settings:
+        raise SystemExit("Cannot locate Experimental Settings binding field.")
     settings = settings.replace(marker, marker + field, 1)
 
 on_create = '''
@@ -172,10 +179,11 @@ on_create = '''
 '''
 if "override fun onCreate(savedInstanceState: Bundle?)" not in settings:
     marker = "    override fun onCreateView(\n"
-    if marker not in settings: raise SystemExit("Cannot locate onCreateView.")
+    if marker not in settings:
+        raise SystemExit("Cannot locate Experimental Settings onCreateView().")
     settings = settings.replace(marker, on_create + marker, 1)
 
-call = '''
+calls = '''
         BaseSettingsWrapper(context, binding.moonImportPresetLayout) {
             moonCryoPicker?.launch(arrayOf("application/json", "text/json"))
         }
@@ -207,11 +215,15 @@ call = '''
         }
 '''
 if "binding.moonImportPresetLayout" not in settings:
-    marker = "        setupNotificationRequestPreference(notificationPermissionRequest)\n"
-    if marker not in settings: raise SystemExit("Cannot locate launcher settings initialization point.")
-    settings = settings.replace(marker, marker + call, 1)
-
+    marker = "    override fun slideIn(animPlayer: AnimPlayer) {\n"
+    if marker not in settings:
+        raise SystemExit("Cannot locate the end of Experimental Settings initialization.")
+    before = settings.rfind("    }\n\n", 0, settings.index(marker))
+    if before < 0:
+        raise SystemExit("Cannot locate end of onViewCreated().")
+    settings = settings[:before] + calls + settings[before:]
 settings_path.write_text(settings, encoding="utf-8")
-print("Cryogenic preset picker and safe .cryo import action installed.")
+print("Moon Settings, Catalog, background preparation and Cryogenic layout import are all in Settings -> Experimental.")
 PY
-echo "Moon Cryogenic preset importer installed."
+
+echo "Moon external layout importer and background preparation integrated."
