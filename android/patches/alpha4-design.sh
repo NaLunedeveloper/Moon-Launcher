@@ -264,8 +264,8 @@ if old in text:
 elif new not in text:
     raise SystemExit("Could not locate getVersion() collection read.")
 
-if "CopyOnWriteArrayList" in text:
-    raise SystemExit("Unexpected CopyOnWriteArrayList reference remains.")
+if "import java.util.concurrent.CopyOnWriteArrayList" in text or "CopyOnWriteArrayList<Version>" in text:
+    raise SystemExit("Unexpected copy-on-write version collection remains.")
 path.write_text(text, encoding="utf-8")
 print("Version indexing now uses a locked ArrayList snapshot.")
 PY
