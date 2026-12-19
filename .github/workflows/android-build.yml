@@ -176,6 +176,22 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
+      - name: Add Moon Account and protected Android admin console
+        shell: bash
+        run: bash android/patches/add-moon-account.sh
+
+      - name: Verify Moon Account integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          test -s "$JAVA/account/MoonAccountSession.kt"
+          test -s "$JAVA/ui/activity/MoonAccountActivity.kt"
+          grep -q 'MoonAccountActivity' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/AndroidManifest.xml"
+          grep -q 'setupMoonAccountControls(context)' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
+          grep -q 'admin_console' "$JAVA/account/MoonAccountSession.kt"
+          echo "Moon Account and server-gated Android admin console sources are present."
+
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
         run: |
@@ -249,7 +265,7 @@ jobs:
             gh release edit "$TAG" --title "Moon Launcher 0.4.0-alpha1 (Moon Account + Admin Console)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.3.0-alpha1 (Zalith 1 + renderer pack)" \
+              --title "Moon Launcher 0.4.0-alpha1 (Moon Account + Admin Console)" \
               --prerelease \
               --notes "$notes"
           fi
