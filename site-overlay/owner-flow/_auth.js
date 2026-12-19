@@ -77,7 +77,7 @@ export async function getSessionUser(request, env) {
   const tokenHash = await sha256(token);
   const now = new Date().toISOString();
   const row = await env.DB.prepare(
-    `SELECT a.id, a.username, a.role, a.minecraft_username, a.minecraft_uuid,
+    `SELECT a.id, a.username, a.role, a.minecraft_username, a.minecraft_uuid, a.offline_minecraft_username,
             a.is_banned, a.ban_reason, a.created_at, a.last_login_at,
             s.expires_at
        FROM sessions s
@@ -116,8 +116,17 @@ export function safeAccount(row) {
     role: row.role,
     role_label: roleLabels[row.role] || "Пользователь",
     minecraft_username: row.minecraft_username || "",
+    offline_minecraft_username: row.offline_minecraft_username || "",
     minecraft_uuid: row.minecraft_uuid || "",
-    creator_badge: row.role === "owner" && String(row.minecraft_username || "").toLowerCase() === "nalune",
+    minecraft_verified: Boolean(row.minecraft_username && row.minecraft_uuid),
+    minecraft_account_type: row.minecraft_username && row.minecraft_uuid
+      ? "microsoft"
+      : row.offline_minecraft_username
+        ? "offline"
+        : row.minecraft_username
+          ? "unverified"
+          : null,
+    creator_badge: row.role === "owner" && Boolean(row.minecraft_uuid) && String(row.minecraft_username || "").toLowerCase() === "nalune",
     created_at: row.created_at,
     last_login_at: row.last_login_at || null,
     permissions: {
