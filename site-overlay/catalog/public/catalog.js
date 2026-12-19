@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { category: "", query: "", items: [], importFile: null, importSource: "auto" };
+const state = { category: "", query: "", items: [], importFile: null, importSource: "auto", detectedSource: "moon" };
 const token = () => sessionStorage.getItem("moonAccessToken") || "";
 const headers = () => token() ? { Authorization: "Bearer " + token() } : {};
 const categoryNames = {
@@ -68,6 +68,8 @@ $("#catalogCategories").addEventListener("click", (event) => {
   state.category = button.dataset.category;
   document.querySelectorAll("[data-category]").forEach((item) => item.classList.toggle("active", item === button));
   loadCatalog();
+loadMyUploads();
+loadModerationQueue();
 });
 
 $("#publishButton").addEventListener("click", async () => {
@@ -98,7 +100,7 @@ $("#publishButton").addEventListener("click", async () => {
   }
 });
 
-$("#importSource").addEventListener("change", (event) => { state.importSource = event.target.value; });
+$("#importSource").addEventListener("change", (event) => { state.importSource = event.target.value; state.detectedSource = event.target.value === "auto" ? "moon" : event.target.value; });
 $("#importFile").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   state.importFile = null;
@@ -114,6 +116,7 @@ $("#importFile").addEventListener("change", async (event) => {
       throw new Error("Пока поддерживается импорт JSON и ZIP с JSON-конфигурацией. Остальные пакеты можно загрузить как файлы каталога.");
     }
     const source = detectSource(candidate, state.importSource);
+    state.detectedSource = source;
     const wrapped = {
       format: "moon.preset-envelope.v1",
       source_launcher: source,
@@ -192,9 +195,9 @@ $("#importPublishButton").addEventListener("click", async () => {
   if (!state.importFile) { $("#importStatus").textContent = "Сначала выбери и распознай JSON/ZIP-пресет."; return; }
   const form = new FormData();
   form.set("title", ($("#importTitle").value || state.importFile.name).trim());
-  form.set("description", "Импортировано из " + (sourceNames[state.importFile.name.includes("moon-preset") ? state.importSource : state.importSource] || state.importSource));
+  form.set("description", "Импортировано из " + (sourceNames[state.detectedSource] || state.detectedSource) + ". Исходная конфигурация сохранена в контейнере Moon.");
   form.set("category", $("#importCategory").value);
-  form.set("source_launcher", state.importSource === "auto" ? "moon" : state.importSource);
+  form.set("source_launcher", state.detectedSource);
   form.set("file", state.importFile, state.importFile.name);
   $("#importPublishButton").disabled = true;
   try {
@@ -206,6 +209,90 @@ $("#importPublishButton").addEventListener("click", async () => {
     $("#importStatus").textContent = error.message || "Ошибка публикации пресета.";
   } finally {
     $("#importPublishButton").disabled = false;
+  }
+});
+
+
+async function loadMyUploads() {
+  const panel = $("#myUploadsPanel");
+  if (!token()) {
+    $("#myUploadStatus").textContent = "Войди в Moon Account, чтобы увидеть свои публикации.";
+    return;
+  }
+  try {
+    const response = await fetch("/api/catalog/my", { headers: headers() });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось загрузить публикации.");
+    const grid = $("#myUploadGrid");
+    grid.replaceChildren();
+    const labels = { pending: "На проверке", published: "Опубликовано", rejected: "Отклонено" };
+    (data.items || []).forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "catalog-card";
+      card.append(safeText("span", labels[item.status] || item.status, "catalog-tag"));
+      card.append(safeText("h3", item.title, "catalog-title"));
+      card.append(safeText("p", item.review_note || item.description || "Без описания", "catalog-description"));
+      card.append(safeText("div", (categoryNames[item.category] || item.category) + " · " + humanSize(item.file_size), "catalog-meta"));
+      grid.append(card);
+    });
+    $("#myUploadStatus").textContent = (data.items || []).length ? "" : "Ты ещё ничего не публиковал.";
+  } catch (error) {
+    $("#myUploadStatus").textContent = error.message || "Не удалось загрузить публикации.";
+  }
+}
+
+async function loadModerationQueue() {
+  if (!token()) return;
+  try {
+    const me = await fetch("/api/auth/me", { headers: headers() });
+    const profile = await me.json();
+    if (!profile.authenticated || !profile.user?.permissions?.admin_console) return;
+    $("#moderationPanel").hidden = false;
+    const response = await fetch("/api/catalog/queue", { headers: headers() });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось загрузить очередь.");
+    const root = $("#moderationQueue");
+    root.replaceChildren();
+    (data.items || []).forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "catalog-card";
+      card.append(safeText("h3", item.title, "catalog-title"));
+      card.append(safeText("p", item.description || "Без описания", "catalog-description"));
+      card.append(safeText("div", (categoryNames[item.category] || item.category) + " · " + item.file_name + " · " + humanSize(item.file_size), "catalog-meta"));
+      const actions = document.createElement("div");
+      actions.className = "chips";
+      ["published", "rejected"].forEach((status) => {
+        const button = safeText("button", status === "published" ? "Одобрить" : "Отклонить");
+        button.dataset.reviewId = item.id;
+        button.dataset.reviewStatus = status;
+        actions.append(button);
+      });
+      card.append(actions);
+      root.append(card);
+    });
+    $("#moderationStatus").textContent = (data.items || []).length ? "" : "Очередь пуста.";
+  } catch (error) {
+    $("#moderationStatus").textContent = error.message || "Не удалось загрузить очередь.";
+  }
+}
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-review-id]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/catalog/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers() },
+      body: JSON.stringify({ id: button.dataset.reviewId, status: button.dataset.reviewStatus })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.message || "Не удалось сохранить решение.");
+    await loadModerationQueue();
+    await loadCatalog();
+  } catch (error) {
+    $("#moderationStatus").textContent = error.message || "Ошибка модерации.";
+    button.disabled = false;
   }
 });
 
