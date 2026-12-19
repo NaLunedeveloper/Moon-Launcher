@@ -307,20 +307,20 @@ jobs:
           retention-days: 30
 
       - name: Publish Zalith 1 based prerelease
-        if: github.ref != 'refs/heads/alpha5/moon-catalog-account'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.4.0-alpha4"
+          TAG="v0.5.0-alpha1"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.4.0-alpha4 на базе Zalith Launcher 1. Добавлены Moon Account, привязка текущего Microsoft/Minecraft-профиля через официальный Minecraft Services API и защищённая Android-консоль администратора с серверной проверкой прав admin/owner, разделами публикаций, материалов, APK и версий Minecraft. Сохранены восемь ARM64-рендереров. Предварительная сборка; совместимость графики зависит от устройства."
+          notes="Moon Launcher 0.5.0-alpha1 на базе Zalith Launcher 1. Moon Account подключён как игровой Yggdrasil/Authlib-Injector аккаунт; Microsoft остаётся отдельным официальным типом входа. Добавлены Moon Settings, Moon Catalog для пользовательских сборок, ресурс-паков, шейдеров, модов, раскладок и JSON-пресетов, импорт раскладок FCL/ZL2 и Cryogenic (ZL2 JSON), а также фоновая подготовка и проверка файлов Minecraft. Сохранены ARM64-рендереры. Предварительная Debug-сборка. Moon Yggdrasil работает на серверах, настроенных на этот auth-сервис, и не заменяет Microsoft/Mojang для Realms или обычных официальных серверов."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.4.0-alpha4 (Moon Account + Admin Console)" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha1 (Moon Account + Catalog)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
               --title "Moon Launcher 0.4.0-alpha4 (Moon Account + Admin Console)" \
