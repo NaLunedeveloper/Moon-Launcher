@@ -67,6 +67,11 @@ object MoonCryoImporter {
                                 files[entry.name] = bytes
                             }
                         }
+                        else -> {
+                            // Bound decompression of unknown entries too, to prevent ZIP bombs.
+                            val ignored = readLimited(zip, 4L * 1024 * 1024)
+                            total += ignored.size
+                        }
                     }
                     if (total > MAX_TOTAL) error("Файл пресета слишком большой.")
                     zip.closeEntry()
