@@ -188,6 +188,7 @@ if 'const val PAGE_CATALOG = "catalog"' not in activity:
 old_title = '            text = if (requestedPage == PAGE_ADMIN) "MOON  /  ADMIN" else "MOON  /  ACCOUNT"'
 new_title = '''            text = when (requestedPage) {
                 PAGE_ADMIN -> "MOON  /  ADMIN"
+                PAGE_MOON_SETTINGS -> "MOON  /  SETTINGS"
                 PAGE_CATALOG -> "MOON  /  CATALOG"
                 else -> "MOON  /  ACCOUNT"
             }'''
@@ -200,7 +201,7 @@ old_page = '        } else {\n            showWeb("/account/")\n        }'
 new_page = '        } else {\n            showWeb(if (requestedPage == PAGE_CATALOG) "/catalog/" else "/account/")\n        }'
 if old_page in activity:
     activity = activity.replace(old_page, new_page, 1)
-elif 'showWeb(if (requestedPage == PAGE_CATALOG)' not in activity:
+elif 'showWeb(when (requestedPage)' not in activity:
     raise SystemExit("Cannot locate Moon Account activity page selection")
 activity_path.write_text(activity, encoding="utf-8")
 
@@ -278,7 +279,7 @@ if "import com.movtery.zalithlauncher.ui.activity.MoonAccountActivity" not in se
 call = '''        BaseSettingsWrapper(context, binding.moonHubLayout) {
             startActivity(
                 Intent(context, MoonAccountActivity::class.java)
-                    .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_CATALOG)
+                    .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_MOON_SETTINGS)
             )
         }
 '''
@@ -288,7 +289,7 @@ if "binding.moonHubLayout" not in settings:
         raise SystemExit("Cannot locate Launcher Settings initialization end")
     settings = settings.replace(anchor, anchor + "\n" + call, 1)
 settings_path.write_text(settings, encoding="utf-8")
-print("Moon Settings entry opens the embedded Moon Catalog.")
+print("Moon Settings entry opens the dedicated Moon Settings hub.")
 PY
 
 echo "Moon Account is now a selectable in-game Yggdrasil account."
