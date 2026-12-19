@@ -239,14 +239,14 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.3.0-alpha1"
+          TAG="v0.4.0-alpha1"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.3.0-alpha1 на базе Zalith Launcher 1. Сохранены GL4ES, VGPU, NG-GL4ES (Krypton Wrapper), Kopper Zink, MobileGlues, VirGL, Freedreno и Panfrost; поддерживаются совместимые FCL/Zalith Renderer Plugins. ARM64. Предварительная сборка; совместимость графики зависит от устройства."
+          notes="Moon Launcher 0.4.0-alpha1 на базе Zalith Launcher 1. Добавлены Moon Account и защищённая Android-консоль администратора с серверной проверкой прав admin/owner, разделами публикаций, материалов, APK и версий Minecraft. Сохранены восемь ARM64-рендереров. Предварительная сборка; совместимость графики зависит от устройства."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.3.0-alpha1 (Zalith 1 + renderer pack)" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.4.0-alpha1 (Moon Account + Admin Console)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
               --title "Moon Launcher 0.3.0-alpha1 (Zalith 1 + renderer pack)" \

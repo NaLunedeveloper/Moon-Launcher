@@ -593,11 +593,13 @@ from pathlib import Path
 import sys
 path = Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
-text = text.replace("launcher_version_code=1020", "launcher_version_code=1030")
-text = text.replace("launcher_version_name=0.2.0-alpha1", "launcher_version_name=0.3.0-alpha1")
+text = text.replace("launcher_version_code=1020", "launcher_version_code=1040")
+text = text.replace("launcher_version_name=0.2.0-alpha1", "launcher_version_name=0.4.0-alpha1")
 path.write_text(text, encoding="utf-8")
 PY
 
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
 echo "Moon Launcher renderer superset prepared on Zalith Launcher 1."
+bash android/patches/add-moon-account.sh
+
