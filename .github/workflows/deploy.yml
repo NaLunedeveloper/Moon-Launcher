@@ -77,9 +77,15 @@ jobs:
           cp site-overlay/owner-flow/0002_offline_minecraft_link.sql Moon-Launcher-Site/migrations/0002_offline_minecraft_link.sql
           test -s site-overlay/owner-flow/yggdrasil.js
           test -s site-overlay/owner-flow/0003_moon_yggdrasil.sql
-          mkdir -p 'Moon-Launcher-Site/functions/api/yggdrasil'
+          test -s site-overlay/owner-flow/catalog.js
+          test -s site-overlay/owner-flow/0004_moon_catalog.sql
+          test -s site-overlay/owner-flow/catalog.html
+          mkdir -p 'Moon-Launcher-Site/functions/api/yggdrasil' 'Moon-Launcher-Site/functions/api/catalog' 'Moon-Launcher-Site/public/catalog'
           cp site-overlay/owner-flow/yggdrasil.js 'Moon-Launcher-Site/functions/api/yggdrasil/[[path]].js'
           cp site-overlay/owner-flow/0003_moon_yggdrasil.sql Moon-Launcher-Site/migrations/0003_moon_yggdrasil.sql
+          cp site-overlay/owner-flow/catalog.js 'Moon-Launcher-Site/functions/api/catalog/[[path]].js'
+          cp site-overlay/owner-flow/0004_moon_catalog.sql Moon-Launcher-Site/migrations/0004_moon_catalog.sql
+          cp site-overlay/owner-flow/catalog.html Moon-Launcher-Site/public/catalog/index.html
           cp site-overlay/owner-flow/account.js Moon-Launcher-Site/public/account/account.js
           echo "Creator role is granted only after Minecraft Services confirms the NaLune profile."
           test -s Moon-Launcher-Site/public/index.html
@@ -95,6 +101,14 @@ jobs:
       - name: Run project build check
         working-directory: Moon-Launcher-Site
         run: node ./scripts/check-build.mjs
+
+      - name: Validate Moon API JavaScript syntax
+        working-directory: Moon-Launcher-Site
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check "functions/api/yggdrasil/[[path]].js"
+          node --check "functions/api/catalog/[[path]].js"
 
       - name: Add automatic GitHub Releases section
         working-directory: Moon-Launcher-Site
@@ -389,6 +403,33 @@ jobs:
           [[ -n "$DB_ID" && "$DB_ID" != "null" ]]
           echo "database_id=$DB_ID" >> "$GITHUB_OUTPUT"
 
+      - name: Ensure optional Moon Catalog R2 storage
+        id: catalog_r2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/r2/buckets"
+          AUTH=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
+          if ! LIST=$(curl --silent --show-error --retry 2 "${AUTH[@]}" "$API?per_page=1000"); then
+            echo "::warning::R2 API is not accessible; catalog uploads stay disabled."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! jq -e '.success == true' <<< "$LIST" >/dev/null; then
+            echo "::warning::Cloudflare token has no R2 permission; catalog uploads stay disabled."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          EXISTS=$(jq -r '[.result.buckets[]? | select(.name == "moon-catalog-files")] | length' <<< "$LIST")
+          if [[ "$EXISTS" == "0" ]]; then
+            if ! CREATED=$(curl --silent --show-error -X POST "${AUTH[@]}" "$API" --data '{"name":"moon-catalog-files"}') || ! jq -e '.success == true' <<< "$CREATED" >/dev/null; then
+              echo "::warning::Could not create R2 bucket; catalog uploads stay disabled."
+              echo "enabled=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
       - name: Find or create Pages project
         shell: bash
         run: |
@@ -403,10 +444,11 @@ jobs:
             jq -e '.success == true' <<< "$CREATED" >/dev/null
           fi
 
-      - name: Generate Wrangler config with D1 binding
+      - name: Generate Wrangler config with D1 and optional R2 bindings
         working-directory: Moon-Launcher-Site
         env:
           D1_DATABASE_ID: ${{ steps.d1.outputs.database_id }}
+          CATALOG_R2_ENABLED: ${{ steps.catalog_r2.outputs.enabled }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -421,6 +463,14 @@ jobs:
           database_id = "${D1_DATABASE_ID}"
           migrations_dir = "./migrations"
           EOF
+          if [[ "${CATALOG_R2_ENABLED:-false}" == "true" ]]; then
+            cat >> wrangler.toml <<'EOF'
+
+          [[r2_buckets]]
+          binding = "CATALOG_FILES"
+          bucket_name = "moon-catalog-files"
+          EOF
+          fi
 
       - name: Apply D1 migrations
         working-directory: Moon-Launcher-Site
