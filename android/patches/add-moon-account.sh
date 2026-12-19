@@ -831,10 +831,11 @@ if "private var moonAdminRow" not in text:
         raise SystemExit("Could not locate AccountFragment fields.")
     text = text.replace(field_anchor, field_anchor + "    private var moonAdminRow: View? = null\n\n", 1)
 
-insert_anchor = "        setupMoonAccountEntry()\n        refreshMoonAdminVisibility()\n        ensureMoonAuthServer()\n        reloadAccounts()\n        refreshOtherServer()\n"
+insert_anchor = "        reloadAccounts()\n        refreshOtherServer()\n"
 methods = '''
         setupMoonAccountEntry()
         refreshMoonAdminVisibility()
+        ensureMoonYggdrasilServer()
         reloadAccounts()
         refreshOtherServer()
 '''
@@ -936,7 +937,7 @@ helper = '''
 '''
 if "private fun setupMoonAccountEntry()" not in text:
     const_marker = "    /** Adds Moon's Yggdrasil endpoint to the built-in external-account providers. */
-    private fun ensureMoonAuthServer() {
+    private fun ensureMoonYggdrasilServer() {
         runCatching {
             val config = if (mOtherServerConfigFile.exists()) {
                 Tools.GLOBAL_GSON.fromJson(
@@ -947,7 +948,7 @@ if "private fun setupMoonAccountEntry()" not in text:
                 Servers()
             }
             val servers = config.server ?: ArrayList()
-            val moonBase = "https://moon-launcher.pages.dev/api/yggdrasil"
+            val moonBase = "https://moon-launcher.pages.dev/api/yggdrasil/"
             if (servers.none { it.baseUrl?.trimEnd('/') == moonBase }) {
                 val moon = Server().apply {
                     serverName = "Moon Account"
