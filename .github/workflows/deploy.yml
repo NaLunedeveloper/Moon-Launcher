@@ -102,6 +102,23 @@ jobs:
         working-directory: Moon-Launcher-Site
         run: node ./scripts/check-build.mjs
 
+      - name: Check Moon Catalog JavaScript syntax
+        working-directory: Moon-Launcher-Site
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for file in \
+            functions/api/catalog/index.js \
+            functions/api/catalog/my.js \
+            functions/api/catalog/publish.js \
+            functions/api/catalog/download.js \
+            functions/api/catalog/queue.js \
+            functions/api/catalog/review.js \
+            public/catalog/catalog.js; do
+            node --input-type=module --check < "$file"
+            echo "Syntax OK: $file"
+          done
+
       - name: Add automatic GitHub Releases section
         working-directory: Moon-Launcher-Site
         shell: bash
