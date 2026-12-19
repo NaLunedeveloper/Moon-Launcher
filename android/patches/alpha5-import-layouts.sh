@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Limited FCL/ZL2 touch-button importer for Zalith 1. Unsupported controls are skipped. */
+/** Imports compatible touch-button layouts from supported external JSON formats. Unsupported controls are skipped. */
 public final class MoonLayoutImporter {
     private static final Map<Integer,Integer> FCL_KEYS = new HashMap<>();
     static {
@@ -51,9 +51,9 @@ public final class MoonLayoutImporter {
                 out.mControlDataList.add(make(label,keys,x,y,w,h,vis,0x4d000000,0xffffffff,0,0)); count++;
             }
         }
-        if(count==0) throw new IllegalArgumentException("No compatible ZL2 buttons were found.");
-        fillInfo(out,root.optJSONObject("info"),"Imported ZL2 layout");
-        out.mControlInfoDataList.desc=append(out.mControlInfoDataList.desc,"Converted from ZL2. Joysticks, text boxes, drawers and non-key actions may be skipped.");
+        if(count==0) throw new IllegalArgumentException("No compatible buttons were found in this layout.");
+        fillInfo(out,root.optJSONObject("info"),"Imported Moon layout");
+        out.mControlInfoDataList.desc=append(out.mControlInfoDataList.desc,"Imported into Moon Launcher. Joysticks, text boxes, drawers and non-key actions may be skipped.");
         return out;
     }
 
@@ -169,7 +169,7 @@ new='''        if (MoonLayoutImporter.isZl2(layoutJobj)) {
         }
         if (!layoutJobj.has("version")) { //v1 legacy layout
             if (!layoutJobj.has("mControlDataList")) {
-                throw new IOException("Unknown layout format. Supported imports: Zalith 1, common FCL and ZL2 button layouts.");
+                throw new IOException("Unknown layout format. Supported imports: Moon and compatible external button layouts.");
             }
             CustomControls layout = LayoutConverter.convertV1Layout(layoutJobj);
             if (jsonPath != null) layout.save(jsonPath);
@@ -177,6 +177,6 @@ new='''        if (MoonLayoutImporter.isZl2(layoutJobj)) {
         } else {'''
 if old not in s: raise SystemExit("Cannot locate LayoutConverter version detection block")
 p.write_text(s.replace(old,new,1),encoding="utf-8")
-print("Installed limited FCL/ZL2 to Zalith 1 touch layout importer.")
+print("Installed Moon-compatible external control layout importer.")
 PY
 echo "Moon layout importer installed."
