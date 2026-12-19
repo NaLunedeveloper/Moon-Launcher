@@ -8,7 +8,7 @@ LAYOUT="$MODULE/src/main/res/layout/settings_fragment_experimental.xml"
 SETTINGS="$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
 
 mkdir -p "$JAVA/feature/catalog"
-cat > "$JAVA/feature/catalog/MoonCryoImporter.kt" <<'KOTLIN'
+cat > "$JAVA/feature/catalog/MoonExternalLayoutImporter.kt" <<'KOTLIN'
 package com.movtery.zalithlauncher.feature.catalog
 
 import android.content.Context
@@ -24,7 +24,7 @@ import java.io.File
  * Only compatible key/button actions are converted; unsupported widgets
  * are skipped rather than executed.
  */
-object MoonCryoImporter {
+object MoonExternalLayoutImporter {
     private const val MAX_BYTES = 4 * 1024 * 1024
 
     fun import(context: Context, uri: Uri): String {
@@ -137,7 +137,7 @@ imports = [
     "import android.widget.Toast",
     "import androidx.activity.result.ActivityResultLauncher",
     "import androidx.activity.result.contract.ActivityResultContracts",
-    "import com.movtery.zalithlauncher.feature.catalog.MoonCryoImporter",
+    "import com.movtery.zalithlauncher.feature.catalog.MoonExternalLayoutImporter",
     "import com.movtery.zalithlauncher.feature.version.VersionsManager",
     "import com.movtery.zalithlauncher.task.Task",
     "import com.movtery.zalithlauncher.task.TaskExecutors",
@@ -151,8 +151,8 @@ if not all(line in settings for line in imports):
         raise SystemExit("Cannot locate Experimental Settings imports.")
     settings = settings.replace(anchor, anchor + "\n".join(line for line in imports if line not in settings) + "\n", 1)
 
-field = "    private var moonCryoPicker: ActivityResultLauncher<Array<String>>? = null\n"
-if "private var moonCryoPicker" not in settings:
+field = "    private var moonLayoutPicker: ActivityResultLauncher<Array<String>>? = null\n"
+if "private var moonLayoutPicker" not in settings:
     marker = "    private lateinit var binding: SettingsFragmentExperimentalBinding\n"
     if marker not in settings:
         raise SystemExit("Cannot locate Experimental Settings binding field.")
@@ -161,10 +161,10 @@ if "private var moonCryoPicker" not in settings:
 on_create = '''
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        moonCryoPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        moonLayoutPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             uri?.let {
                 val appContext = requireContext().applicationContext
-                Task.runTask { MoonCryoImporter.import(appContext, it) }
+                Task.runTask { MoonExternalLayoutImporter.import(appContext, it) }
                     .ended(TaskExecutors.getAndroidUI()) { message ->
                         Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
                     }
@@ -185,7 +185,7 @@ if "override fun onCreate(savedInstanceState: Bundle?)" not in settings:
 
 calls = '''
         BaseSettingsWrapper(context, binding.moonImportPresetLayout) {
-            moonCryoPicker?.launch(arrayOf("application/json", "text/json"))
+            moonLayoutPicker?.launch(arrayOf("application/json", "text/json"))
         }
 
         BaseSettingsWrapper(context, binding.moonPreloadLayout) {
