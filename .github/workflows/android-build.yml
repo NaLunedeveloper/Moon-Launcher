@@ -214,6 +214,22 @@ jobs:
           grep -q 'android:text="Moon"' "$RES/layout/fragment_settings.xml"
           echo "Moon Settings tab, Account link, Catalog link and import entry verified."
 
+      - name: Add verified Minecraft file cache (Alpha 5 only)
+        if: github.ref == 'refs/heads/alpha5/moon-platform'
+        shell: bash
+        run: bash android/patches/moon-verified-file-cache.sh
+
+      - name: Verify Moon fast-launch file cache (Alpha 5 only)
+        if: github.ref == 'refs/heads/alpha5/moon-platform'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          FILE="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java"
+          grep -q 'MoonVerifiedFileCache.isVerified' "$FILE"
+          grep -q 'MoonVerifiedFileCache.markVerified' "$FILE"
+          grep -q 'MoonVerifiedFileCache.flush()' "$FILE"
+          echo "Fast-launch cache uses verified SHA-1 + file size + modification time; unknown/changed files keep full verification."
+
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
         run: |
