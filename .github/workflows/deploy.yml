@@ -46,25 +46,28 @@ jobs:
           xz -t moon-launcher-source.tar.xz
           tar -tJf moon-launcher-source.tar.xz > /tmp/moon-launcher-files.txt
           tar -xJf moon-launcher-source.tar.xz
-          if [[ -s site-overlay/moon-site-overlay.tar.xz ]]; then
-            mkdir -p /tmp/moon-site-overlay
-            tar -xJf site-overlay/moon-site-overlay.tar.xz -C /tmp/moon-site-overlay
-            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/register.js
-            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js
-            test -s /tmp/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js
-            cp -a /tmp/moon-site-overlay/Moon-Launcher-Site/. Moon-Launcher-Site/
-            python3 - <<'PY'
-          from pathlib import Path
-          path = Path("Moon-Launcher-Site/functions/api/auth/register.js")
-          source = path.read_text(encoding="utf-8")
-          source = source.replace(
-              'const invite = env.OWNER_BOOTSTRAP_TOKEN || "";',
-              'const invite = env.OWNER_BOOTSTRAP_TOKEN || env.ADMIN_TOKEN || "";'
-          )
-          path.write_text(source, encoding="utf-8")
-          PY
-            echo "Moon Account and verified Minecraft binding overlay applied."
-          fi
+          mkdir -p "$RUNNER_TEMP/moon-site-overlay"
+          OVERLAY_B64="$RUNNER_TEMP/moon-site-overlay.b64"
+          : > "$OVERLAY_B64"
+          for n in $(seq -w 0 10); do
+            test -s "site-overlay/base64/${n}.part"
+            cat "site-overlay/base64/${n}.part" >> "$OVERLAY_B64"
+          done
+          for n in $(seq -w 0 5); do
+            test -s "site-overlay/base64/11/${n}.part"
+            cat "site-overlay/base64/11/${n}.part" >> "$OVERLAY_B64"
+          done
+          test -s site-overlay/base64/12.part
+          cat site-overlay/base64/12.part >> "$OVERLAY_B64"
+          base64 --decode "$OVERLAY_B64" > "$RUNNER_TEMP/moon-site-overlay.tar.xz"
+          echo "6f0c7ff51881ad04d4d0ee8b4f6b6dcd4c2a91b55e14b54a2b7c5152a9eb14e0  $RUNNER_TEMP/moon-site-overlay.tar.xz" | sha256sum --check
+          xz -t "$RUNNER_TEMP/moon-site-overlay.tar.xz"
+          tar -xJf "$RUNNER_TEMP/moon-site-overlay.tar.xz" -C "$RUNNER_TEMP/moon-site-overlay"
+          test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/register.js"
+          test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/auth/link-minecraft.js"
+          test -s "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/functions/api/admin/console.js"
+          cp -a "$RUNNER_TEMP/moon-site-overlay/Moon-Launcher-Site/." Moon-Launcher-Site/
+          echo "Moon Account and verified Minecraft binding overlay applied."
           test -s Moon-Launcher-Site/public/index.html
           test -s Moon-Launcher-Site/migrations/0001_init.sql
           test -s Moon-Launcher-Site/functions/api/health.js
