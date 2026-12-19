@@ -83,7 +83,7 @@ async function listItems(url, env, user) {
   }
   sql += "ORDER BY c.created_at DESC LIMIT 60";
   const result = await env.DB.prepare(sql).bind(...values).all();
-  return json({ items: (result.results || []).map(publicItem) });
+  return json({ items: (result.results || []).map(publicItem), storage_available: Boolean(env.CATALOG_FILES) });
 }
 async function uploadItem(request, env, user) {
   if (!user) return json({ error: "auth_required", message: "Войди в Moon Account, чтобы публиковать материалы." }, 401);
