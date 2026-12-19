@@ -189,6 +189,10 @@ jobs:
         shell: bash
         run: bash android/patches/alpha5-import-layouts.sh
 
+      - name: Add Cryogenic .cryo preset importer
+        shell: bash
+        run: bash android/patches/alpha5-import-cryo.sh
+
       - name: Verify Moon Yggdrasil game account integration
         shell: bash
         run: |
@@ -204,7 +208,10 @@ jobs:
           grep -q 'MoonLayoutImporter.isZl2' "$JAVA/net/kdt/pojavlaunch/customcontrols/LayoutConverter.java"
           grep -q 'MoonLayoutImporter.isFcl' "$JAVA/net/kdt/pojavlaunch/customcontrols/LayoutConverter.java"
           test -s "$JAVA/net/kdt/pojavlaunch/customcontrols/MoonLayoutImporter.java"
-          echo "Moon Account Yggdrasil login, Moon Settings Catalog, FCL and ZL2 layout importers are present."
+          grep -q 'moonImportPresetLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_launcher.xml"
+          test -s "$JAVA/feature/catalog/MoonCryoImporter.kt"
+          grep -q 'CRYOPRE1' "$JAVA/feature/catalog/MoonCryoImporter.kt"
+          echo "Moon Yggdrasil login, Catalog settings, FCL/ZL2 layout importers and safe Cryogenic preset importer are present."
 
       - name: Verify Moon Account integration
         shell: bash
