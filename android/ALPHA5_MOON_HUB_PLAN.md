@@ -40,7 +40,7 @@ Build a provider-based importer interface with preview, backup, conflict detecti
 - Zalith Launcher 2 (ZL2) layouts/configurations;
 - Fold Craft Launcher (FCL) layouts/configurations;
 - common Android Minecraft launcher formats where documented;
-- Cryogenic Launcher customization presets, only where the format is identifiable and permitted.
+- Cryogenic Launcher control layouts in its current Zalith 2 JSON format. This is a layout import, not a claim that every Cryogenic Theme Studio setting has a portable export format.
 
 Do not claim universal compatibility. Detect source format and version, show what can be imported, skip unsupported fields safely, and preserve the original files. Export to Moon's documented portable format so users can move their presets between supported launchers.
 
@@ -68,7 +68,7 @@ Do not run full integrity scans on every tap. Schedule them in background and pe
 
 1. **Foundation:** branch-only work, API/data contracts, Moon Settings entry, account profile UI and importer interfaces.
 2. **Catalog MVP:** authenticated listing/search/details, safe upload/download, checksums and moderation workflow.
-3. **Import/export MVP:** ZL2 and FCL layout adapters; documented Moon preset format; Cryogenic adapter after fixture-based format verification.
+3. **Import/export MVP:** ZL2 and FCL layout adapters; documented Moon preset format; Cryogenic/ZL2 JSON layout conversion with unsupported widgets explicitly skipped; full Theme Studio preset conversion remains separate until a documented export schema is available.
 4. **Customization:** preset editor, preview, export/import and catalog integration.
 5. **Startup pipeline:** background verification/download queue, incremental checks, timings and device benchmarks.
 6. **Release gate:** unit/instrumentation tests, API security checks, import fixture tests, APK build and manual device testing. Publish as a separate `0.5.0-alpha1` prerelease only after checks pass.
