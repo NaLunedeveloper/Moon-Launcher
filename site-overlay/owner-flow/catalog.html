@@ -62,7 +62,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   const form = document.getElementById('uploadForm');
   const status = document.getElementById('status');
   const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',layout:'Раскладка',customization:'Кастомизация'};
-  let mode = 'public', timer, isModerator = false;
+  let mode = 'public', timer, isModerator = false, storageAvailable = true;
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -83,6 +83,10 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       const res = await fetch('/api/catalog?'+query.toString(),{headers:headers(),credentials:'same-origin'});
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || data.error || 'Не удалось открыть каталог.');
+      storageAvailable = data.storage_available !== false;
+      const submitButton = form.querySelector('button[type=submit]');
+      submitButton.disabled = !storageAvailable;
+      updateFileAccept();
       const list = data.items || [];
       items.innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Пока здесь нет материалов. Можно опубликовать свою сборку или пресет.</div>';
     } catch (e) {
@@ -128,7 +132,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       mod:'.jar', layout:'.json', customization:'.json'
     };
     fileInput.accept = accept[type] || '';
-    fileHint.textContent = type==='customization' ? 'Поддерживаются JSON-пресеты Moon и совместимые конфигурации.' : 'Допустимые форматы для выбранного типа: '+fileInput.accept;
+    fileHint.textContent = !storageAvailable ? 'Загрузка файлов временно недоступна: для Moon Catalog не подключено файловое хранилище.' : (type==='customization' ? 'Поддерживаются JSON-пресеты Moon и совместимые конфигурации.' : 'Допустимые форматы для выбранного типа: '+fileInput.accept);
   }
   typeInput.addEventListener('change', updateFileAccept);
   updateFileAccept();
