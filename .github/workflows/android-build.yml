@@ -3,7 +3,7 @@ name: Moon Launcher Android (Zalith 1)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, alpha4/performance-design]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -212,6 +212,23 @@ jobs:
             grep -q "${renderer}()" "$JAVA/Renderers.kt"
           done
           echo "All eight built-in renderer implementations are registered."
+
+      - name: Verify Alpha 4 performance optimizations
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java"
+          VM="$JAVA/com/movtery/zalithlauncher/feature/version/VersionsManager.kt"
+          ICON="$JAVA/com/movtery/zalithlauncher/feature/version/utils/VersionIconUtils.kt"
+          LIST="$JAVA/com/movtery/zalithlauncher/ui/fragment/VersionsListFragment.kt"
+          JVM="$JAVA/net/kdt/pojavlaunch/utils/JREUtils.java"
+          ! grep -q 'CopyOnWriteArrayList' "$VM"
+          grep -q 'versionsLock' "$VM"
+          grep -q 'DiskCacheStrategy.AUTOMATIC' "$ICON"
+          grep -q 'setItemViewCacheSize(6)' "$LIST"
+          grep -q 'final int initialHeapMb' "$JVM"
+          grep -q '"-Xmx" + maxHeapMb' "$JVM"
+          echo "Alpha 4 launcher and Minecraft startup optimizations verified."
 
       - name: Build Zalith runtime support
         working-directory: android/source
