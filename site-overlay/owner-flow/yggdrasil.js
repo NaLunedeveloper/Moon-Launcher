@@ -87,7 +87,7 @@ async function issueToken(env, account, profile, clientToken) {
 }
 
 function authResult(token, profile, account, requestUser = false) {
-  const user = requestUser ? { id: String(account.id), properties: [] } : undefined;
+  const user = requestUser ? { id: profile.id, properties: [] } : undefined;
   return {
     accessToken: token.accessToken,
     clientToken: token.clientToken,
