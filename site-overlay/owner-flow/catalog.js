@@ -62,7 +62,7 @@ async function listItems(url, env, user) {
   if (own && !user) return json({ error: "auth_required" }, 401);
   if (pending && (!user || !["owner", "admin"].includes(user.role))) return json({ error: "forbidden" }, 403);
   if (own && pending) return json({ error: "invalid_filter" }, 400);
-  let sql = `SELECT c.*, a.username AS author_name FROM catalog_items c
+  let sql = `SELECT c.*, a.username AS author_name FROM moon_catalog_v2_items c
     JOIN accounts a ON a.id = c.owner_id WHERE `;
   const values = [];
   if (pending) {
@@ -147,7 +147,7 @@ async function uploadItem(request, env, user) {
       customMetadata: { sha256, uploadedBy: String(user.id), itemType }
     });
     await env.DB.prepare(
-      `INSERT INTO catalog_items
+      `INSERT INTO moon_catalog_v2_items
        (id, owner_id, title, description, item_type, version, minecraft_version, source_launcher,
         tags_json, file_name, object_key, file_size, sha256, download_count, status, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)`
@@ -161,12 +161,12 @@ async function uploadItem(request, env, user) {
 }
 async function downloadItem(id, env) {
   const item = await env.DB.prepare(
-    "SELECT id, object_key, file_name, sha256 FROM catalog_items WHERE id = ? AND status = 'approved' LIMIT 1"
+    "SELECT id, object_key, file_name, sha256 FROM moon_catalog_v2_items WHERE id = ? AND status = 'approved' LIMIT 1"
   ).bind(id).first();
   if (!item || !env.CATALOG_FILES) return json({ error: "not_found" }, 404);
   const object = await env.CATALOG_FILES.get(item.object_key);
   if (!object) return json({ error: "file_missing" }, 404);
-  await env.DB.prepare("UPDATE catalog_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
+  await env.DB.prepare("UPDATE moon_catalog_v2_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
   const filename = cleanFileName(item.file_name);
   return new Response(object.body, {
     headers: {
@@ -184,9 +184,9 @@ async function report(request, env, user, id) {
   const body = await request.json().catch(() => ({}));
   const reason = text(body.reason, 400);
   if (reason.length < 5) return json({ error: "invalid_reason" }, 400);
-  const found = await env.DB.prepare("SELECT id FROM catalog_items WHERE id = ? AND status = 'approved'").bind(id).first();
+  const found = await env.DB.prepare("SELECT id FROM moon_catalog_v2_items WHERE id = ? AND status = 'approved'").bind(id).first();
   if (!found) return json({ error: "not_found" }, 404);
-  await env.DB.prepare("INSERT INTO catalog_reports (item_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?)")
+  await env.DB.prepare("INSERT INTO moon_catalog_v2_reports (item_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?)")
     .bind(id, user.id, reason, new Date().toISOString()).run();
   return json({ ok: true }, 201);
 }
@@ -196,7 +196,7 @@ async function moderate(request, env, user, id) {
   const status = text(body.status, 16);
   if (!["approved", "rejected"].includes(status)) return json({ error: "invalid_status" }, 400);
   const now = new Date().toISOString();
-  const result = await env.DB.prepare("UPDATE catalog_items SET status = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+  const result = await env.DB.prepare("UPDATE moon_catalog_v2_items SET status = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
     .bind(status, now, id).run();
   if (!result.meta?.changes) return json({ error: "not_found_or_already_reviewed" }, 404);
   return json({ ok: true, id, status });
