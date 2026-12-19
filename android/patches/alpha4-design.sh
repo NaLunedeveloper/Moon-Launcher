@@ -131,3 +131,233 @@ if 'android:id="@+id/play_button"\n                    android:background="@draw
 path.write_text(text, encoding="utf-8")
 print("Moon Launcher Alpha 4 home surfaces and menu cards applied.")
 PY
+
+# Reduce repeated list-copy work, avoid unnecessary list animations, cache version
+# artwork, and use an adaptive initial Java heap without changing the user Xmx cap.
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/feature/version/VersionsManager.kt" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+old = "import java.util.concurrent.CopyOnWriteArrayList\n"
+if old in text:
+    text = text.replace(old, "", 1)
+
+old = """    private val versions = CopyOnWriteArrayList<Version>()
+"""
+new = """    // Version refreshes build a complete snapshot on Dispatchers.IO. A normal
+    // ArrayList avoids CopyOnWriteArrayList's O(n) array copy on every add().
+    private val versions = ArrayList<Version>()
+    private val versionsLock = Any()
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate VersionsManager collection declaration.")
+
+old = """    private var isRefreshing: Boolean = false
+"""
+new = """    @Volatile
+    private var isRefreshing: Boolean = false
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate VersionsManager refresh state.")
+
+old = """    fun getVersions() = versions.toList()
+"""
+new = """    fun getVersions(): List<Version> = synchronized(versionsLock) {
+        versions.toList()
+    }
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate getVersions().")
+
+old = """        versions.clear()
+
+        val versionsHome: String = ProfilePathHome.getVersionsHome()
+        File(versionsHome).listFiles()?.forEach { versionFile ->
+            runCatching {
+                processVersionFile(versionsHome, versionFile, refreshVersionInfo)
+            }
+        }
+
+        versions.sortWith { o1, o2 ->
+            var sort = -SortStrings.compareClassVersions(
+                o1.getVersionInfo()?.minecraftVersion ?: o1.getVersionName(),
+                o2.getVersionInfo()?.minecraftVersion ?: o2.getVersionName()
+            )
+            if (sort == 0) sort = SortStrings.compareChar(o1.getVersionName(), o2.getVersionName())
+            sort
+        }
+"""
+new = """        synchronized(versionsLock) {
+            versions.clear()
+
+            val versionsHome: String = ProfilePathHome.getVersionsHome()
+            File(versionsHome).listFiles()?.forEach { versionFile ->
+                runCatching {
+                    processVersionFile(versionsHome, versionFile, refreshVersionInfo)
+                }
+            }
+
+            versions.sortWith { o1, o2 ->
+                var sort = -SortStrings.compareClassVersions(
+                    o1.getVersionInfo()?.minecraftVersion ?: o1.getVersionName(),
+                    o2.getVersionInfo()?.minecraftVersion ?: o2.getVersionName()
+                )
+                if (sort == 0) sort = SortStrings.compareChar(o1.getVersionName(), o2.getVersionName())
+                sort
+            }
+        }
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not safely wrap VersionsManager refresh mutation.")
+
+old = """    fun checkVersionExistsByName(versionName: String?) =
+        versionName?.let { name -> versions.any { it.getVersionName() == name } } ?: false
+"""
+new = """    fun checkVersionExistsByName(versionName: String?) =
+        versionName?.let { name ->
+            synchronized(versionsLock) { versions.any { it.getVersionName() == name } }
+        } ?: false
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate checkVersionExistsByName().")
+
+old = """        if (versions.isEmpty()) return null
+
+        fun returnVersionByFirst(): Version? {
+            return versions.find { it.isValid() }?.apply {
+"""
+new = """        if (getVersions().isEmpty()) return null
+
+        fun returnVersionByFirst(): Version? {
+            return getVersions().find { it.isValid() }?.apply {
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate getCurrentVersion() collection reads.")
+
+old = """        name?.let { versionName ->
+            return versions.find { it.getVersionName() == versionName }?.takeIf { it.isValid() }
+        }
+"""
+new = """        name?.let { versionName ->
+            return synchronized(versionsLock) {
+                versions.find { it.getVersionName() == versionName }?.takeIf { it.isValid() }
+            }
+        }
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate getVersion() collection read.")
+
+if "CopyOnWriteArrayList" in text:
+    raise SystemExit("Unexpected CopyOnWriteArrayList reference remains.")
+path.write_text(text, encoding="utf-8")
+print("Version indexing now uses a locked ArrayList snapshot.")
+PY
+
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/feature/version/utils/VersionIconUtils.kt" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = """                Glide.with(imageView)
+                    .load(icon)
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .skipMemoryCache(true)
+                    .into(imageView)
+"""
+new = """                Glide.with(imageView)
+                    .load(icon)
+                    // Reuse decoded custom icons while scrolling the version list.
+                    .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                    .into(imageView)
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate custom version icon Glide request.")
+path.write_text(text, encoding="utf-8")
+print("Version artwork now uses Glide memory/disk caching.")
+PY
+
+python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/ui/fragment/VersionsListFragment.kt" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+old = """            versions.apply {
+                layoutAnimation = LayoutAnimationController(
+                    AnimationUtils.loadAnimation(view.context, R.anim.fade_downwards)
+                )
+                layoutManager = LinearLayoutManager(requireContext())
+                this.adapter = versionsAdapter
+            }
+"""
+new = """            versions.apply {
+                setHasFixedSize(true)
+                setItemViewCacheSize(6)
+                itemAnimator = null
+                layoutManager = LinearLayoutManager(requireContext())
+                this.adapter = versionsAdapter
+            }
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate versions RecyclerView setup.")
+
+old = """            binding.versions.scheduleLayoutAnimation()
+"""
+if old in text:
+    text = text.replace(old, "", 1)
+
+path.write_text(text, encoding="utf-8")
+print("Version list avoids repeated full-list animations and keeps a small view cache.")
+PY
+
+python3 - "$MODULE/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = """        userArgs.add("-Xms" + AllSettings.getRamAllocation().getValue().getValue() + "M");
+        userArgs.add("-Xmx" + AllSettings.getRamAllocation().getValue().getValue() + "M");
+"""
+new = """        // Start with a modest heap and let the JVM grow up to the user's
+        // configured maximum. This lowers initial committed heap pressure on
+        // Android while preserving the existing Xmx allocation limit.
+        final int maxHeapMb = AllSettings.getRamAllocation().getValue().getValue();
+        final int initialHeapMb = Math.min(
+                maxHeapMb,
+                Math.max(128, Math.min(512, maxHeapMb / 4))
+        );
+        userArgs.add("-Xms" + initialHeapMb + "M");
+        userArgs.add("-Xmx" + maxHeapMb + "M");
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate generated Xms/Xmx arguments.")
+path.write_text(text, encoding="utf-8")
+print("Minecraft initial heap is adaptive; maximum user RAM allocation is unchanged.")
+PY
+
