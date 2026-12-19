@@ -176,6 +176,23 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
+      - name: Add Moon Account and admin console
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PATCH_B64="$RUNNER_TEMP/moon-account-patch.b64"
+          : > "$PATCH_B64"
+          for i in $(seq 0 3); do
+            printf -v n '%02d' "$i"
+            test -s "android/patches/moon-account/$n.part"
+            cat "android/patches/moon-account/$n.part" >> "$PATCH_B64"
+          done
+          base64 --decode "$PATCH_B64" > "$RUNNER_TEMP/moon-account-patch.sh.xz"
+          echo "ec403cc4dca5d7afcb54b075abe61ccd28611f1365469149d483dc19ecf063d1  $RUNNER_TEMP/moon-account-patch.sh.xz" | sha256sum --check
+          xz -t "$RUNNER_TEMP/moon-account-patch.sh.xz"
+          xz -dc "$RUNNER_TEMP/moon-account-patch.sh.xz" > android/patches/prepare-moon-account.sh
+          bash android/patches/prepare-moon-account.sh
+
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
         run: |
@@ -239,14 +256,14 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.3.0-alpha1"
+          TAG="v0.4.0-alpha1"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.3.0-alpha1 на базе Zalith Launcher 1. Добавлены NG-GL4ES (Krypton Wrapper), Kopper Zink и MobileGlues из официального Zalith Launcher 2; сохранены GL4ES, VirGL, Freedreno и Panfrost. Добавлена поддержка FCL/Zalith Renderer Plugin V2. ARM64. Предварительная сборка; совместимость зависит от GPU и устройства. Сохранены upstream notices и лицензии."
+          notes="Moon Launcher 0.4.0-alpha1 на базе Zalith Launcher 1. Добавлены Moon Account, проверка Minecraft-профиля через Minecraft Services и серверная роль создателя только для подтверждённого профиля NaLune. В настройках лаунчера доступна админ-консоль только для серверно авторизованных admin/owner с белым списком команд. Сохранены рендереры и совместимые FCL/Zalith renderer plugins. ARM64. Предварительная сборка; совместимость графики зависит от устройства."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.3.0-alpha1 (Zalith 1 + renderer pack)" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.4.0-alpha1 (Moon Account + admin console)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
               --title "Moon Launcher 0.3.0-alpha1 (Zalith 1 + renderer pack)" \
