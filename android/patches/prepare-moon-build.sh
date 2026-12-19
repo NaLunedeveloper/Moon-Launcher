@@ -337,6 +337,25 @@ class MobileGluesRenderer : RendererInterface {
 }
 EOF
 
+cat > "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/renderers/VGPURenderer.kt" <<'EOF'
+package com.movtery.zalithlauncher.renderer.renderers
+
+import com.movtery.zalithlauncher.renderer.RendererInterface
+
+/**
+ * Legacy FCL VGPU backend. Upstream lists support through Minecraft 1.16.5 only.
+ */
+class VGPURenderer : RendererInterface {
+    override fun getRendererId(): String = "opengles2"
+    override fun getUniqueIdentifier(): String = "0fb718e4-64e3-83d4-a974-8204ea1d9f9f"
+    override fun getRendererName(): String = "VGPU (до 1.16.5)"
+    override fun getRendererEnv(): Lazy<Map<String, String>> = lazy { emptyMap() }
+    override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
+    override fun getRendererLibrary(): String = "libvgpu.so"
+    override fun getRendererEGL(): String = "libEGL.so"
+}
+EOF
+
 python3 - "$MODULE/src/main/java/com/movtery/zalithlauncher/renderer/Renderers.kt" <<'PY'
 from pathlib import Path
 import sys
@@ -349,6 +368,7 @@ extra = (
     "import com.movtery.zalithlauncher.renderer.renderers.KopperZinkRenderer\n"
     "import com.movtery.zalithlauncher.renderer.renderers.MobileGluesRenderer\n"
     "import com.movtery.zalithlauncher.renderer.renderers.NGGL4ESRenderer\n"
+    "import com.movtery.zalithlauncher.renderer.renderers.VGPURenderer\n"
 )
 if anchor not in text:
     if not all(line in text for line in extra.splitlines()):
@@ -366,6 +386,7 @@ old_list = """        addRenderers(
 new_list = """        addRenderers(
             NGGL4ESRenderer(),
             GL4ESRenderer(),
+            VGPURenderer(),
             KopperZinkRenderer(),
             MobileGluesRenderer(),
             VirGLRenderer(),
@@ -558,6 +579,7 @@ Additional built-in implementations are adapted from Zalith Launcher 2:
 - MobileGlues
 Original Zalith Launcher 1 implementations retained:
 - GL4ES
+- VGPU (legacy FCL backend; Minecraft up to 1.16.5)
 - VirGL
 - Freedreno
 - Panfrost
