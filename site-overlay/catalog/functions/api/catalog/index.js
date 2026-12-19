@@ -34,7 +34,11 @@ export async function onRequestGet({ request, env }) {
 
   try {
     const result = await env.DB.prepare(sql).bind(...args).all();
-    return json({ ok: true, items: result.results || [] });
+    return json({
+      ok: true,
+      items: result.results || [],
+      upload_enabled: Boolean(env.CATALOG_BUCKET)
+    });
   } catch {
     return json({ ok: false, message: "Не удалось загрузить каталог." }, 500);
   }
