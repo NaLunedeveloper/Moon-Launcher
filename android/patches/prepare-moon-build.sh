@@ -56,8 +56,8 @@ PY
 cat > "$MODULE/gradle.properties" <<'EOF'
 launcher_name=MoonLauncher
 launcher_app_name=Moon Launcher
-launcher_version_code=1042
-launcher_version_name=0.4.0-alpha3
+launcher_version_code=1043
+launcher_version_name=0.4.0-alpha4
 EOF
 
 python3 - "$MODULE/src/main/res/values/colors.xml" "$MODULE/src/main/res/values-night/colors_night.xml" <<'PY'
@@ -601,5 +601,6 @@ PY
 grep -Fq 'applicationId = appId' "$BUILD_FILE"
 grep -Fq 'launcher_app_name=Moon Launcher' "$MODULE/gradle.properties"
 echo "Moon Launcher renderer superset prepared on Zalith Launcher 1."
+bash android/patches/alpha4-design.sh
 bash android/patches/add-moon-account.sh
 
