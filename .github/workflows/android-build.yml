@@ -185,6 +185,10 @@ jobs:
         shell: bash
         run: bash android/patches/alpha5-moon-game-account.sh
 
+      - name: Add FCL and ZL2 control layout importers
+        shell: bash
+        run: bash android/patches/alpha5-import-layouts.sh
+
       - name: Verify Moon Yggdrasil game account integration
         shell: bash
         run: |
@@ -197,7 +201,10 @@ jobs:
           grep -q 'PAGE_CATALOG' "$JAVA/ui/activity/MoonAccountActivity.kt"
           grep -q 'binding.moonHubLayout' "$JAVA/ui/fragment/settings/LauncherSettingsFragment.kt"
           grep -q 'moonHubLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_launcher.xml"
-          echo "Moon Account Yggdrasil game login and Moon Settings Catalog entry are present."
+          grep -q 'MoonLayoutImporter.isZl2' "$JAVA/net/kdt/pojavlaunch/customcontrols/LayoutConverter.java"
+          grep -q 'MoonLayoutImporter.isFcl' "$JAVA/net/kdt/pojavlaunch/customcontrols/LayoutConverter.java"
+          test -s "$JAVA/net/kdt/pojavlaunch/customcontrols/MoonLayoutImporter.java"
+          echo "Moon Account Yggdrasil login, Moon Settings Catalog, FCL and ZL2 layout importers are present."
 
       - name: Verify Moon Account integration
         shell: bash
