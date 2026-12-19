@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS catalog_items (
+CREATE TABLE IF NOT EXISTS moon_catalog_v2_items (
   id TEXT PRIMARY KEY,
   owner_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
@@ -18,22 +18,22 @@ CREATE TABLE IF NOT EXISTS catalog_items (
   updated_at TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_catalog_items_status_date
-  ON catalog_items(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moon_catalog_v2_items_status_date
+  ON moon_catalog_v2_items(status, created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_catalog_items_owner
-  ON catalog_items(owner_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moon_catalog_v2_items_owner
+  ON moon_catalog_v2_items(owner_id, created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_catalog_items_type
-  ON catalog_items(item_type, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moon_catalog_v2_items_type
+  ON moon_catalog_v2_items(item_type, status, created_at DESC);
 
-CREATE TABLE IF NOT EXISTS catalog_reports (
+CREATE TABLE IF NOT EXISTS moon_catalog_v2_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  item_id TEXT NOT NULL REFERENCES catalog_items(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL REFERENCES moon_catalog_v2_items(id) ON DELETE CASCADE,
   reporter_id INTEGER REFERENCES accounts(id) ON DELETE SET NULL,
   reason TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_catalog_reports_item
-  ON catalog_reports(item_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moon_catalog_v2_reports_item
+  ON moon_catalog_v2_reports(item_id, created_at DESC);
