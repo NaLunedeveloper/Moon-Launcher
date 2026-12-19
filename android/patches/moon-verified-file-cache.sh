@@ -173,11 +173,20 @@ old_download = '''            }catch (Exception e) {
             }
             mProcessedFileCounter.incrementAndGet();
 '''
-new_download = '''            }catch (Exception e) {
+new_download = '''            boolean verificationCompleted = false;
+            try {
+                DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {
+                    DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
+                            getLocalBuffer(), this);
+                    return null;
+                });
+                verificationCompleted = true;
+            }catch (Exception e) {
                 if(!mSkipIfFailed) throw e;
             }
-            if (Tools.isValidString(mTargetSha1) && mTargetPath.isFile() && mTargetPath.canRead()) {
-                // ensureSha1 returns only after a successful checksum or a successful verified download.
+            if (verificationCompleted && Tools.isValidString(mTargetSha1) &&
+                    mTargetPath.isFile() && mTargetPath.canRead()) {
+                // ensureSha1 returned only after a successful checksum/download.
                 MoonVerifiedFileCache.markVerified(mTargetPath, mTargetSha1);
             }
             mProcessedFileCounter.incrementAndGet();
