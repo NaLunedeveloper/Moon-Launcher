@@ -1,0 +1,78 @@
+name: Moon Catalog validation
+
+on:
+  push:
+    branches: [alpha5/moon-platform]
+    paths:
+      - "site-overlay/catalog/**"
+      - "site-overlay/owner-flow/account.js"
+      - ".github/workflows/moon-catalog-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Moon Catalog source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for file in \
+            site-overlay/catalog/functions/api/catalog/index.js \
+            site-overlay/catalog/functions/api/catalog/my.js \
+            site-overlay/catalog/functions/api/catalog/publish.js \
+            site-overlay/catalog/functions/api/catalog/download.js \
+            site-overlay/catalog/functions/api/catalog/queue.js \
+            site-overlay/catalog/functions/api/catalog/review.js \
+            site-overlay/catalog/public/catalog.js \
+            site-overlay/owner-flow/account.js; do
+            node --input-type=module --check < "$file"
+            echo "Syntax OK: $file"
+          done
+
+      - name: Check Catalog UI and API routes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PAGE="site-overlay/catalog/public/index.html"
+          JS="site-overlay/catalog/public/catalog.js"
+          for id in catalogGrid catalogStatus publishButton myUploadGrid myUploadStatus moderationPanel moderationQueue moderationStatus importFile importPublishButton; do
+            grep -q "id=\"$id\"" "$PAGE"
+            echo "UI element OK: $id"
+          done
+          for route in "/api/catalog" "/api/catalog/my" "/api/catalog/publish" "/api/catalog/download" "/api/catalog/queue" "/api/catalog/review"; do
+            grep -Fq "$route" "$JS" || {
+              case "$route" in
+                "/api/catalog") test -s site-overlay/catalog/functions/api/catalog/index.js ;;
+                "/api/catalog/my") test -s site-overlay/catalog/functions/api/catalog/my.js ;;
+                "/api/catalog/publish") test -s site-overlay/catalog/functions/api/catalog/publish.js ;;
+                "/api/catalog/download") test -s site-overlay/catalog/functions/api/catalog/download.js ;;
+                "/api/catalog/queue") test -s site-overlay/catalog/functions/api/catalog/queue.js ;;
+                "/api/catalog/review") test -s site-overlay/catalog/functions/api/catalog/review.js ;;
+              esac
+            }
+          done
+          test -s site-overlay/catalog/0003_moon_catalog.sql
+          echo "Moon Catalog UI, API source files and D1 schema are present."
+
+      - name: Check no credentials are embedded in Catalog source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if grep -RniE '(CLOUDFLARE_API_TOKEN|MOON_ADMIN_TOKEN|BEGIN PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,})' site-overlay/catalog; then
+            echo "::error::Potential credential detected in catalog source."
+            exit 1
+          fi
+          echo "No obvious embedded deployment credentials detected."
