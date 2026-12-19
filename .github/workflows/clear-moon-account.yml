@@ -1,0 +1,76 @@
+name: One-time Moon Account reset
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/clear-moon-account.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    name: Clear only Moon Account records
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DB_NAME: moon-launcher-db
+    steps:
+      - name: Validate Cloudflare credentials
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing CLOUDFLARE_API_TOKEN"; exit 1; }
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Locate existing Moon database and prepare D1 config
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/d1/database"
+          LIST=$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Content-Type: application/json" "$API?per_page=100")
+          jq -e '.success == true' <<< "$LIST" >/dev/null
+          DB_ID=$(jq -r --arg name "$DB_NAME" '.result[]? | select(.name == $name) | .uuid' <<< "$LIST" | head -n1)
+          [[ -n "$DB_ID" && "$DB_ID" != "null" ]] || { echo "::error::Existing Moon database not found; refusing to create or alter any database."; exit 1; }
+          cat > "$RUNNER_TEMP/moon-reset-wrangler.toml" <<EOF
+          name = "moon-account-one-time-reset"
+          compatibility_date = "2026-12-16"
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "moon-launcher-db"
+          database_id = "$DB_ID"
+          EOF
+
+      - name: Confirm only the intended tables exist
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npx --yes wrangler@4 d1 execute "$DB_NAME" --remote --config "$RUNNER_TEMP/moon-reset-wrangler.toml" --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('accounts','sessions','audit_log') ORDER BY name;"
+          npx --yes wrangler@4 d1 execute "$DB_NAME" --remote --config "$RUNNER_TEMP/moon-reset-wrangler.toml" --command "SELECT (SELECT COUNT(*) FROM accounts) AS accounts_before, (SELECT COUNT(*) FROM sessions) AS sessions_before, (SELECT COUNT(*) FROM audit_log) AS audit_rows_before;"
+
+      - name: Delete Moon Account sessions, accounts, and account audit history
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npx --yes wrangler@4 d1 execute "$DB_NAME" --remote --config "$RUNNER_TEMP/moon-reset-wrangler.toml" --command "DELETE FROM sessions;"
+          npx --yes wrangler@4 d1 execute "$DB_NAME" --remote --config "$RUNNER_TEMP/moon-reset-wrangler.toml" --command "DELETE FROM accounts;"
+          npx --yes wrangler@4 d1 execute "$DB_NAME" --remote --config "$RUNNER_TEMP/moon-reset-wrangler.toml" --command "DELETE FROM audit_log;"
+
+      - name: Verify the three Moon Account tables are empty
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npx --yes wrangler@4 d1 execute "$DB_NAME" --remote --config "$RUNNER_TEMP/moon-reset-wrangler.toml" --command "SELECT (SELECT COUNT(*) FROM accounts) AS accounts_after, (SELECT COUNT(*) FROM sessions) AS sessions_after, (SELECT COUNT(*) FROM audit_log) AS audit_rows_after;"
