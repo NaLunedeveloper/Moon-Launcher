@@ -410,7 +410,7 @@ class MoonAccountActivity : AppCompatActivity() {
                 if (currentPath == "/admin/" && pendingTab != null) {
                     val tab = JSONObject.quote(pendingTab)
                     webView.evaluateJavascript(
-                        "document.querySelector('[data-tab=' + " + tab + ']')?.click();',
+                        "document.querySelector('[data-tab=' + " + tab + " + ']')?.click();",
                         null
                     )
                     pendingTab = null
