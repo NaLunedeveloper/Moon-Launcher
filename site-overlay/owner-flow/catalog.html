@@ -31,7 +31,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   </select>
   <button class="btn primary" id="publish">＋ Опубликовать</button>
 </div>
-<div class="tabs"><button class="tab active" data-mode="public">Популярное / новое</button><button class="tab" data-mode="mine">Мои публикации</button></div>
+<div class="tabs"><button class="tab active" data-mode="public">Популярное / новое</button><button class="tab" data-mode="mine">Мои публикации</button><button class="tab" data-mode="pending" id="moderationTab" hidden>Модерация</button></div>
 <section class="modal" id="uploadPanel">
   <h2 style="margin:0 0 7px">Новая публикация</h2>
   <p class="muted" style="margin:0 0 16px;font-size:13px">Для публикации войди в Moon Account. Максимальный размер файла — 100 МБ. Новые материалы сначала отправляются на модерацию.</p>
@@ -44,7 +44,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       <label class="field">Формат / исходный лаунчер<select name="source_launcher"><option value="">Не указан</option><option value="Moon">Moon</option><option value="Zalith 2">Zalith Launcher 2</option><option value="FCL">Fold Craft Launcher</option><option value="Cryogenic">Cryogenic Launcher</option><option value="Other">Другой</option></select></label>
       <label class="field">Теги<input name="tags" maxlength="120" placeholder="PvP, survival, touch"></label>
       <label class="field full">Описание<textarea name="description" maxlength="1500" placeholder="Что входит в публикацию, совместимость и особенности…"></textarea></label>
-      <label class="field full">Файл<input name="file" type="file" required></label>
+      <label class="field full">Файл<input name="file" type="file" required><small class="muted" id="fileHint">Поддерживаются ZIP, MRPack, MCPack, JAR и JSON в зависимости от типа.</small></label>
     </div>
     <div class="actions"><button class="btn primary" type="submit">Отправить на модерацию</button><button class="btn" type="button" id="cancelUpload">Отмена</button></div>
     <div id="status" role="status"></div>
@@ -62,14 +62,15 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   const form = document.getElementById('uploadForm');
   const status = document.getElementById('status');
   const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',layout:'Раскладка',customization:'Кастомизация'};
-  let mode = 'public', timer;
+  let mode = 'public', timer, isModerator = false;
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const size = value => value < 1024*1024 ? (value/1024).toFixed(0)+' КБ' : (value/1024/1024).toFixed(1)+' МБ';
   function card(item) {
     const meta = [item.minecraft_version && 'MC '+item.minecraft_version,item.version && 'v'+item.version,item.source_launcher,item.author,size(item.file_size),item.downloads+' загрузок'].filter(Boolean);
-    return '<article class="card"><span class="type">'+escapeHtml(labels[item.type] || item.type)+'</span><h3>'+escapeHtml(item.title)+'</h3><div class="desc">'+escapeHtml(item.description || 'Описание отсутствует.')+'</div><div class="meta">'+meta.map(escapeHtml).join(' · ')+'</div>'+(mode==='mine'?'<div class="meta">Статус: '+escapeHtml(item.status)+'</div>':'')+(item.status==='approved'?'<a class="btn" href="'+escapeHtml(item.download_url)+'">Скачать · '+size(item.file_size)+'</a>':'')+'</article>';
+    const review = mode==='pending' ? '<div class="actions"><button class="btn primary" data-review="approved" data-id="'+escapeHtml(item.id)+'">Одобрить</button><button class="btn" data-review="rejected" data-id="'+escapeHtml(item.id)+'">Отклонить</button></div>' : '';
+    return '<article class="card"><span class="type">'+escapeHtml(labels[item.type] || item.type)+'</span><h3>'+escapeHtml(item.title)+'</h3><div class="desc">'+escapeHtml(item.description || 'Описание отсутствует.')+'</div><div class="meta">'+meta.map(escapeHtml).join(' · ')+'</div>'+(mode!=='public'?'<div class="meta">Статус: '+escapeHtml(item.status)+'</div>':'')+(item.status==='approved'?'<a class="btn" href="'+escapeHtml(item.download_url)+'">Скачать · '+size(item.file_size)+'</a>':'')+review+'</article>';
   }
   async function load() {
     items.innerHTML = '<div class="empty">Загружаем…</div>';
@@ -77,6 +78,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     if (sortType.value) query.set('type',sortType.value);
     if (search.value.trim()) query.set('q',search.value.trim());
     if (mode==='mine') query.set('mine','1');
+    if (mode==='pending') query.set('pending','1');
     try {
       const res = await fetch('/api/catalog?'+query.toString(),{headers:headers(),credentials:'same-origin'});
       const data = await res.json();
@@ -84,7 +86,8 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       const list = data.items || [];
       items.innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Пока здесь нет материалов. Можно опубликовать свою сборку или пресет.</div>';
     } catch (e) {
-      items.innerHTML = '<div class="empty">'+escapeHtml(mode==='mine'?'Войди в Moon Account, чтобы видеть свои публикации.':'Не удалось загрузить каталог. Попробуй позже.')+'</div>';
+      const message = mode==='mine' ? 'Войди в Moon Account, чтобы видеть свои публикации.' : mode==='pending' ? 'Очередь модерации доступна только администраторам Moon.' : 'Не удалось загрузить каталог. Попробуй позже.';
+      items.innerHTML = '<div class="empty">'+escapeHtml(message)+'</div>';
     }
   }
   document.getElementById('publish').addEventListener('click',() => {
@@ -98,6 +101,41 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active',el===button));
     load();
   }));
+  items.addEventListener('click', async event => {
+    const button = event.target.closest('[data-review]');
+    if (!button || !token()) return;
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/catalog/'+encodeURIComponent(button.dataset.id)+'/moderate', {
+        method:'POST', headers:{...headers(),'Content-Type':'application/json'},
+        credentials:'same-origin', body:JSON.stringify({status:button.dataset.review})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || result.error || 'Не удалось изменить статус');
+      await load();
+    } catch (error) {
+      button.disabled = false;
+      status.textContent = error.message;
+    }
+  });
+  const typeInput = form.querySelector('[name=type]');
+  const fileInput = form.querySelector('[name=file]');
+  const fileHint = document.getElementById('fileHint');
+  function updateFileAccept() {
+    const type = typeInput.value;
+    const accept = {
+      build:'.zip,.mrpack', resourcepack:'.zip,.mcpack', shaderpack:'.zip',
+      mod:'.jar', layout:'.json', customization:'.json,.cryo'
+    };
+    fileInput.accept = accept[type] || '';
+    fileHint.textContent = type==='customization' ? 'Поддерживаются JSON и Cryogenic .cryo (до 100 МБ).' : 'Допустимые форматы для выбранного типа: '+fileInput.accept;
+  }
+  typeInput.addEventListener('change', updateFileAccept);
+  updateFileAccept();
+  fetch('/api/auth/me',{headers:headers(),credentials:'same-origin'}).then(r=>r.json()).then(data=>{
+    isModerator = Boolean(data.authenticated && data.user && data.user.permissions && data.user.permissions.admin_console);
+    document.getElementById('moderationTab').hidden = !isModerator;
+  }).catch(()=>{});
   search.addEventListener('input',() => {clearTimeout(timer);timer=setTimeout(load,250);});
   sortType.addEventListener('change',load);
   form.addEventListener('submit',async event => {
