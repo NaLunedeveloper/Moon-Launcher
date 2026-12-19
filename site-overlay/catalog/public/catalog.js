@@ -68,8 +68,6 @@ $("#catalogCategories").addEventListener("click", (event) => {
   state.category = button.dataset.category;
   document.querySelectorAll("[data-category]").forEach((item) => item.classList.toggle("active", item === button));
   loadCatalog();
-loadMyUploads();
-loadModerationQueue();
 });
 
 $("#publishButton").addEventListener("click", async () => {
@@ -299,3 +297,5 @@ document.addEventListener("click", async (event) => {
 const params = new URLSearchParams(location.search);
 if (params.get("action") === "import") document.body.classList.add("show-import");
 loadCatalog();
+loadMyUploads();
+loadModerationQueue();
