@@ -502,7 +502,7 @@ class MoonAccountActivity : AppCompatActivity() {
         } else if (tabId != null) {
             val tab = JSONObject.quote(tabId)
             webView.evaluateJavascript(
-                "document.querySelector('[data-tab=' + " + tab + ']')?.click();",
+                        "document.querySelector('[data-tab=' + " + tab + " + ']')?.click();",
                 null
             )
         }
