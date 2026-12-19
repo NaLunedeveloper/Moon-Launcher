@@ -9,11 +9,11 @@ const SAFE_EXTENSIONS = {
   shaderpack: new Set(["zip"]),
   mod: new Set(["jar"]),
   layout: new Set(["json"]),
-  customization: new Set(["json"])
+  customization: new Set(["json", "cryo"])
 };
 const MIME = {
   zip: "application/zip", mrpack: "application/octet-stream", mcpack: "application/zip",
-  jar: "application/java-archive", json: "application/json"
+  jar: "application/java-archive", json: "application/json", cryo: "application/octet-stream"
 };
 
 function json(data, status = 200, headers = {}) {
@@ -58,11 +58,16 @@ async function listItems(url, env, user) {
   const type = url.searchParams.get("type") || "";
   const search = text(url.searchParams.get("q"), 80);
   const own = url.searchParams.get("mine") === "1";
+  const pending = url.searchParams.get("pending") === "1";
   if (own && !user) return json({ error: "auth_required" }, 401);
+  if (pending && (!user || !["owner", "admin"].includes(user.role))) return json({ error: "forbidden" }, 403);
+  if (own && pending) return json({ error: "invalid_filter" }, 400);
   let sql = `SELECT c.*, a.username AS author_name FROM catalog_items c
     JOIN accounts a ON a.id = c.owner_id WHERE `;
   const values = [];
-  if (own) {
+  if (pending) {
+    sql += "c.status = 'pending' ";
+  } else if (own) {
     sql += "c.owner_id = ? ";
     values.push(user.id);
   } else {
@@ -98,8 +103,8 @@ async function uploadItem(request, env, user) {
   if (!SAFE_EXTENSIONS[itemType].has(extension)) {
     return json({ error: "invalid_extension", message: "Этот формат не поддерживается для выбранного типа материала." }, 400);
   }
-  if (["layout", "customization"].includes(itemType)) {
-    if (file.size > MAX_JSON_BYTES) return json({ error: "json_too_large" }, 413);
+  if (["layout", "customization"].includes(itemType) && extension === "json" && file.size > MAX_JSON_BYTES) {
+    return json({ error: "json_too_large" }, 413);
   }
   const title = text(form.get("title"), 80);
   const description = text(form.get("description"), 1500);
@@ -122,6 +127,10 @@ async function uploadItem(request, env, user) {
     } catch {
       return json({ error: "invalid_json_file", message: "Файл JSON повреждён или имеет неверный формат." }, 400);
     }
+  }
+  if (extension === "cryo") {
+    const magic = new TextDecoder().decode(bytes.slice(0, 8));
+    if (magic !== "CRYOPRE1") return json({ error: "invalid_cryo_file", message: "Файл не соответствует формату Cryogenic preset (.cryo)." }, 400);
   }
   const checksum = await crypto.subtle.digest("SHA-256", bytes);
   const sha256 = [...new Uint8Array(checksum)].map(v => v.toString(16).padStart(2, "0")).join("");
