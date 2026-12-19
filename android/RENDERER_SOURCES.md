@@ -7,6 +7,7 @@ Moon Launcher keeps **Zalith Launcher 1** as its Android launcher base. The rend
 | Renderer | Implementation/source | Main native library |
 |---|---|---|
 | GL4ES | Zalith Launcher 1 | `libgl4es_114.so` |
+| VGPU (legacy; through Minecraft 1.16.5) | FCL | `libvgpu.so` |
 | VirGL | Zalith Launcher 1 | `libOSMesa_2121.so` |
 | Freedreno (Adreno) | Zalith Launcher 1 | `libOSMesa_8.so` + `libvulkan_freedreno.so` driver |
 | Panfrost (Mali) | Zalith Launcher 1 | `libOSMesa_2300d.so` |
@@ -23,6 +24,7 @@ The launcher retains the Zalith/FCL V1 renderer-plugin loader and adds the FCL/Z
 Additional projects and plugin families that can be used through a compatible plugin package include:
 
 - **PojavLauncher ecosystem:** GL4ES, LTW and other renderer integrations documented by the Pojav project. The Android renderer guide notes that renderer support and Minecraft-version limits vary.
+- **FCL built-ins:** Holy GL4ES (same GL4ES family), VGPU, Kopper Zink, Krypton Wrapper and MobileGlues. VGPU is the legacy implementation whose current FCL metadata declares compatibility only through Minecraft 1.16.5.
 - **FCL renderer plugins:** ANGLE (legacy), GL4ES Plus, LTW, MobileGlues, Freedreno and Mesa-based plugin packages.
 - **MobileGL Android Plugin:** DirectVulkan/Magma and DirectGLES/Espryt integrations, subject to a compatible plugin package and the device's driver support.
 - **Older V1 plugin families:** including VGPU, where a working compatible ARM64 plugin is available.
@@ -40,7 +42,7 @@ The V2 adapter applies declared default values for selectable/customizable/toggl
 
 - Zalith Launcher 1 base and original built-ins: [ZalithLauncher/ZalithLauncher](https://github.com/ZalithLauncher/ZalithLauncher/tree/ed8a5c873b25f19d08aef5bdfc1084fd9aff836c), commit `ed8a5c873b25f19d08aef5bdfc1084fd9aff836c`.
 - Zalith Launcher 2 renderer implementations and native AARs: [ZalithLauncher/ZalithLauncher2](https://github.com/ZalithLauncher/ZalithLauncher2/tree/51ad6fb6981445d9af6f782fcb96cae70f48bc89), commit `51ad6fb6981445d9af6f782fcb96cae70f48bc89`.
-- FCL renderer and plugin architecture: [FCL-Team/FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher/tree/599cf8df6e7e23f029e9d038fded0d25765aca42), commit `599cf8df6e7e23f029e9d038fded0d25765aca42`.
+- FCL renderer and plugin architecture, including the legacy VGPU native library: [FCL-Team/FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher/tree/599cf8df6e7e23f029e9d038fded0d25765aca42), commit `599cf8df6e7e23f029e9d038fded0d25765aca42`.
 - PojavLauncher renderer guide: [Android renderers](https://github.com/TeamPojavLauncher/teampojavlauncher.github.io/blob/main/markdown/wiki/faq/android/RENDERERS.md).
 - MobileGL Android plugin source: [tfgh6/MobileGL-Android-Plugin](https://github.com/tfgh6/MobileGL-Android-Plugin).
 
