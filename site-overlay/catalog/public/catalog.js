@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { category: "", query: "", items: [], importFile: null, importSource: "auto", detectedSource: "moon" };
+const state = { category: "", query: "", items: [], importFile: null, importSource: "auto", detectedSource: "moon", uploadEnabled: null };
 const token = () => sessionStorage.getItem("moonAccessToken") || "";
 const headers = () => token() ? { Authorization: "Bearer " + token() } : {};
 const categoryNames = {
@@ -26,6 +26,15 @@ async function loadCatalog() {
     const data = await response.json();
     if (!response.ok || !data.ok) throw new Error(data.message || "Ошибка каталога");
     state.items = data.items || [];
+    state.uploadEnabled = data.upload_enabled === true;
+    ["#publishButton", "#importPublishButton"].forEach((selector) => {
+      const button = $(selector);
+      if (button) button.disabled = !state.uploadEnabled;
+    });
+    if (!state.uploadEnabled) {
+      $("#publishStatus").textContent = "Публикация пока отключена: файловое хранилище Moon Catalog ещё не подключено.";
+      $("#importStatus").textContent = "Импортировать и подготовить пресет можно, но публикация станет доступна после подключения хранилища.";
+    }
     renderItems();
     $("#catalogStatus").textContent = state.items.length ? "" : "Пока нет опубликованных материалов в этой категории.";
   } catch (error) {
@@ -109,7 +118,7 @@ $("#publishButton").addEventListener("click", async () => {
   } catch (error) {
     $("#publishStatus").textContent = error.message || "Ошибка загрузки.";
   } finally {
-    $("#publishButton").disabled = false;
+    $("#publishButton").disabled = state.uploadEnabled === false;
   }
 });
 
@@ -226,7 +235,7 @@ $("#importPublishButton").addEventListener("click", async () => {
   } catch (error) {
     $("#importStatus").textContent = error.message || "Ошибка публикации пресета.";
   } finally {
-    $("#importPublishButton").disabled = false;
+    $("#importPublishButton").disabled = state.uploadEnabled === false;
   }
 });
 
