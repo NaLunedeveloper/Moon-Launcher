@@ -93,7 +93,7 @@ rows = '''
                     android:textColor="@color/black_or_white" />
                 <TextView
                     android:id="@+id/moonPreload_summary"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@+id/moonPreload_title"
                     android:layout_alignParentStart="true"
@@ -117,7 +117,7 @@ rows = '''
                     android:textColor="@color/black_or_white" />
                 <TextView
                     android:id="@+id/moonImportPreset_summary"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@+id/moonImportPreset_title"
                     android:layout_alignParentStart="true"
