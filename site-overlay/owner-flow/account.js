@@ -37,7 +37,18 @@ function renderProfile(user) {
   $("#accountProfile").classList.remove("hidden");
   $("#profileName").textContent = user.username;
   $("#profileRole").textContent = user.creator_badge ? "Создатель · подтверждённый Minecraft NaLune" : (user.role_label || "Пользователь");
-  $("#profileMinecraft").textContent = user.minecraft_username ? `Minecraft: ${user.minecraft_username}` : "Minecraft: не привязан (свяжи аккаунт в Android-лаунчере)";
+  const minecraftLines = [];
+  if (user.minecraft_username) {
+    minecraftLines.push(user.minecraft_verified
+      ? `Microsoft Minecraft: ${user.minecraft_username} · подтверждён`
+      : `Minecraft: ${user.minecraft_username} · не подтверждён`);
+  }
+  if (user.offline_minecraft_username) {
+    minecraftLines.push(`Офлайн-профиль: ${user.offline_minecraft_username} · без проверки Microsoft`);
+  }
+  $("#profileMinecraft").textContent = minecraftLines.length
+    ? minecraftLines.join(" · ")
+    : "Minecraft: не привязан (можно привязать офлайн-профиль или Microsoft отдельно)";
   $("#profileSince").textContent = user.created_at ? `Регистрация: ${new Date(user.created_at).toLocaleDateString("ru-RU")}` : "";
   $("#adminLink").classList.toggle("hidden", !user.permissions?.admin_console);
   setStatus("Сеанс активен.");
