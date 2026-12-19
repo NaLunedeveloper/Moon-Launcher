@@ -870,12 +870,11 @@ helper = '''
     }
 
 '''
-if ("private fun setupMoonAccountEntry()" not in text) {
+if "private fun setupMoonAccountEntry()" not in text:
     const_marker = "    private fun reloadRecyclerView() {\n"
     if text.count(const_marker) != 1:
         raise SystemExit("Could not locate AccountFragment method insertion point.")
     text = text.replace(const_marker, helper + const_marker, 1)
-}
 
 path.write_text(text, encoding="utf-8")
 print("Moon Account entry moved to the Account section.")
