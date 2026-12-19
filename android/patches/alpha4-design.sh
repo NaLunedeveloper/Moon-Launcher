@@ -361,3 +361,33 @@ path.write_text(text, encoding="utf-8")
 print("Minecraft initial heap is adaptive; maximum user RAM allocation is unchanged.")
 PY
 
+
+python3 - "$MODULE/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = """        int maxThreads = AllSettings.getMaxDownloadThreads().getValue();
+        if (mScheduledDownloadTasks.size() <= maxThreads) {
+            maxThreads = mScheduledDownloadTasks.size();
+        }
+"""
+new = """        // Treat the user's setting as an upper bound, then scale it for
+        // mobile CPU capacity. A hard ceiling avoids dozens of simultaneous
+        // sockets and worker stacks competing with the game and Android.
+        int requestedThreads = AllSettings.getMaxDownloadThreads().getValue();
+        int cpuCount = Math.max(1, java.lang.Runtime.getRuntime().availableProcessors());
+        int deviceThreadLimit = Math.max(4, Math.min(16, cpuCount * 2));
+        int maxThreads = Math.max(1, Math.min(requestedThreads, deviceThreadLimit));
+        if (mScheduledDownloadTasks.size() <= maxThreads) {
+            maxThreads = mScheduledDownloadTasks.size();
+        }
+"""
+if old in text:
+    text = text.replace(old, new, 1)
+elif new not in text:
+    raise SystemExit("Could not locate Minecraft download thread pool sizing.")
+path.write_text(text, encoding="utf-8")
+print("Minecraft download concurrency is CPU-aware and capped at 16 workers.")
+PY
