@@ -177,13 +177,17 @@ import sys
 
 activity_path, layout_path, settings_path = map(Path, sys.argv[1:4])
 
-# Reuse the secure Moon Account WebView bridge for a native in-launcher catalog entry.
+# Reuse the secure Moon Account WebView bridge for Moon Account, Settings and Catalog.
 activity = activity_path.read_text(encoding="utf-8")
-if 'const val PAGE_CATALOG = "catalog"' not in activity:
-    anchor = '        const val PAGE_ACCOUNT = "account"\n'
+if 'const val PAGE_MOON_SETTINGS = "settings"' not in activity:
+    anchor = '        const val PAGE_ACCOUNT = "account"\\n'
     if anchor not in activity:
         raise SystemExit("Cannot locate MoonAccountActivity page constants")
-    activity = activity.replace(anchor, anchor + '        const val PAGE_CATALOG = "catalog"\n', 1)
+    activity = activity.replace(
+        anchor,
+        anchor + '        const val PAGE_MOON_SETTINGS = "settings"\\n        const val PAGE_CATALOG = "catalog"\\n',
+        1
+    )
 
 old_title = '            text = if (requestedPage == PAGE_ADMIN) "MOON  /  ADMIN" else "MOON  /  ACCOUNT"'
 new_title = '''            text = when (requestedPage) {
@@ -197,8 +201,8 @@ if old_title in activity:
 elif new_title not in activity:
     raise SystemExit("Cannot locate Moon Account activity title")
 
-old_page = '        } else {\n            showWeb("/account/")\n        }'
-new_page = '        } else {\n            showWeb(if (requestedPage == PAGE_CATALOG) "/catalog/" else "/account/")\n        }'
+old_page = '        } else {\\n            showWeb("/account/")\\n        }'
+new_page = '        } else {\\n            showWeb(when (requestedPage) { PAGE_MOON_SETTINGS -> "/moon-settings/"; PAGE_CATALOG -> "/catalog/"; else -> "/account/" })\\n        }'
 if old_page in activity:
     activity = activity.replace(old_page, new_page, 1)
 elif 'showWeb(when (requestedPage)' not in activity:
