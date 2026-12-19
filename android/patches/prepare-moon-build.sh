@@ -303,7 +303,11 @@ def update_strings(path: Path, dec1: str, creator_desc: str, movtery_desc: str) 
         pattern = rf'(<string name="{re.escape(name)}">).*?(</string>)'
         text2, count = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), text, count=1, flags=re.DOTALL)
         if count == 0 and required:
-            text += f'\n    <string name="{name}">{value}</string>\n'
+            closing = text.rfind("</resources>")
+            if closing < 0:
+                raise SystemExit(f"Cannot find closing resources tag in {path}")
+            entry = f'    <string name="{name}">{value}</string>\n'
+            text = text[:closing] + entry + text[closing:]
         else:
             text = text2
     replace("about_dec1", dec1)
