@@ -1,0 +1,41 @@
+name: Inspect Moon Launcher site source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-site-source.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore site source archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for n in $(seq 1 7); do
+            printf -v part '%02d' "$n"
+            test -s "moon-launcher-source-xz/${part}.part"
+          done
+          cat moon-launcher-source-xz/*.part | base64 --decode > site.tar.xz
+          echo "b3524b41310f10250bda3a58ca7fdf55b12607eb196f5fece53f0a59d889bac4  site.tar.xz" | sha256sum --check
+          xz -t site.tar.xz
+          mkdir unpacked
+          tar -xJf site.tar.xz -C unpacked
+          test -d unpacked/Moon-Launcher-Site
+          find unpacked/Moon-Launcher-Site -type f | sort > site-files.txt
+          echo "Site file count: $(wc -l < site-files.txt)"
+          mkdir -p inspect
+          cp site-files.txt inspect/
+          cp -a unpacked/Moon-Launcher-Site inspect/
+          cd inspect && zip -qr ../moon-launcher-site-source.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moon-launcher-site-source-inspection
+          path: moon-launcher-site-source.zip
+          retention-days: 2
