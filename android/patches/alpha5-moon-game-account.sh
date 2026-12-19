@@ -238,7 +238,7 @@ if 'android:id="@+id/moonSettingsLayout"' not in layout:
 
                 <TextView
                     android:id="@+id/moonSettingsSummary"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@+id/moonSettingsTitle"
                     android:layout_alignParentStart="true"
@@ -264,7 +264,7 @@ if 'android:id="@+id/moonSettingsLayout"' not in layout:
 
                 <TextView
                     android:id="@+id/moonCatalogSummary"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@+id/moonCatalogTitle"
                     android:layout_alignParentStart="true"
