@@ -35,6 +35,7 @@ Then profile and address the largest measured costs in order:
 - Replaced repeated copy-on-write version collection updates with a locked ArrayList and immutable snapshots for readers.
 - Enabled Glide memory/disk caching for custom version icons instead of decoding them again on each bind.
 - Removed full-list entry animations during version list refresh and added a small RecyclerView item cache.
+- Capped Minecraft download workers adaptively to at most 2 per detected CPU core and 16 total, while respecting the user's lower configured limit.
 - Reduced the JVM initial heap to a conservative fraction of the configured maximum (128–512 MB), while leaving `-Xmx` unchanged. The configured maximum remains the user's memory setting.
 
 These are code-level optimizations, not measured FPS or RAM guarantees. Alpha 4 must be profiled against alpha 3 on the same device before claiming numeric performance gains.
