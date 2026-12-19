@@ -18,7 +18,7 @@ Android-версия Moon Launcher собирается на базе **Zalith L
 - Управление аккаунтами и профилями.
 - Встроенная работа с модами, модпаками, ресурс-паками, мирами и шейдерами.
 - Настройки управления и сенсорные контролы.
-- Встроенные рендереры: **GL4ES, Krypton Wrapper (NG-GL4ES), Kopper Zink, MobileGlues, VirGL, Freedreno и Panfrost**. Реализации GL4ES, VirGL, Freedreno и Panfrost взяты из Zalith 1; NG-GL4ES, Kopper Zink и MobileGlues адаптированы из официальных исходников Zalith 2.
+- Встроенные рендереры: **GL4ES, VGPU, Krypton Wrapper (NG-GL4ES), Kopper Zink, MobileGlues, VirGL, Freedreno и Panfrost**. Реализации GL4ES, VirGL, Freedreno и Panfrost взяты из Zalith 1; NG-GL4ES, Kopper Zink и MobileGlues адаптированы из официальных исходников Zalith 2.
 - Поддержка старого формата renderer-плагинов Zalith/FCL V1 и формата **FCL/Zalith Renderer Plugin V2** для дополнительных совместимых реализаций.
 - Нативные ARM64-библиотеки для встроенных рендереров включаются в APK и проверяются после сборки.
 
@@ -28,7 +28,7 @@ Android-версия Moon Launcher собирается на базе **Zalith L
 
 Сводный список встроенных реализаций и совместимых плагинов, ссылки на закреплённые исходные версии и пояснение по драйверам/слоям совместимости находятся в [RENDERER_SOURCES.md](RENDERER_SOURCES.md).
 
-Turnip/Freedreno — Vulkan-драйвер, а SimpleFPEWrapper — слой совместимости для старого OpenGL fixed-function pipeline; они не выводятся в меню как отдельные рендереры. ANGLE и LTW могут предоставляться отдельными плагинами, но не подменяют встроенный список. Mesa и её версии — основа/сборки некоторых backend-ов, а не самостоятельные пункты меню.
+VGPU — устаревший backend FCL с ограничением по версии Minecraft до 1.16.5; Turnip/Freedreno — Vulkan-драйвер, а SimpleFPEWrapper — слой совместимости для старого OpenGL fixed-function pipeline; они не выводятся в меню как отдельные рендереры. ANGLE и LTW могут предоставляться отдельными плагинами, но не подменяют встроенный список. Mesa и её версии — основа/сборки некоторых backend-ов, а не самостоятельные пункты меню.
 
 ## Оформление Moon Launcher
 
