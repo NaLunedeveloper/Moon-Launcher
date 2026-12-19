@@ -193,6 +193,43 @@ object MoonAccountSession {
         })
     }
 
+    fun linkOfflineMinecraftProfile(
+        context: Context,
+        username: String,
+        callback: (JSONObject?, String?) -> Unit
+    ) {
+        val accountToken = token(context)
+        if (accountToken.isNullOrBlank()) {
+            main.post { callback(null, "Сначала войди в Moon Account.") }
+            return
+        }
+        val payload = JSONObject().put("username", username)
+        val request = Request.Builder()
+            .url(BASE_URL + "/api/auth/link-offline-minecraft")
+            .header("Authorization", "Bearer " + accountToken)
+            .header("Accept", "application/json")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+
+        client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, error: IOException) {
+                main.post { callback(null, error.message ?: "Не удалось связаться с сервером Moon Launcher.") }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val result = response.use {
+                    val body = it.body?.string().orEmpty()
+                    val json = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
+                    if (it.isSuccessful && json.optBoolean("ok")) {
+                        Pair(json.optJSONObject("user"), json.optString("message").ifBlank { "Офлайн-профиль сохранён." })
+                    } else {
+                        Pair(null, json.optString("message").ifBlank { "Сервер не сохранил офлайн-профиль (HTTP " + it.code + ")." })
+                    }
+                }
+                main.post { callback(result.first, result.second) }
+            }
+        })
+    }
     fun refreshAdminAccess(context: Context, callback: (Boolean) -> Unit) {
         fetchProfile(context) { user ->
             val admin = user?.optJSONObject("permissions")?.optBoolean("admin_console", false) == true
@@ -363,13 +400,13 @@ class MoonAccountActivity : AppCompatActivity() {
             visibility = if (requestedPage == PAGE_ACCOUNT) View.VISIBLE else View.GONE
         }
         linkMinecraftStatus = TextView(this).apply {
-            text = "После входа в Moon Account привяжи свой действующий Microsoft Minecraft-профиль."
+            text = "Выбери игровой профиль в разделе аккаунтов: Microsoft будет проверен, офлайн-профиль сохранится без проверки Microsoft."
             setTextColor(Color.rgb(196, 181, 253))
             textSize = 12f
             setPadding(dp(4), dp(2), dp(4), dp(4))
         }
         accountActions.addView(linkMinecraftStatus)
-        linkMinecraftButton = makeButton("Привязать текущий Minecraft-профиль") {
+        linkMinecraftButton = makeButton("Привязать текущий игровой профиль") {
             linkCurrentMinecraftProfile()
         }
         accountActions.addView(linkMinecraftButton, LinearLayout.LayoutParams(
@@ -557,8 +594,33 @@ class MoonAccountActivity : AppCompatActivity() {
         }
 
         val selected = AccountsManager.currentAccount
-        if (selected == null || !AccountUtils.isMicrosoftAccount(selected)) {
-            linkMinecraftStatus.text = "Сначала войди в настоящий Microsoft-аккаунт в разделе игровых аккаунтов."
+        if (selected == null) {
+            linkMinecraftStatus.text = "Сначала добавь игровой профиль в разделе «Аккаунты» лаунчера. Можно выбрать локальный офлайн-профиль."
+            return
+        }
+
+        // A Zalith Local account is an offline profile. Save its username separately;
+        // it must never be treated as proof of Minecraft ownership.
+        if (AccountUtils.isNoLoginRequired(selected)) {
+            val offlineName = selected.username.orEmpty().trim()
+            if (!offlineName.matches(Regex("^[A-Za-z0-9_]{3,16}$"))) {
+                linkMinecraftStatus.text = "Имя офлайн-профиля должно содержать 3–16 латинских букв, цифр или знаков подчёркивания."
+                return
+            }
+            linkMinecraftButton.isEnabled = false
+            linkMinecraftStatus.text = "Сохраняем офлайн-профиль $offlineName…"
+            MoonAccountSession.linkOfflineMinecraftProfile(this, offlineName) { user, message ->
+                linkMinecraftButton.isEnabled = true
+                linkMinecraftStatus.text = message ?: "Офлайн-профиль не удалось сохранить."
+                if (user != null && currentPath == "/account/" && webView.visibility == View.VISIBLE) {
+                    webView.reload()
+                }
+            }
+            return
+        }
+
+        if (!AccountUtils.isMicrosoftAccount(selected)) {
+            linkMinecraftStatus.text = "Этот профиль использует сторонний сервер авторизации. Сейчас можно привязать локальный офлайн-профиль или Microsoft Minecraft."
             return
         }
 
@@ -585,6 +647,9 @@ class MoonAccountActivity : AppCompatActivity() {
                             linkMinecraftStatus.text = (message ?: "Профиль подтверждён.") +
                                 "\nРоль создателя NaLune подтверждена сервером."
                         }
+                        if (currentPath == "/account/" && webView.visibility == View.VISIBLE) {
+                            webView.reload()
+                        }
                     }
                 }
             },
@@ -596,7 +661,6 @@ class MoonAccountActivity : AppCompatActivity() {
             }
         )
     }
-
     private fun showWeb(path: String) {
         currentPath = path
         accountActions.visibility = if (path == "/account/") View.VISIBLE else View.GONE
