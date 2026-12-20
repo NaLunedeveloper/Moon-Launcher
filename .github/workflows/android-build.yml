@@ -261,6 +261,7 @@ jobs:
           grep -q 'moonCatalogLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
           grep -q 'MoonLiveWallpaperView.refreshAll()' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
           grep -q 'Canvas.VertexMode.TRIANGLES' "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          grep -q 'color = android.graphics.Color.WHITE' "$JAVA/ui/view/MoonSkinPreviewView.kt"
           grep -q 'class MoonSkinPreviewView' "$JAVA/ui/view/MoonSkinPreviewView.kt"
           grep -q 'ElySkinDownloader.downloadSkin' "$JAVA/ui/subassembly/account/AccountViewWrapper.kt"
           grep -q 'skinsystem.ely.by' "$JAVA/utils/skin/ElySkinDownloader.kt"
