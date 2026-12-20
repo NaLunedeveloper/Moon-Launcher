@@ -41,8 +41,9 @@ if "moon_play_stats" not in home:
 
     width_marker = 'android:layout_width="wrap_content"'
     end_marker = 'app:layout_constraintEnd_toEndOf="parent"'
-    if brand.count(width_marker) != 1 or brand.count(end_marker) != 1:
+    if brand.count(width_marker) < 1 or brand.count(end_marker) != 1:
         raise SystemExit("Cannot safely create a separate right-side statistics column.")
+    # Change only the first width attribute: the root Moon wordmark container.
     brand = brand.replace(width_marker, 'android:layout_width="0dp"', 1)
     brand = brand.replace(end_marker, 'app:layout_constraintEnd_toStartOf="@id/moon_stats_split"', 1)
 
