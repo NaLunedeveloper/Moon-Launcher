@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha9/play-statistics]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha10/moon-ui-evolution]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -194,13 +194,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 9 version
+      - name: Verify Moon Launcher Alpha 10 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1060' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha9' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha9."
+          grep -Fxq 'launcher_version_code=1061' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha10' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha10."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -262,6 +262,34 @@ jobs:
         shell: bash
         run: bash android/patches/alpha9-play-statistics.sh
 
+      - name: Evolve Moon home UI and live wallpaper controls
+        shell: bash
+        run: bash android/patches/alpha10-moon-ui-evolution.sh
+
+      - name: Verify Alpha 10 Moon UI evolution
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          VIEW="$JAVA/ui/view/MoonLiveWallpaperView.kt"
+          SETTINGS="$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
+          LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
+          grep -q 'show_stars' "$VIEW"
+          grep -q 'show_glow' "$VIEW"
+          grep -q 'show_motion' "$VIEW"
+          grep -q 'moonWallpaperStars.setOnCheckedChangeListener' "$SETTINGS"
+          grep -q 'moonWallpaperGlow.setOnCheckedChangeListener' "$SETTINGS"
+          grep -q 'moonWallpaperMotion.setOnCheckedChangeListener' "$SETTINGS"
+          grep -q 'moonWallpaperStars' "$LAYOUT"
+          grep -q 'moonWallpaperGlow' "$LAYOUT"
+          grep -q 'moonWallpaperMotion' "$LAYOUT"
+          grep -q 'moonShowPlayerPanel.setOnCheckedChangeListener' "$SETTINGS"
+          grep -q 'moonShowStatsCard.setOnCheckedChangeListener' "$SETTINGS"
+          grep -q 'MoonHomeUiController.refresh' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          grep -q 'moonShowPlayerPanel' "$LAYOUT"
+          grep -q 'moonShowStatsCard' "$LAYOUT"
+          echo "Moon wallpaper and home UI toggles are connected to renderer and launcher views."
+
       - name: Verify Moon playtime and last launch statistics
         shell: bash
         run: |
@@ -296,13 +324,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 9 version
+      - name: Verify Moon Launcher Alpha 10 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1060' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha9' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha9."
+          grep -Fxq 'launcher_version_code=1061' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha10' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha10."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -518,24 +546,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 9 release
+      - name: Publish Moon Launcher Alpha 10 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha9"
+          TAG="v0.5.0-alpha10"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha9 — Play Statistics. The horizontal home screen now has a compact right-side panel showing total Minecraft playtime in hours and minutes, plus the latest game launch date and time in the device's local format (dd.MM.yyyy · HH:mm). Playtime is stored locally and accumulated when the launcher becomes visible after the game session. The left-side 3D player, Moon navigation, native Catalog, Account, Settings, Ely.by skins and two-step version installer remain included. Debug prerelease for ARM64."
+          notes="Moon Launcher 0.5.0-alpha10 — UI Evolution. The horizontal home screen gets a larger player column and stronger stats card. Moon live wallpaper now exposes independent switches for stars, glow and motion, in addition to the existing enable, style and intensity controls. The left-side 3D player, Moon navigation, native Catalog, Account, Settings, Ely.by skins and two-step version installer remain included. Debug prerelease for ARM64."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha9 — Play Statistics" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha10 — UI Evolution" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha9 — Play Statistics" \
+              --title "Moon Launcher 0.5.0-alpha10 — UI Evolution" \
               --prerelease \
               --notes "$notes"
           fi
