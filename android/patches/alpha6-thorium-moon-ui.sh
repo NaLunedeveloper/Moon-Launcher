@@ -776,8 +776,35 @@ elif "updateMoonNavigationSelection(getMoonCurrentFragment());" not in java:
     raise SystemExit("Cannot locate LauncherActivity onResume block.")
 
 # Make sure new event subscriptions are available on the activity lifecycle.
-if "EventBus.getDefault().register(this);" not in java:
-    raise SystemExit("LauncherActivity does not register with EventBus as expected.")
+# LauncherActivity does not subscribe to EventBus upstream; attach it for live profile refresh.
+start_block = '''    protected void onStart() {
+        super.onStart();
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(mFragmentCallbackListener, true);
+    }'''
+new_start = '''    protected void onStart() {
+        super.onStart();
+        if (!EventBus.getDefault().isRegistered(this)) EventBus.getDefault().register(this);
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(mFragmentCallbackListener, true);
+    }'''
+if start_block in java:
+    java = java.replace(start_block, new_start, 1)
+elif "EventBus.getDefault().isRegistered(this)" not in java:
+    raise SystemExit("Cannot locate LauncherActivity onStart block.")
+
+if "protected void onStop()" not in java:
+    stop_block = '''    @Override
+    protected void onDestroy() {'''
+    stop_method = '''    @Override
+    protected void onStop() {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        super.onStop();
+    }
+
+'''
+    if java.count(stop_block) != 1:
+        raise SystemExit("Cannot locate LauncherActivity onDestroy insertion point.")
+    java = java.replace(stop_block, stop_method + stop_block, 1)
+
 launcher_java_path.write_text(java, encoding="utf-8")
 
 print("Moon Thorium-style top profile, permanent left rail, secondary settings rail and fragment navigation installed.")
