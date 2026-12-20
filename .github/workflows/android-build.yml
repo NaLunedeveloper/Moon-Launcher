@@ -60,8 +60,6 @@ jobs:
           db.executescript(Path("site-overlay/owner-flow/0005_moon_skins.sql").read_text())
           print("Moon skins D1 migration SQL syntax verified.")
           PY
-        with:
-          add-job-summary: on-failure
 
       - name: Install Android SDK packages
         shell: bash
