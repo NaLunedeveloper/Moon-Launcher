@@ -201,6 +201,10 @@ jobs:
         shell: bash
         run: bash android/patches/alpha2-skin-preview.sh
 
+      - name: Add Moon Yggdrasil single-player and multiplayer skin sync
+        shell: bash
+        run: bash android/patches/alpha2-multiplayer-skins.sh
+
       - name: Add Moon brand, live wallpaper effects and skin rotation
         shell: bash
         run: bash android/patches/alpha2-moon-visuals.sh
@@ -220,6 +224,17 @@ jobs:
           grep -q 'moonCatalogLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
           grep -q 'MoonLiveWallpaperView.refreshAll()' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
           echo "Moon wordmark, live wallpaper controls, Moon Settings and skin rotation verified."
+
+      - name: Verify Moon Yggdrasil player skin synchronization
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          FRAGMENT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/fragment/AccountFragment.kt"
+          grep -q 'PathManager.DIR_USER_SKIN' "$FRAGMENT"
+          grep -q 'api/user/profile/\$profileId/skin' "$FRAGMENT"
+          grep -q 'account.accessToken' "$FRAGMENT"
+          grep -q '64 × 64' "$FRAGMENT"
+          echo "Moon Yggdrasil skin upload and local Minecraft skin cache verified."
 
       - name: Verify Minecraft PNG skin upload and character preview
         shell: bash
