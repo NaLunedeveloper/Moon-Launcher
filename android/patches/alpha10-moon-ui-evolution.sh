@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 
 view_path, layout_path, settings_path, home_path = map(Path, sys.argv[1:5])
+JAVA = view_path.parents[2]
 view = view_path.read_text(encoding="utf-8")
 
 def once(source, old, new, label):
@@ -239,7 +240,7 @@ object MoonHomeUiController {
 }
 ''', encoding="utf-8")
 
-menu_path = MODULE / "src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+menu_path = JAVA.parents[2] / "net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
 menu = menu_path.read_text(encoding="utf-8")
 controller_import = "import com.movtery.zalithlauncher.ui.view.MoonHomeUiController;\n"
 if controller_import not in menu:
