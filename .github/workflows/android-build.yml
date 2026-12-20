@@ -1,5 +1,5 @@
 name: Moon Launcher Android
-# Alpha 3 contains Moon Account skin synchronization; prior alpha tags are never overwritten.
+# Alpha 4 adds perspective 3D skin rendering and Ely.by skin discovery; prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
@@ -194,7 +194,7 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 3 version
+      - name: Verify Moon Launcher Alpha 4 version
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -426,7 +426,7 @@ jobs:
             gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha4 (3D Skins + Ely.by)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha3 (Moon Account Player Skins)" \
+              --title "Moon Launcher 0.5.0-alpha4 (3D Skins + Ely.by)" \
               --prerelease \
               --notes "$notes"
           fi
