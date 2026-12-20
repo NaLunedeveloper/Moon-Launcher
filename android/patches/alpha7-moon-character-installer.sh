@@ -270,7 +270,7 @@ selector = selector.replace(
                 android:paddingHorizontal="@dimen/_8sdp"''',
     '''                android:hint="Поиск версии Minecraft"
                 android:textColor="#F4F0FF"
-                android:hintTextColor="#A99FBF"
+                android:textColorHint="#A99FBF"
                 android:paddingHorizontal="@dimen/_10sdp"''',
     1
 )
