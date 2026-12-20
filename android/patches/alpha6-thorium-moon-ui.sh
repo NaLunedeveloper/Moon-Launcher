@@ -638,6 +638,7 @@ imports = [
     "import com.movtery.zalithlauncher.ui.fragment.DownloadFragment;",
     "import com.movtery.zalithlauncher.ui.fragment.FilesFragment;",
     "import com.movtery.zalithlauncher.ui.fragment.VersionsListFragment;",
+    "import com.movtery.zalithlauncher.ui.fragment.VersionManagerFragment;",
     "import com.movtery.zalithlauncher.utils.path.PathManager;"
 ]
 anchor = "import com.movtery.zalithlauncher.event.single.AccountUpdateEvent;\n"
@@ -745,7 +746,7 @@ methods = '''
             binding.moonProfileProvider.setText("Выбери игровой аккаунт");
         } else {
             binding.moonProfileName.setText(account.username == null ? "Minecraft" : account.username);
-            binding.moonProfileProvider.setText(AccountUtils.getAccountTypeName(this, account));
+            binding.moonProfileProvider.setText(AccountUtils.Companion.getAccountTypeName(this, account));
         }
     }
 
