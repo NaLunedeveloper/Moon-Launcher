@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha9/landscape-ui, alpha9/play-statistics]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -194,13 +194,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 8 version
+      - name: Verify Moon Launcher Alpha 9 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1059' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha8' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha8."
+          grep -Fxq 'launcher_version_code=1060' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha9' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha9."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -256,7 +256,30 @@ jobs:
 
       - name: Keep Moon Catalog, Account and Settings in landscape
         shell: bash
-        run: bash android/patches/alpha8-landscape-moon-ui.sh
+        run: bash android/patches/alpha9-landscape-moon-ui.sh
+
+      - name: Add compact right-side playtime and last launch statistics
+        shell: bash
+        run: bash android/patches/alpha9-play-statistics.sh
+
+      - name: Verify Moon playtime and last launch statistics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          HOME_LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_launcher.xml"
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java"
+          STATS="$JAVA/com/movtery/zalithlauncher/ui/subassembly/account/MoonPlayStats.kt"
+          MENU="$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          ACTIVITY="$JAVA/net/kdt/pojavlaunch/LauncherActivity.java"
+          grep -q 'moon_play_stats' "$HOME_LAYOUT"
+          grep -q 'moon_total_play_time' "$HOME_LAYOUT"
+          grep -q 'moon_last_played_at' "$HOME_LAYOUT"
+          grep -q 'dd.MM.yyyy · HH:mm' "$STATS"
+          grep -q 'MoonPlayStats.refresh(binding.getRoot())' "$MENU"
+          grep -q 'MoonPlayStats.beginSession(this)' "$ACTIVITY"
+          grep -q 'MoonPlayStats.finishSession(this)' "$ACTIVITY"
+          grep -q 'launchTrackedGame(version)' "$ACTIVITY"
+          echo "Compact right-side playtime and local date/time stats are wired to the game launch lifecycle."
 
       - name: Verify Moon landscape screens and responsive catalogue
         shell: bash
@@ -273,13 +296,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 8 version
+      - name: Verify Moon Launcher Alpha 9 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1059' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha8' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha8."
+          grep -Fxq 'launcher_version_code=1060' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha9' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha9."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -495,24 +518,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 8 release
+      - name: Publish Moon Launcher Alpha 9 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha8"
+          TAG="v0.5.0-alpha9"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha8 — Landscape Moon UI. Moon Catalog, Moon Account and Moon Settings now stay in landscape orientation, matching the main launcher and preventing portrait rotation when navigating between them. The catalogue's header, hero, search, categories, status and bottom publish dock compact their spacing on landscape screens so the material grid remains visible. Catalogue cards automatically use one, two or three columns depending on the available width. All Alpha 7 features are preserved: left-side 3D player and active-account nickname, Ely.by skin discovery, two-step version installer with compatible loader choices, Moon navigation, account services, renderers and performance improvements. Debug prerelease for ARM64."
+          notes="Moon Launcher 0.5.0-alpha9 — Landscape Moon UI. Moon Catalog, Moon Account and Moon Settings now stay in landscape orientation, matching the main launcher and preventing portrait rotation when navigating between them. The catalogue's header, hero, search, categories, status and bottom publish dock compact their spacing on landscape screens so the material grid remains visible. Catalogue cards automatically use one, two or three columns depending on the available width. All Alpha 7 features are preserved: left-side 3D player and active-account nickname, Ely.by skin discovery, two-step version installer with compatible loader choices, Moon navigation, account services, renderers and performance improvements. Debug prerelease for ARM64."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha8 — Landscape Moon UI" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha9 — Landscape Moon UI" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha8 — Landscape Moon UI" \
+              --title "Moon Launcher 0.5.0-alpha9 — Landscape Moon UI" \
               --prerelease \
               --notes "$notes"
           fi
