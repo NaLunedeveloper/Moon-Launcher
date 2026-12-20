@@ -33,20 +33,6 @@ if old_call in text:
 elif new_call not in text:
     raise SystemExit("Cannot locate skin gallery callback.")
 
-old_toast = '                    Toast.makeText(appContext, "Скин сохранён для выбранного аккаунта.", Toast.LENGTH_LONG).show()'
-new_toast = '                    Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()'
-if old_toast in text:
-    text = text.replace(old_toast, new_toast, 1)
-text = text.replace(
-    "}.ended(TaskExecutors.getAndroidUI()) {\\n                    mAccountViewWrapper.refreshAccountInfo()",
-    "}.ended(TaskExecutors.getAndroidUI()) { message ->\\n                    mAccountViewWrapper.refreshAccountInfo()",
-    1
-)
-
-if old_call in text:
-    text = text.replace(old_call, new_call, 1)
-elif "saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)" not in text:
-    raise SystemExit("Cannot locate skin gallery callback.")
 
 start = text.find("    private fun saveSkinFromGallery(")
 end = text.find("    private fun localLogin()", start)
