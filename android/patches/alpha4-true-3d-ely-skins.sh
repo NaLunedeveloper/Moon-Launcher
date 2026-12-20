@@ -89,6 +89,9 @@ class MoonSkinPreviewView @JvmOverloads constructor(
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private val meshPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // drawVertices multiplies per-vertex skin colors by the Paint color.
+        // WHITE preserves the source texture instead of turning every face black.
+        color = android.graphics.Color.WHITE
         style = Paint.Style.FILL
         isDither = false
     }
