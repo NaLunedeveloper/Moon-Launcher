@@ -1,5 +1,5 @@
 name: Moon Launcher Android
-# Alpha 4 adds perspective 3D skin rendering and Ely.by skin discovery; prior alpha tags are never overwritten.
+# Alpha 11 Liquid Glass UI; prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
