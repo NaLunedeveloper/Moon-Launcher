@@ -1,10 +1,10 @@
 name: Moon Launcher Android
-# Alpha 3 contains Moon Account skin synchronization; prior alpha tags are never overwritten.
+# Alpha 4 adds perspective 3D skin rendering and Ely.by skin discovery; prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -194,13 +194,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 3 version
+      - name: Verify Moon Launcher Alpha 4 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1054' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha3' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha3."
+          grep -Fxq 'launcher_version_code=1055' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha4' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha4."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -234,6 +234,18 @@ jobs:
         shell: bash
         run: bash android/patches/alpha2-moon-visuals.sh
 
+      - name: Add true 3D player skins and Ely.by skin support
+        shell: bash
+        run: bash android/patches/alpha4-true-3d-ely-skins.sh
+
+      - name: Verify Moon Launcher Alpha 4 version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          grep -Fxq 'launcher_version_code=1055' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha4' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha4."
+
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
         run: |
@@ -248,6 +260,11 @@ jobs:
           grep -q 'moonSettingsLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
           grep -q 'moonCatalogLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
           grep -q 'MoonLiveWallpaperView.refreshAll()' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
+          grep -q 'Canvas.VertexMode.TRIANGLES' "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          grep -q 'class MoonSkinPreviewView' "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          grep -q 'ElySkinDownloader.downloadSkin' "$JAVA/ui/subassembly/account/AccountViewWrapper.kt"
+          grep -q 'skinsystem.ely.by' "$JAVA/utils/skin/ElySkinDownloader.kt"
+          echo "Perspective 3D skin mesh and Ely.by Skin System integration verified."
           echo "Moon wordmark, live wallpaper controls, Moon Settings and skin rotation verified."
 
       - name: Verify Moon Yggdrasil player skin synchronization
@@ -392,24 +409,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 3 release
+      - name: Publish Moon Launcher Alpha 4 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha3"
+          TAG="v0.5.0-alpha4"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha3. Moon Account is available as a separate in-game Yggdrasil/Authlib-Injector account; Microsoft login remains independent. Moon Settings and Moon Catalog open inside the launcher under Settings → Experimental. Catalog supports builds, resource packs, shaders, mods, control layouts and customization presets. The Accounts screen includes a 3D-style character preview with the nickname above the model and per-account PNG skin import from the Android gallery (64×64 PNG, local cache plus Moon Yggdrasil profile upload for single-player and compatible multiplayer servers). Compatible layout import, background Minecraft file preparation, immutable version snapshots, cached icons and ARM64 graphics backends are included. Debug prerelease. Moon Yggdrasil works on servers configured for this authentication service; it does not replace Microsoft/Mojang authentication for Realms or standard online-mode servers."
+          notes="Moon Launcher 0.5.0-alpha4. Moon Account is available as a separate in-game Yggdrasil/Authlib-Injector account; Microsoft login remains independent. Moon Settings and Moon Catalog open inside the launcher under Settings → Experimental. Catalog supports builds, resource packs, shaders, mods, control layouts and customization presets. The Accounts screen includes a true perspective 3D Minecraft player mesh with six textured faces per body part, transparent clothing layers, Steve/Alex arm models, drag rotation and inertia. Ely.by accounts can load public skins by nickname through the official Ely.by Skin System API; local PNG skins remain supported. Moon Account PNG skins can be published through Moon Yggdrasil for single-player and compatible multiplayer servers. Compatible layout import, background Minecraft file preparation, immutable version snapshots, cached icons and ARM64 graphics backends are included. Debug prerelease. Moon Yggdrasil works on servers configured for this authentication service; it does not replace Microsoft/Mojang authentication for Realms or standard online-mode servers."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha3 (Moon Account Player Skins)" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha4 (3D Skins + Ely.by)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha3 (Moon Account Player Skins)" \
+              --title "Moon Launcher 0.5.0-alpha4 (3D Skins + Ely.by)" \
               --prerelease \
               --notes "$notes"
           fi
