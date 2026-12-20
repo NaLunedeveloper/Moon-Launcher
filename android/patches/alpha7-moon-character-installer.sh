@@ -79,7 +79,7 @@ cat > "$RES/drawable/moon_installer_cta.xml" <<'EOF'
 </ripple>
 EOF
 
-python3 - "$RES/layout/fragment_launcher.xml" "$RES/layout/fragment_version.xml" "$RES/layout/fragment_install_game.xml" "$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java" "$JAVA/ui/fragment/InstallGameFragment.kt" "$JAVA/ui/subassembly/account/MoonHomeCharacterController.kt" <<'PY'
+python3 - "$RES/layout/fragment_launcher.xml" "$RES/layout/fragment_version.xml" "$RES/layout/fragment_install_game.xml" "$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java" "$JAVA/com/movtery/zalithlauncher/ui/fragment/InstallGameFragment.kt" "$JAVA/com/movtery/zalithlauncher/ui/subassembly/account/MoonHomeCharacterController.kt" <<'PY'
 from pathlib import Path
 import sys
 
