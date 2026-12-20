@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -41,6 +41,25 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Moon Yggdrasil skin API and D1 migration
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Moon skin API JavaScript and migration SQL
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check site-overlay/owner-flow/yggdrasil.js
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY)")
+          db.executescript(Path("site-overlay/owner-flow/0005_moon_skins.sql").read_text())
+          print("Moon skins D1 migration SQL syntax verified.")
+          PY
         with:
           add-job-summary: on-failure
 
