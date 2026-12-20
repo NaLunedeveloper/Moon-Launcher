@@ -599,7 +599,7 @@ class MoonAccountActivity : AppCompatActivity() {
             return
         }
 
-        // A Zalith Local account is an offline profile. Save its username separately;
+        // A local account is an offline profile. Save its username separately;
         // it must never be treated as proof of Minecraft ownership.
         if (AccountUtils.isNoLoginRequired(selected)) {
             val offlineName = selected.username.orEmpty().trim()
