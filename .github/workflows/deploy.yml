@@ -77,6 +77,7 @@ jobs:
           cp site-overlay/owner-flow/0002_offline_minecraft_link.sql Moon-Launcher-Site/migrations/0002_offline_minecraft_link.sql
           test -s site-overlay/owner-flow/yggdrasil.js
           test -s site-overlay/owner-flow/0003_moon_yggdrasil.sql
+          test -s site-overlay/owner-flow/0005_moon_skins.sql
           test -s site-overlay/owner-flow/catalog.js
           test -s site-overlay/owner-flow/0004_moon_catalog.sql
           test -s site-overlay/owner-flow/catalog.html
@@ -84,6 +85,7 @@ jobs:
           mkdir -p 'Moon-Launcher-Site/functions/api/yggdrasil' 'Moon-Launcher-Site/functions/api/catalog' 'Moon-Launcher-Site/public/catalog' 'Moon-Launcher-Site/public/moon-settings'
           cp site-overlay/owner-flow/yggdrasil.js 'Moon-Launcher-Site/functions/api/yggdrasil/[[path]].js'
           cp site-overlay/owner-flow/0003_moon_yggdrasil.sql Moon-Launcher-Site/migrations/0003_moon_yggdrasil.sql
+          cp site-overlay/owner-flow/0005_moon_skins.sql Moon-Launcher-Site/migrations/0005_moon_skins.sql
           cp site-overlay/owner-flow/catalog.js 'Moon-Launcher-Site/functions/api/catalog/[[path]].js'
           cp site-overlay/owner-flow/0004_moon_catalog.sql Moon-Launcher-Site/migrations/0004_moon_catalog.sql
           cp site-overlay/owner-flow/catalog.html Moon-Launcher-Site/public/catalog/index.html
