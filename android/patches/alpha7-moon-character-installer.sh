@@ -486,52 +486,54 @@ controller_path.write_text(controller, encoding="utf-8")
 
 # Attach the controller to MainMenuFragment's existing account update flow.
 menu = menu_path.read_text(encoding="utf-8")
-account_import = "import com.movtery.zalithlauncher.ui.subassembly.account.AccountViewWrapper;\n"
-controller_import = "import com.movtery.zalithlauncher.ui.subassembly.account.MoonHomeCharacterController;\n"
+controller_import = "import com.movtery.zalithlauncher.ui.subassembly.account.MoonHomeCharacterController;\\n"
+account_import = "import com.movtery.zalithlauncher.ui.subassembly.account.AccountViewWrapper;\\n"
 if controller_import not in menu:
-    if account_import not in menu:
-        raise SystemExit("Cannot locate AccountViewWrapper import in MainMenuFragment.")
-    menu = menu.replace(account_import, account_import + controller_import, 1)
+    if menu.count(account_import) != 1:
+        raise SystemExit("Cannot locate unique AccountViewWrapper import in MainMenuFragment.")
+    menu = menu.replace(account_import, controller_import, 1)
 
-field = ""
+account_field = "    private AccountViewWrapper accountViewWrapper;\\n"
+binding_field = "    private FragmentLauncherBinding binding;\\n"
 if "private MoonHomeCharacterController moonHomeCharacterController;" not in menu:
-    if menu.count(field) != 1:
-        raise SystemExit("Cannot locate MainMenuFragment account field.")
-    menu = menu.replace(field, field + "    private MoonHomeCharacterController moonHomeCharacterController;\n", 1)
+    if menu.count(binding_field) != 1:
+        raise SystemExit("Cannot locate MainMenuFragment binding field.")
+    menu = menu.replace(binding_field, binding_field + "    private MoonHomeCharacterController moonHomeCharacterController;\\n", 1)
+if account_field in menu:
+    menu = menu.replace(account_field, "", 1)
 
-needle = '''        accountViewWrapper = new AccountViewWrapper(this, binding.viewAccount);
+needle = """        accountViewWrapper = new AccountViewWrapper(this, binding.viewAccount);
         accountViewWrapper.refreshAccountInfo();
-        return binding.getRoot();'''
-replacement = '''        moonHomeCharacterController = new MoonHomeCharacterController(binding.getRoot());
+        return binding.getRoot();"""
+replacement = """        moonHomeCharacterController = new MoonHomeCharacterController(binding.getRoot());
         moonHomeCharacterController.refresh();
-        return binding.getRoot();'''
+        return binding.getRoot();"""
 if needle in menu:
     menu = menu.replace(needle, replacement, 1)
 elif "moonHomeCharacterController = new MoonHomeCharacterController" not in menu:
     raise SystemExit("Cannot connect character preview to MainMenuFragment.onCreateView.")
 
-old_event = '''    public void event(AccountUpdateEvent event) {
+old_event = """    public void event(AccountUpdateEvent event) {
         if (accountViewWrapper != null) accountViewWrapper.refreshAccountInfo();
-    }'''
-new_event = '''    public void event(AccountUpdateEvent event) {
+    }"""
+new_event = """    public void event(AccountUpdateEvent event) {
         if (moonHomeCharacterController != null) moonHomeCharacterController.refresh();
-    }'''
+    }"""
 if old_event in menu:
     menu = menu.replace(old_event, new_event, 1)
 elif "moonHomeCharacterController.refresh();" not in menu:
     raise SystemExit("Cannot connect character refresh to AccountUpdateEvent.")
 
 if "protected void onDestroyView()" not in menu:
-    marker = '''    private void runInstallerWithConfirmation(boolean isCustomArgs) {'''
-    destroy = '''    @Override
+    marker = """    private void runInstallerWithConfirmation(boolean isCustomArgs) {"""
+    destroy = """    @Override
     public void onDestroyView() {
         moonHomeCharacterController = null;
-        accountViewWrapper = null;
         binding = null;
         super.onDestroyView();
     }
 
-'''
+"""
     if menu.count(marker) != 1:
         raise SystemExit("Cannot locate MainMenuFragment view cleanup insertion point.")
     menu = menu.replace(marker, destroy + marker, 1)
