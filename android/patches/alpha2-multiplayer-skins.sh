@@ -31,7 +31,14 @@ new_call = '''                    val selectedAccount = AccountsManager.allAccou
                         it.uniqueUUID == targetUuid
                     } ?: error("Игровой аккаунт больше не найден.")
                     val appContext = requireContext().applicationContext
-                    saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)'''
+                    val message = saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)
+                    TaskExecutors.runInUIThread {
+                        if (isAdded) {
+                            mAccountViewWrapper.refreshAccountInfo()
+                            mAccountAdapter.notifyDataSetChanged()
+                            Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+                        }
+                    }'''
 if old_call in text:
     text = text.replace(old_call, new_call, 1)
 elif "saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)" not in text:
@@ -47,7 +54,7 @@ method = r'''    private fun saveSkinFromGallery(
         resolver: android.content.ContentResolver,
         uri: Uri,
         account: MinecraftAccount
-    ) {
+    ): String {
         val bytes = resolver.openInputStream(uri)?.use { input ->
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
@@ -102,28 +109,11 @@ method = r'''    private fun saveSkinFromGallery(
         writeAtomically(File(PathManager.DIR_USER_SKIN, account.uniqueUUID + ".png"))
 
         if (account.accountType != "Moon Account") {
-            TaskExecutors.runInUIThread {
-                Toast.makeText(
-                    context,
-                    "Скин сохранён локально. Для синхронизации с одиночным миром и серверами используй Moon Account.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            return
+            return "Скин сохранён локально. Для синхронизации с одиночным миром и серверами выбери Moon Account."
         }
 
         uploadSkinToMoon(account, bytes)
-        TaskExecutors.runInUIThread {
-            if (isAdded) {
-                mAccountViewWrapper.refreshAccountInfo()
-                mAccountAdapter.notifyDataSetChanged()
-                Toast.makeText(
-                    context,
-                    "Скин загружен в Moon Account. Он доступен в одиночном мире и на серверах Moon Yggdrasil.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
+        return "Скин загружен в Moon Account. Он доступен в одиночном мире и на серверах Moon Yggdrasil."
     }
 
     private fun uploadSkinToMoon(account: MinecraftAccount, bytes: ByteArray) {
