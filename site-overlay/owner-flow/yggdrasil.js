@@ -148,11 +148,11 @@ async function uploadSkin({ request, env, profileId }) {
 }
 
 async function serveSkin({ env, hash }) {
-  if (!/^[a-f0-9]{64}$/i.test(hash)) return noContent();
+  if (!/^[a-f0-9]{64}$/i.test(hash)) return new Response("Not found", { status: 404 });
   const row = await env.DB.prepare(
     "SELECT png_base64 FROM moon_skins WHERE png_sha256 = ? LIMIT 1"
   ).bind(hash.toLowerCase()).first();
-  if (!row?.png_base64) return noContent();
+  if (!row?.png_base64) return new Response("Not found", { status: 404 });
 
   const bytes = decodeBase64(row.png_base64);
   return new Response(bytes, {
