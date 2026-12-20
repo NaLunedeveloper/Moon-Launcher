@@ -15,6 +15,7 @@ import sys
 
 view_path, layout_path, settings_path, home_path = map(Path, sys.argv[1:5])
 JAVA = view_path.parents[2]
+MODULE = JAVA.parents[5]
 view = view_path.read_text(encoding="utf-8")
 
 def once(source, old, new, label):
@@ -259,6 +260,9 @@ menu = menu.replace(
 )
 menu_path.write_text(menu, encoding="utf-8")
 
+# Load the home layout before applying the frosted-glass treatment.
+home = home_path.read_text(encoding="utf-8")
+
 # Apply a frosted-glass treatment to the player and statistics surfaces.
 res = MODULE / "src/main/res"
 glass_drawable = res / "drawable/moon_glass_panel.xml"
@@ -275,7 +279,6 @@ home = home.replace('android:paddingHorizontal="@dimen/_12sdp"', 'android:paddin
 home = home.replace('android:paddingVertical="@dimen/_11sdp"', 'android:paddingVertical="@dimen/_13sdp"', 1)
 
 # Enlarge the player column and the primary home elements while preserving landscape constraints.
-home = home_path.read_text(encoding="utf-8")
 if 'app:layout_constraintGuide_percent="0.34"' in home:
     home = once(home, 'app:layout_constraintGuide_percent="0.34"', 'app:layout_constraintGuide_percent="0.37"', "player column width")
 # Improve the stats card's visual weight without changing its placement or behavior.
