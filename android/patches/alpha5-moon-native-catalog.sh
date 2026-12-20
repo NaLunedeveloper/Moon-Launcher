@@ -799,7 +799,7 @@ class MoonSettingsActivity : AppCompatActivity() {
 }
 KOTLIN
 
-python3 - "$MODULE/src/main/AndroidManifest.xml" "$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java" "$JAVA/com/movtery/zalithlauncher/ui/fragment/settings/ExperimentalSettingsFragment.kt" <<'PY'
+python3 - "$MODULE/src/main/AndroidManifest.xml" "$MODULE/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java" "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt" <<'PY'
 from pathlib import Path
 import sys
 
