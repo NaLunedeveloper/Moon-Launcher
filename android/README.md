@@ -11,6 +11,17 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 6 — Moon Thorium-inspired UI
+
+Alpha 6 adopts the reference layout structure while keeping Moon's own branding and colors:
+- a persistent left navigation rail for Home, Versions, Mods, Controls, Folder, Run .jar, Logs and About;
+- a top profile bar showing the active Minecraft account and provider, with the launcher Settings/Home toggle at the right;
+- a full-stage home screen with the Moon wordmark, Moon Catalog shortcut and a wide bottom play dock containing the selected version, version settings and Launch Game;
+- a second category rail inside Settings, alongside the settings content panel;
+- all navigation entries connect to existing native launcher fragments or actions; the global rail does not replace the game/account/version implementations.
+
+Moon Catalog and Moon Settings remain fully native Android screens. The previous Alpha 5 layout is replaced by this navigation and home composition.
+
 ## Alpha 5 — Moon Native UI
 
 Alpha 5 replaces the launcher presentation with a dedicated Moon design system:
