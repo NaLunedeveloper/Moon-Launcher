@@ -559,6 +559,20 @@ object ElySkinDownloader {
     }
 
     private fun requestBytes(address: String): ByteArray? {
+        val primary = requestBytesOnce(address)
+        if (primary != null) return primary
+
+        // Ely.by documents the Skin System on HTTP. Prefer HTTPS, then fall back
+        // only for Ely.by-owned hosts; keep Minecraft texture CDN requests HTTPS-only.
+        val host = runCatching { URL(address).host.lowercase(Locale.ROOT) }.getOrNull().orEmpty()
+        val isElyHost = host == "skinsystem.ely.by" || host == "ely.by" || host.endsWith(".ely.by")
+        if (address.startsWith("https://", true) && isElyHost) {
+            return requestBytesOnce("http://" + address.substringAfter("://"))
+        }
+        return null
+    }
+
+    private fun requestBytesOnce(address: String): ByteArray? {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(address).openConnection() as HttpURLConnection).apply {
