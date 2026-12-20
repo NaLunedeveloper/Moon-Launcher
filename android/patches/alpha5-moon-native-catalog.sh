@@ -150,7 +150,7 @@ class MoonCatalogActivity : AppCompatActivity() {
             setHintTextColor(0xFF817B9B.toInt())
             setTextColor(0xFFF4F0FF.toInt())
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(15), 0, dp(15), 0)
             background = gradient(0xFF17162A.toInt(), 0xFF282443.toInt(), 14)
