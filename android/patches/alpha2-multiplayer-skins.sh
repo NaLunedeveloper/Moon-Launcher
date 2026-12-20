@@ -33,7 +33,6 @@ if old_call in text:
 elif new_call not in text:
     raise SystemExit("Cannot locate skin gallery callback.")
 
-
 start = text.find("    private fun saveSkinFromGallery(")
 end = text.find("    private fun localLogin()", start)
 if start < 0 or end < 0:
