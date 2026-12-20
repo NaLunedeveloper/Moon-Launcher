@@ -402,7 +402,7 @@ class MoonSkinPreviewView @JvmOverloads constructor(
         if (vertexCount > 0) {
             canvas.drawVertices(
                 Canvas.VertexMode.TRIANGLES,
-                vertexCount,
+                vertexFloatCount,
                 vertices,
                 0,
                 null,
