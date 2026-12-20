@@ -374,7 +374,7 @@ export async function onRequest({ request, env }) {
         skinDomains: ["moon-launcher.pages.dev"]
       }, 200, headers);
     }
-    const uploadMatch = path.match(/^api\/user\/profile\/([a-f0-9-]{32,36})\/skin$/i);
+    const uploadMatch = path.match(/^\/?api\/user\/profile\/([a-f0-9-]{32,36})\/skin$/i);
     if (request.method === "PUT" && uploadMatch) {
       return uploadSkin({ request, env, profileId: uploadMatch[1] });
     }
