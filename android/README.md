@@ -11,6 +11,10 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 11 — Liquid Glass UI
+
+Alpha 11 carries the Liquid Glass visual refresh into the launcher: enlarged landscape home layout, frosted translucent player and statistics panels, independently configurable animated wallpaper effects, and switches for the 3D player and playtime statistics. Existing Alpha 9 play statistics are retained.
+
 ## Alpha 10 — Moon UI Evolution
 
 Alpha 10 expands the landscape home layout and adds real Moon wallpaper quality controls:
