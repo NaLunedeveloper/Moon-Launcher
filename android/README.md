@@ -17,6 +17,7 @@ Alpha 10 expands the landscape home layout and adds real Moon wallpaper quality 
 - The 3D player column and playtime statistics card receive more visual space.
 - Moon live wallpaper can independently enable or disable stars, ambient glow, and animated motion.
 - These switches persist locally and refresh the wallpaper renderer immediately.
+- Moon UI settings can independently hide or show the 3D player panel and playtime statistics card.
 - Existing wallpaper enable, effect selection and intensity controls remain available.
 
 ## Alpha 9 — compact play statistics
