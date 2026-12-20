@@ -197,6 +197,10 @@ jobs:
         shell: bash
         run: bash android/patches/alpha5-import-cryo.sh
 
+      - name: Add Minecraft PNG skin upload and character preview
+        shell: bash
+        run: bash android/patches/alpha2-skin-preview.sh
+
       - name: Verify Moon Yggdrasil game account integration
         shell: bash
         run: |
