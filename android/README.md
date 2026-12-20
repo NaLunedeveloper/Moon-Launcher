@@ -13,7 +13,7 @@ APK после успешной сборки:
 
 ## Alpha 9 — compact play statistics
 
-Alpha 9 adds a compact two-column statistics card to the right side of the horizontal Moon home screen:
+Alpha 9 adds a compact statistics card to the right side of the horizontal Moon home screen:
 - **Total playtime** is saved locally and displayed as hours and minutes.
 - **Last launch** is shown in the device's local time zone as `dd.MM.yyyy · HH:mm`.
 - A play session starts when the launcher hands the selected Minecraft version to the game startup flow and is added to the total when the launcher becomes visible again.
