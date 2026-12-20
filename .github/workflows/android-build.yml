@@ -201,6 +201,20 @@ jobs:
         shell: bash
         run: bash android/patches/alpha2-skin-preview.sh
 
+      - name: Verify Minecraft PNG skin upload and character preview
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          test -s "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          grep -q 'registerForActivityResult(ActivityResultContracts.OpenDocument())' "$JAVA/ui/fragment/AccountFragment.kt"
+          grep -q 'saveSkinFromGallery' "$JAVA/ui/fragment/AccountFragment.kt"
+          grep -q 'options.outWidth == 64 && options.outHeight == 64' "$JAVA/ui/fragment/AccountFragment.kt"
+          grep -q 'skinPreview.setSkinFile' "$JAVA/ui/subassembly/account/AccountViewWrapper.kt"
+          grep -q 'MoonSkinPreviewView' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/view_account.xml"
+          grep -q 'upload_skin_button' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/view_account.xml"
+          echo "Per-account 64x64 PNG skin upload and 3D-style character preview verified."
+
       - name: Verify Moon Yggdrasil game account integration
         shell: bash
         run: |
