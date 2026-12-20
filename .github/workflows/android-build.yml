@@ -409,7 +409,7 @@ jobs:
             gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha3 (Moon Account Player Skins)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha2 (Moon Hub + Skins + Performance)" \
+              --title "Moon Launcher 0.5.0-alpha3 (Moon Account Player Skins)" \
               --prerelease \
               --notes "$notes"
           fi
