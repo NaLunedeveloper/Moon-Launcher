@@ -145,6 +145,112 @@ if "moonWallpaperStars.setOnCheckedChangeListener" not in settings:
     settings = once(settings, marker, marker.replace("        MoonLiveWallpaperView.refreshAll()\n", block + "        MoonLiveWallpaperView.refreshAll()\n"), "Moon wallpaper advanced switch listeners")
     settings_path.write_text(settings, encoding="utf-8")
 
+# Add persistent home-screen visibility controls to the same Moon settings section.
+if 'android:id="@+id/moonShowPlayerPanel"' not in layout:
+    summary = '''            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_12sdp"
+                android:layout_marginBottom="@dimen/_8sdp"
+                android:text="Режимы: лунная пыль, туманность, северное сияние и метеоры. Эффекты накладываются поверх выбранных обоев."'''
+    ui_controls = '''            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_12sdp"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:text="MOON UI"
+                android:textColor="@color/settings_category"
+                android:textStyle="bold" />
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/_12sdp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_toStartOf="@+id/moonShowPlayerPanel"
+                    android:text="Показывать 3D-персонажа"
+                    android:textColor="@color/black_or_white" />
+                <Switch
+                    android:id="@+id/moonShowPlayerPanel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true" />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/_12sdp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_toStartOf="@+id/moonShowStatsCard"
+                    android:text="Показывать статистику игры"
+                    android:textColor="@color/black_or_white" />
+                <Switch
+                    android:id="@+id/moonShowStatsCard"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true" />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+''' + summary
+    layout = once(layout, summary, ui_controls, "Moon UI visibility controls")
+    layout_path.write_text(layout, encoding="utf-8")
+
+if "moonShowPlayerPanel.setOnCheckedChangeListener" not in settings:
+    ui_listeners = '''
+        val moonUiPrefs = context.getSharedPreferences("moon_home_ui", Context.MODE_PRIVATE)
+        binding.moonShowPlayerPanel.isChecked = moonUiPrefs.getBoolean("show_player", true)
+        binding.moonShowPlayerPanel.setOnCheckedChangeListener { _, checked ->
+            moonUiPrefs.edit().putBoolean("show_player", checked).apply()
+        }
+        binding.moonShowStatsCard.isChecked = moonUiPrefs.getBoolean("show_stats", true)
+        binding.moonShowStatsCard.setOnCheckedChangeListener { _, checked ->
+            moonUiPrefs.edit().putBoolean("show_stats", checked).apply()
+        }
+'''
+    settings = settings.replace("        MoonLiveWallpaperView.refreshAll()\n", "        MoonLiveWallpaperView.refreshAll()\n" + ui_listeners, 1)
+    settings_path.write_text(settings, encoding="utf-8")
+
+controller = JAVA / "ui/view/MoonHomeUiController.kt"
+controller.write_text('''package com.movtery.zalithlauncher.ui.view
+
+import android.view.View
+import com.movtery.zalithlauncher.R
+
+object MoonHomeUiController {
+    @JvmStatic
+    fun refresh(root: View) {
+        val prefs = root.context.getSharedPreferences("moon_home_ui", android.content.Context.MODE_PRIVATE)
+        root.findViewById<View>(R.id.moon_player_panel)?.visibility =
+            if (prefs.getBoolean("show_player", true)) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.moon_play_stats)?.visibility =
+            if (prefs.getBoolean("show_stats", true)) View.VISIBLE else View.GONE
+    }
+}
+''', encoding="utf-8")
+
+menu_path = MODULE / "src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+menu = menu_path.read_text(encoding="utf-8")
+controller_import = "import com.movtery.zalithlauncher.ui.view.MoonHomeUiController;\n"
+if controller_import not in menu:
+    anchor_import = "import com.movtery.zalithlauncher.ui.subassembly.account.MoonPlayStats;\n"
+    menu = once(menu, anchor_import, anchor_import + controller_import, "Moon home UI controller import")
+menu = menu.replace(
+    "MoonPlayStats.refresh(binding.getRoot());",
+    "MoonPlayStats.refresh(binding.getRoot());\n        MoonHomeUiController.refresh(binding.getRoot());"
+)
+menu_path.write_text(menu, encoding="utf-8")
+
 # Enlarge the player column and the primary home elements while preserving landscape constraints.
 home = home_path.read_text(encoding="utf-8")
 if 'app:layout_constraintGuide_percent="0.34"' in home:
