@@ -11,6 +11,19 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 5 — Moon Native UI
+
+Alpha 5 replaces the launcher presentation with a dedicated Moon design system:
+- a new Moon home screen with a branded hero panel, a visible Moon Catalog shortcut, compact tools and a redesigned play/version area;
+- custom Moon surfaces, buttons, toolbar and palette across the launcher, account, settings and version screens;
+- **Moon Catalog is a native Android screen**, not an embedded website or WebView. It has category filters, search, item cards, file metadata, download notifications and a Moon Account publishing flow connected directly to the Moon Catalog API;
+- **Moon Settings is a native Android screen** for live-wallpaper effects, animation styles and intensity;
+- the existing account, authentication, version installation, renderer and Minecraft launch mechanisms remain in place.
+
+The native Catalog reads published items from `/api/catalog`, downloads from `/api/catalog/download`, and submits files to `/api/catalog/publish` when the API reports `upload_enabled=true`. While Cloudflare R2 is not enabled for the project, browsing and downloads remain available but publishing is shown as disabled. The native screen does not open the catalog website.
+
+The look and navigation take familiar cues from modern Minecraft mod libraries, but use Moon's own branding, color palette and components rather than copying another launcher's assets or source.
+
 ## Moon Account
 
 В разделе **Аккаунт** доступен самостоятельный Moon Account. Он использует логин и пароль Moon, не требует Microsoft для входа в профиль Moon и отделён от Microsoft-авторизации Minecraft.
