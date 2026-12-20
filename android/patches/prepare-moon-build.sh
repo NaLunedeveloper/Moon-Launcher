@@ -56,7 +56,7 @@ PY
 cat > "$MODULE/gradle.properties" <<'EOF'
 launcher_name=MoonLauncher
 launcher_app_name=Moon Launcher
-launcher_version_code=1052
+launcher_version_code=1053
 launcher_version_name=0.5.0-alpha2
 EOF
 
