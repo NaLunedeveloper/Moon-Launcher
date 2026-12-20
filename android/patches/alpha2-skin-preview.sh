@@ -425,7 +425,7 @@ save_method = '''    private fun saveSkinFromGallery(
             ?: error("PNG-файл повреждён или не поддерживается.")
         validationBitmap.recycle()
 
-        val skinFile = File(PathManager.DIR_USER_SKIN, accountUuid + ".png")
+        val skinFile = File(requireContext().getDir("moon_skins", android.content.Context.MODE_PRIVATE), accountUuid + ".png")
         val parent = skinFile.parentFile ?: error("Не удалось определить папку скинов.")
         if (!parent.exists() && !parent.mkdirs()) {
             error("Не удалось создать папку для скинов.")
