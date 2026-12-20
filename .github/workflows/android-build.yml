@@ -260,7 +260,7 @@ jobs:
 
       - name: Add compact right-side playtime and last launch statistics
         shell: bash
-        run: bash android/patches/alpha10-play-statistics.sh
+        run: bash android/patches/alpha9-play-statistics.sh
 
       - name: Evolve Moon home UI and live wallpaper controls
         shell: bash
