@@ -347,11 +347,6 @@ if 'android:id="@+id/moonWallpaperCategory"' not in layout:
                     android:layout_toStartOf="@+id/moonWallpaperEnabled"
                     android:text="Живые космические обои"
                     android:textColor="@color/black_or_white" />
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@+id/moonWallpaperEnabledLabel"
-                    android:visibility="gone" />
                 <Switch
                     android:id="@+id/moonWallpaperEnabled"
                     android:layout_width="wrap_content"
@@ -484,7 +479,14 @@ if "private var rotationY" not in view:
     anchor = "import android.graphics.BitmapFactory\n"
     if anchor not in view:
         raise SystemExit("Cannot locate skin preview graphics imports.")
-    view = view.replace(anchor, anchor + "import android.graphics.Camera\nimport android.graphics.Matrix\nimport android.view.MotionEvent\n", 1)
+    extra_imports = []
+    if "import android.graphics.Camera\n" not in view:
+        extra_imports.append("import android.graphics.Camera\n")
+    if "import android.graphics.Matrix\n" not in view:
+        extra_imports.append("import android.graphics.Matrix\n")
+    if "import android.view.MotionEvent\n" not in view:
+        extra_imports.append("import android.view.MotionEvent\n")
+    view = view.replace(anchor, anchor + "".join(extra_imports), 1)
     anchor = "    private var skinBitmap: Bitmap? = null\n"
     view = view.replace(anchor, anchor + "    private var rotationY = -18f\n    private var lastTouchX = 0f\n    private val camera = Camera()\n    private val rotationMatrix = Matrix()\n", 1)
     anchor = "        if (unit <= 0f) return\n\n"
