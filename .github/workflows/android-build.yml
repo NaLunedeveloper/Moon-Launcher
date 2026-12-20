@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -200,6 +200,26 @@ jobs:
       - name: Add Minecraft PNG skin upload and character preview
         shell: bash
         run: bash android/patches/alpha2-skin-preview.sh
+
+      - name: Add Moon brand, live wallpaper effects and skin rotation
+        shell: bash
+        run: bash android/patches/alpha2-moon-visuals.sh
+
+      - name: Verify Moon wordmark, live wallpaper and rotatable skin
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          test -s "$JAVA/ui/view/MoonLiveWallpaperView.kt"
+          grep -q 'MoonLiveWallpaperView' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/activity_launcher.xml"
+          grep -q 'MOON LAUNCHER' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_about_info_page.xml"
+          grep -q 'private var rotationY' "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          grep -q 'MotionEvent.ACTION_MOVE' "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          grep -q 'moonWallpaperStyleButton' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
+          grep -q 'moonSettingsLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
+          grep -q 'moonCatalogLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
+          grep -q 'MoonLiveWallpaperView.refreshAll()' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
+          echo "Moon wordmark, live wallpaper controls, Moon Settings and skin rotation verified."
 
       - name: Verify Minecraft PNG skin upload and character preview
         shell: bash
