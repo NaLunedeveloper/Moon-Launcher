@@ -11,6 +11,14 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 9 — compact play statistics
+
+Alpha 9 adds a compact statistics card to the right side of the horizontal Moon home screen:
+- **Total playtime** is saved locally and displayed as hours and minutes.
+- **Last launch** is shown in the device's local time zone as `dd.MM.yyyy · HH:mm`.
+- A play session starts when the launcher hands the selected Minecraft version to the game startup flow and is added to the total when the launcher becomes visible again.
+- Statistics stay on the device in private app preferences; no account or network service is required.
+
 ## Alpha 8 — Landscape Moon interface
 
 Alpha 8 keeps the separate Moon screens in the same orientation as the main launcher:
