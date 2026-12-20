@@ -218,7 +218,7 @@ if "moonShowPlayerPanel.setOnCheckedChangeListener" not in settings:
             moonUiPrefs.edit().putBoolean("show_stats", checked).apply()
         }
 '''
-    settings = settings.replace("        MoonLiveWallpaperView.refreshAll()\n", "        MoonLiveWallpaperView.refreshAll()\n" + ui_listeners, 1)
+    settings = once(settings, "        })\n        MoonLiveWallpaperView.refreshAll()\n", "        })\n        MoonLiveWallpaperView.refreshAll()\n" + ui_listeners, "Moon UI visibility listeners")
     settings_path.write_text(settings, encoding="utf-8")
 
 controller = JAVA / "ui/view/MoonHomeUiController.kt"
