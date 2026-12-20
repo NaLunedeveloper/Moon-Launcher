@@ -454,7 +454,8 @@ class MoonHomeCharacterController(private val root: View) {
             return
         }
 
-        name?.text = account.username.ifBlank { "Minecraft" }
+        val selectedName = account.username?.takeIf { it.isNotBlank() } ?: "Minecraft"
+        name?.text = selectedName
         provider?.text = AccountUtils.getAccountTypeName(context, account)
 
         val customSkin = File(
@@ -469,7 +470,7 @@ class MoonHomeCharacterController(private val root: View) {
         if (isElyAccount && !customSkin.isFile) {
             val selectedUuid = account.uniqueUUID
             Task.runTask {
-                ElySkinDownloader.downloadSkin(account.username, syncedSkin)
+                ElySkinDownloader.downloadSkin(selectedName, syncedSkin)
             }.ended(TaskExecutors.getAndroidUI()) { model ->
                 if (AccountsManager.currentAccount?.uniqueUUID == selectedUuid &&
                     !customSkin.isFile && model != null
