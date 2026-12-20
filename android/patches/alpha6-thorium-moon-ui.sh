@@ -102,9 +102,6 @@ cat > "$RES/layout/fragment_launcher.xml" <<'EOF'
         <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
             android:id="@+id/share_logs_button"
             android:layout_width="1dp" android:layout_height="1dp" />
-        <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
-            android:id="@+id/moon_catalog_button"
-            android:layout_width="1dp" android:layout_height="1dp" />
         <include
             android:id="@+id/view_account"
             layout="@layout/view_account"
