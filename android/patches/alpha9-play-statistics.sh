@@ -144,6 +144,7 @@ if "moon_play_stats" not in home:
 stats_source = r'''package com.movtery.zalithlauncher.ui.subassembly.account
 
 import android.content.Context
+import android.os.Process
 import android.view.View
 import android.widget.TextView
 import com.movtery.zalithlauncher.R
@@ -161,6 +162,7 @@ object MoonPlayStats {
     private const val KEY_TOTAL_MS = "total_play_ms"
     private const val KEY_LAST_LAUNCH = "last_launch_ms"
     private const val KEY_ACTIVE_SINCE = "active_since_ms"
+    private const val KEY_PROCESS_ID = "session_process_id"
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -171,6 +173,7 @@ object MoonPlayStats {
         preferences(context).edit()
             .putLong(KEY_LAST_LAUNCH, now)
             .putLong(KEY_ACTIVE_SINCE, now)
+            .putInt(KEY_PROCESS_ID, Process.myPid())
             .apply()
     }
 
@@ -180,11 +183,19 @@ object MoonPlayStats {
         val startedAt = prefs.getLong(KEY_ACTIVE_SINCE, 0L)
         if (startedAt <= 0L) return
 
+        // If Android killed the launcher process, discard the abandoned session
+        // instead of counting time spent with the app closed.
+        if (prefs.getInt(KEY_PROCESS_ID, -1) != Process.myPid()) {
+            prefs.edit().remove(KEY_ACTIVE_SINCE).remove(KEY_PROCESS_ID).apply()
+            return
+        }
+
         val elapsed = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L)
         val total = prefs.getLong(KEY_TOTAL_MS, 0L)
         prefs.edit()
             .putLong(KEY_TOTAL_MS, total + elapsed)
             .remove(KEY_ACTIVE_SINCE)
+            .remove(KEY_PROCESS_ID)
             .apply()
     }
 
@@ -210,7 +221,6 @@ object MoonPlayStats {
     }
 }
 '''
-stats_path.write_text_text = stats_source
 stats_path.write_text(stats_source, encoding="utf-8")
 
 # Refresh the right-side labels both when the home view is created and when
