@@ -110,8 +110,8 @@ class MoonSkinPreviewView @JvmOverloads constructor(
 
         // Transparent outer layers: sleeves, trousers, jacket and headwear.
         val pad = unit * 0.12f
-        drawCube(canvas, bitmap, Rect(4, 36, 8, 48), Rect(0, 36, 4, 48),
-            Rect(4, 32, 8, 36), startX - pad, armY - pad, unit * 4f + pad * 2f,
+        drawCube(canvas, bitmap, Rect(44, 36, 48, 48), Rect(40, 36, 44, 48),
+            Rect(44, 32, 48, 36), startX - pad, armY - pad, unit * 4f + pad * 2f,
             unit * 12f + pad * 2f, depth + pad, depthY)
         drawCube(canvas, bitmap, Rect(52, 52, 56, 64), Rect(48, 52, 52, 64),
             Rect(52, 48, 56, 52), startX + unit * 12f - pad, armY - pad,
