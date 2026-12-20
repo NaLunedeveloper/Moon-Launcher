@@ -11,6 +11,16 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 8 — Landscape Moon interface
+
+Alpha 8 keeps the separate Moon screens in the same orientation as the main launcher:
+
+- Moon Catalog, Moon Account and Moon Settings are locked to landscape, so entering one of these screens no longer rotates the device back into portrait.
+- The catalogue reduces header, hero, search, category, status and footer spacing in landscape so the material list keeps more usable height.
+- The catalogue grid adapts between one, two and three columns based on the available width.
+
+All Alpha 7 character preview, account, Ely.by, version installer and launcher navigation features remain included.
+
 ## Alpha 7 — Moon character panel and version installer
 
 Alpha 7 adds two interface improvements on top of the Moon navigation introduced in Alpha 6:
