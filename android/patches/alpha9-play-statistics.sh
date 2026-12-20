@@ -40,105 +40,96 @@ if "moon_play_stats" not in home:
     brand = home[start:end]
 
     width_marker = 'android:layout_width="wrap_content"'
-    if brand.count(width_marker) != 1:
-        raise SystemExit("Cannot safely expand the Moon brand area for the compact stats card.")
+    end_marker = 'app:layout_constraintEnd_toEndOf="parent"'
+    if brand.count(width_marker) != 1 or brand.count(end_marker) != 1:
+        raise SystemExit("Cannot safely create a separate right-side statistics column.")
     brand = brand.replace(width_marker, 'android:layout_width="0dp"', 1)
+    brand = brand.replace(end_marker, 'app:layout_constraintEnd_toStartOf="@id/moon_stats_split"', 1)
 
-    tagline = 'android:text="ТВОЙ МИР. ТВОИ ПРАВИЛА."'
-    if brand.count(tagline) != 1:
-        raise SystemExit("Cannot find the unique Moon home tagline.")
-    tag_end = brand.index("</TextView>", brand.index(tagline)) + len("</TextView>")
+    guideline = '''                <androidx.constraintlayout.widget.Guideline
+                    android:id="@+id/moon_stats_split"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    app:layout_constraintGuide_percent="0.735" />
 
-    stats = '''
-                    <LinearLayout
-                        android:id="@+id/moon_play_stats"
+'''
+    home = home[:start] + guideline + brand + home[end:]
+
+    stats_card = '''
+                <LinearLayout
+                    android:id="@+id/moon_play_stats"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_5sdp"
+                    android:layout_marginEnd="@dimen/_8sdp"
+                    android:background="@drawable/moon_stats_panel"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/_9sdp"
+                    android:paddingVertical="@dimen/_9sdp"
+                    app:layout_constraintStart_toEndOf="@id/moon_stats_split"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toTopOf="@id/moon_catalog_button"
+                    app:layout_constraintVertical_bias="0.52">
+
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_11sdp"
-                        android:background="@drawable/moon_stats_panel"
-                        android:gravity="center_vertical"
-                        android:orientation="vertical"
-                        android:paddingHorizontal="@dimen/_12sdp"
-                        android:paddingVertical="@dimen/_8sdp">
+                        android:letterSpacing="0.09"
+                        android:text="СТАТИСТИКА ИГРЫ"
+                        android:textColor="#B6A6E7"
+                        android:textSize="@dimen/_7ssp"
+                        android:textStyle="bold" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.13"
-                            android:text="СТАТИСТИКА ИГРЫ"
-                            android:textColor="#B6A6E7"
-                            android:textSize="@dimen/_8ssp"
-                            android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:text="ВСЕГО В ИГРЕ"
+                        android:textColor="#AFA6C7"
+                        android:textSize="@dimen/_7ssp"
+                        android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/_5sdp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/moon_total_play_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_1sdp"
+                        android:text="0 ч 00 м"
+                        android:textColor="#F4F0FF"
+                        android:textSize="@dimen/_12ssp"
+                        android:textStyle="bold" />
 
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="@dimen/_6sdp"
+                        android:background="#665879" />
 
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="ВСЕГО В ИГРЕ"
-                                    android:textColor="#AFA6C7"
-                                    android:textSize="@dimen/_7ssp"
-                                    android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="ПОСЛЕДНИЙ ЗАПУСК"
+                        android:textColor="#AFA6C7"
+                        android:textSize="@dimen/_7ssp"
+                        android:textStyle="bold" />
 
-                                <TextView
-                                    android:id="@+id/moon_total_play_time"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="@dimen/_2sdp"
-                                    android:text="0 ч 00 м"
-                                    android:textColor="#F4F0FF"
-                                    android:textSize="@dimen/_13ssp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <View
-                                android:layout_width="1dp"
-                                android:layout_height="@dimen/_31sdp"
-                                android:layout_marginHorizontal="@dimen/_12sdp"
-                                android:background="#665879" />
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1.35"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="ПОСЛЕДНИЙ ЗАПУСК"
-                                    android:textColor="#AFA6C7"
-                                    android:textSize="@dimen/_7ssp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/moon_last_played_at"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="@dimen/_2sdp"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="Ещё не запускалась"
-                                    android:textColor="#F4F0FF"
-                                    android:textSize="@dimen/_10ssp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/moon_last_played_at"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_2sdp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Ещё не запускалась"
+                        android:textColor="#F4F0FF"
+                        android:textSize="@dimen/_8ssp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 '''
-    brand = brand[:tag_end] + stats + brand[tag_end:]
-    home = home[:start] + brand + home[end:]
+    catalog_pos = home.index(catalog_start, start)
+    home = home[:catalog_pos] + stats_card + home[catalog_pos:]
     home_path.write_text(home, encoding="utf-8")
 
 stats_source = r'''package com.movtery.zalithlauncher.ui.subassembly.account
@@ -154,8 +145,8 @@ import java.util.Locale
 
 /**
  * Persists local Minecraft play statistics for the Moon home screen.
- * A session starts only when the launcher actually hands control to preLaunch,
- * and is finalized when the launcher activity becomes visible again.
+ * A session starts only when the launcher hands control to preLaunch,
+ * and is finalized when the launcher becomes visible again.
  */
 object MoonPlayStats {
     private const val PREFS = "moon_launcher_play_stats"
@@ -201,13 +192,11 @@ object MoonPlayStats {
 
     @JvmStatic
     fun refresh(root: View) {
-        val context = root.context
-        val prefs = preferences(context)
+        val prefs = preferences(root.context)
         val totalView = root.findViewById<TextView>(R.id.moon_total_play_time)
         val lastView = root.findViewById<TextView>(R.id.moon_last_played_at)
 
-        val totalMs = prefs.getLong(KEY_TOTAL_MS, 0L)
-        val totalMinutes = totalMs / 60_000L
+        val totalMinutes = prefs.getLong(KEY_TOTAL_MS, 0L) / 60_000L
         val hours = totalMinutes / 60L
         val minutes = totalMinutes % 60L
         totalView?.text = String.format(Locale.getDefault(), "%d ч %02d м", hours, minutes)
@@ -223,8 +212,7 @@ object MoonPlayStats {
 '''
 stats_path.write_text(stats_source, encoding="utf-8")
 
-# Refresh the right-side labels both when the home view is created and when
-# Minecraft closes and MainMenuFragment becomes visible again.
+# Refresh the labels when the home view is created and after returning from Minecraft.
 menu = menu_path.read_text(encoding="utf-8")
 stats_import = "import com.movtery.zalithlauncher.ui.subassembly.account.MoonPlayStats;\n"
 character_import = "import com.movtery.zalithlauncher.ui.subassembly.account.MoonHomeCharacterController;\n"
@@ -257,7 +245,7 @@ if "public void onResume()" not in menu:
     menu = menu.replace(marker, resume + marker, 1)
 menu_path.write_text(menu, encoding="utf-8")
 
-# Mark the actual game handoff and close the session when LauncherActivity resumes.
+# Record the real game handoff; finalize the session when LauncherActivity resumes.
 activity = activity_path.read_text(encoding="utf-8")
 stats_import = "import com.movtery.zalithlauncher.ui.subassembly.account.MoonPlayStats;\n"
 import_marker = "import com.movtery.zalithlauncher.ui.subassembly.settingsbutton.ButtonType;\n"
@@ -307,7 +295,7 @@ if "private void launchTrackedGame(Version version)" not in activity:
 
 activity_path.write_text(activity, encoding="utf-8")
 
-print("Compact right-side playtime card and persistent last-launch date/time tracking installed.")
+print("Compact right-side playtime card and persistent last launch date/time tracking installed.")
 PY
 
 echo "Moon Alpha 9 play statistics patch applied."
