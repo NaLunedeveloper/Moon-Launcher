@@ -343,17 +343,24 @@ on_create = '''    override fun onCreate(savedInstanceState: Bundle?) {
                     return@registerForActivityResult
                 }
                 val resolver = requireContext().contentResolver
+                val appContext = requireContext().applicationContext
+                val selectedAccount = AccountsManager.allAccounts.firstOrNull {
+                    it.uniqueUUID == targetUuid
+                } ?: run {
+                    Toast.makeText(appContext, "Игровой аккаунт больше не найден.", Toast.LENGTH_LONG).show()
+                    return@registerForActivityResult
+                }
                 Task.runTask {
                     saveSkinFromGallery(resolver, selectedUri, targetUuid)
-                }.ended(TaskExecutors.getAndroidUI()) {
+                }.ended(TaskExecutors.getAndroidUI()) { message ->
                     mAccountViewWrapper.refreshAccountInfo()
                     mAccountAdapter.notifyDataSetChanged()
-                    Toast.makeText(requireContext(), "Скин сохранён для выбранного аккаунта.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
                 }.onThrowable { error ->
                     TaskExecutors.runInUIThread {
                         if (isAdded) {
                             Toast.makeText(
-                                requireContext(),
+                                appContext,
                                 "Не удалось загрузить скин: " + (error.message ?: "ошибка"),
                                 Toast.LENGTH_LONG
                             ).show()
@@ -363,7 +370,6 @@ on_create = '''    override fun onCreate(savedInstanceState: Bundle?) {
             }
         }
     }
-
 '''
 if "override fun onCreate(savedInstanceState: Bundle?)" not in fragment:
     anchor = "    override fun onCreateView(\n"

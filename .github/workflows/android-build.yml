@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -41,8 +41,25 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Moon Yggdrasil skin API and D1 migration
+        uses: actions/setup-node@v4
         with:
-          add-job-summary: on-failure
+          node-version: 22
+
+      - name: Check Moon skin API JavaScript and migration SQL
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check site-overlay/owner-flow/yggdrasil.js
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(":memory:")
+          db.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY)")
+          db.executescript(Path("site-overlay/owner-flow/0005_moon_skins.sql").read_text())
+          print("Moon skins D1 migration SQL syntax verified.")
+          PY
 
       - name: Install Android SDK packages
         shell: bash
@@ -201,6 +218,10 @@ jobs:
         shell: bash
         run: bash android/patches/alpha2-skin-preview.sh
 
+      - name: Add Moon Yggdrasil single-player and multiplayer skin sync
+        shell: bash
+        run: bash android/patches/alpha2-multiplayer-skins.sh
+
       - name: Add Moon brand, live wallpaper effects and skin rotation
         shell: bash
         run: bash android/patches/alpha2-moon-visuals.sh
@@ -220,6 +241,17 @@ jobs:
           grep -q 'moonCatalogLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
           grep -q 'MoonLiveWallpaperView.refreshAll()' "$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
           echo "Moon wordmark, live wallpaper controls, Moon Settings and skin rotation verified."
+
+      - name: Verify Moon Yggdrasil player skin synchronization
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          FRAGMENT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/fragment/AccountFragment.kt"
+          grep -q 'PathManager.DIR_USER_SKIN' "$FRAGMENT"
+          grep -q 'api/user/profile/\$profileId/skin' "$FRAGMENT"
+          grep -q 'account.accessToken' "$FRAGMENT"
+          grep -q '64 × 64' "$FRAGMENT"
+          echo "Moon Yggdrasil skin upload and local Minecraft skin cache verified."
 
       - name: Verify Minecraft PNG skin upload and character preview
         shell: bash
@@ -363,7 +395,7 @@ jobs:
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha2. Moon Account is available as a separate in-game Yggdrasil/Authlib-Injector account; Microsoft login remains independent. Moon Settings and Moon Catalog open inside the launcher under Settings → Experimental. Catalog supports builds, resource packs, shaders, mods, control layouts and customization presets. The Accounts screen includes a 3D-style character preview with the nickname above the model and per-account PNG skin import from the Android gallery (standard 64×64 PNG, local preview/avatar only). Compatible layout import, background Minecraft file preparation, immutable version snapshots, cached icons and ARM64 graphics backends are included. Debug prerelease. Moon Yggdrasil works on servers configured for this authentication service; it does not replace Microsoft/Mojang authentication for Realms or standard online-mode servers."
+          notes="Moon Launcher 0.5.0-alpha2. Moon Account is available as a separate in-game Yggdrasil/Authlib-Injector account; Microsoft login remains independent. Moon Settings and Moon Catalog open inside the launcher under Settings → Experimental. Catalog supports builds, resource packs, shaders, mods, control layouts and customization presets. The Accounts screen includes a 3D-style character preview with the nickname above the model and per-account PNG skin import from the Android gallery (64×64 PNG, local cache plus Moon Yggdrasil profile upload for single-player and compatible multiplayer servers). Compatible layout import, background Minecraft file preparation, immutable version snapshots, cached icons and ARM64 graphics backends are included. Debug prerelease. Moon Yggdrasil works on servers configured for this authentication service; it does not replace Microsoft/Mojang authentication for Realms or standard online-mode servers."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
             gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha2 (Moon Hub + Skins + Performance)" --prerelease --notes "$notes"

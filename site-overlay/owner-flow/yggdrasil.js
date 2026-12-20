@@ -7,7 +7,7 @@ const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization"
 };
 
@@ -52,6 +52,119 @@ async function bodyJson(request) {
 
 function profileFrom(row) {
   return { id: normalizeId(row.moon_profile_uuid), name: row.moon_profile_name };
+}
+
+function encodeBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+function decodeBase64(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function profileProperties(env, profileId, profileName) {
+  const row = await env.DB.prepare(
+    "SELECT png_sha256, model, updated_at FROM moon_skins WHERE profile_uuid = ? LIMIT 1"
+  ).bind(normalizeId(profileId)).first();
+  if (!row) return [];
+
+  const texturePayload = {
+    timestamp: Date.parse(row.updated_at) || Date.now(),
+    profileId: normalizeId(profileId),
+    profileName,
+    textures: {
+      SKIN: {
+        url: "https://moon-launcher.pages.dev/api/yggdrasil/textures/" + row.png_sha256,
+        ...(row.model === "slim" ? { metadata: { model: "slim" } } : {})
+      }
+    }
+  };
+
+  return [
+    { name: "textures", value: encodeBase64(new TextEncoder().encode(JSON.stringify(texturePayload))) },
+    { name: "uploadableTextures", value: "skin" }
+  ];
+}
+
+async function uploadSkin({ request, env, profileId }) {
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  const token = await tokenRow(env, accessToken);
+  if (!token || token.is_banned || normalizeId(token.profile_uuid) !== normalizeId(profileId)) {
+    return apiError("Invalid token or profile.", 401);
+  }
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return apiError("Expected multipart/form-data with a PNG file.", 400, "IllegalArgumentException");
+  }
+
+  const file = form.get("file");
+  if (!file || typeof file.arrayBuffer !== "function") {
+    return apiError("Skin PNG file is missing.", 400, "IllegalArgumentException");
+  }
+  if (file.type && file.type !== "image/png") {
+    return apiError("Skin must be a PNG image.", 400, "IllegalArgumentException");
+  }
+  if (file.size < 24 || file.size > 128 * 1024) {
+    return apiError("Skin PNG must be between 24 bytes and 128 KiB.", 413, "IllegalArgumentException");
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (!signature.every((value, index) => bytes[index] === value)) {
+    return apiError("Invalid PNG signature.", 400, "IllegalArgumentException");
+  }
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (header.getUint32(16, false) !== 64 || header.getUint32(20, false) !== 64) {
+    return apiError("Minecraft skin must be exactly 64x64 pixels.", 400, "IllegalArgumentException");
+  }
+
+  const modelInput = String(form.get("model") || "").toLowerCase();
+  const model = modelInput === "slim" ? "slim" : "default";
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const pngSha256 = [...digest].map((value) => value.toString(16).padStart(2, "0")).join("");
+  const pngBase64 = encodeBase64(bytes);
+  const updatedAt = new Date().toISOString();
+
+  await env.DB.prepare(
+    "INSERT INTO moon_skins (profile_uuid, account_id, png_base64, png_sha256, model, updated_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT(profile_uuid) DO UPDATE SET " +
+    "account_id = excluded.account_id, png_base64 = excluded.png_base64, " +
+    "png_sha256 = excluded.png_sha256, model = excluded.model, updated_at = excluded.updated_at"
+  ).bind(normalizeId(profileId), token.account_id, pngBase64, pngSha256, model, updatedAt).run();
+
+  return noContent();
+}
+
+async function serveSkin({ env, hash }) {
+  if (!/^[a-f0-9]{64}$/i.test(hash)) return new Response("Not found", { status: 404 });
+  const row = await env.DB.prepare(
+    "SELECT png_base64 FROM moon_skins WHERE png_sha256 = ? LIMIT 1"
+  ).bind(hash.toLowerCase()).first();
+  if (!row?.png_base64) return new Response("Not found", { status: 404 });
+
+  const bytes = decodeBase64(row.png_base64);
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/png",
+      "Content-Length": String(bytes.byteLength),
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Access-Control-Allow-Origin": "*",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
 }
 
 async function ensureProfile(env, account) {
@@ -224,7 +337,9 @@ async function hasJoined({ request, env, url }) {
     ).bind(row.account_id, serverId).first();
     if (join?.ip_address && join.ip_address !== ip) return noContent();
   }
-  return json({ id: normalizeId(row.moon_profile_uuid), name: row.moon_profile_name, properties: [] });
+  const id = normalizeId(row.moon_profile_uuid);
+  const properties = await profileProperties(env, id, row.moon_profile_name);
+  return json({ id, name: row.moon_profile_name, properties });
 }
 
 async function profile({ env, profileId }) {
@@ -234,7 +349,8 @@ async function profile({ env, profileId }) {
     "SELECT moon_profile_uuid, moon_profile_name FROM accounts WHERE REPLACE(LOWER(moon_profile_uuid), '-', '') = ? LIMIT 1"
   ).bind(id).first();
   if (!row) return noContent();
-  return json({ id, name: row.moon_profile_name, properties: [] });
+  const properties = await profileProperties(env, id, row.moon_profile_name);
+  return json({ id, name: row.moon_profile_name, properties });
 }
 
 export async function onRequest({ request, env }) {
@@ -255,8 +371,16 @@ export async function onRequest({ request, env }) {
           links: { homepage: "https://moon-launcher.pages.dev/", register: "https://moon-launcher.pages.dev/account/" },
           feature: { non_email_login: true }
         },
-        skinDomains: []
+        skinDomains: ["moon-launcher.pages.dev"]
       }, 200, headers);
+    }
+    const uploadMatch = path.match(/^api\/user\/profile\/([a-f0-9-]{32,36})\/skin$/i);
+    if (request.method === "PUT" && uploadMatch) {
+      return uploadSkin({ request, env, profileId: uploadMatch[1] });
+    }
+    const textureMatch = path.match(/^textures\/([a-f0-9]{64})$/i);
+    if (request.method === "GET" && textureMatch) {
+      return serveSkin({ env, hash: textureMatch[1] });
     }
     if (route === "POST authserver/authenticate") return authenticate({ request, env });
     if (route === "POST authserver/refresh") return refresh({ request, env });
