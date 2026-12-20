@@ -1,5 +1,5 @@
 name: Moon Launcher Android
-# Alpha 2 is published separately; prior alpha tags are never overwritten.
+# Alpha 3 contains Moon Account skin synchronization; prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
@@ -194,6 +194,14 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
+      - name: Verify Moon Launcher Alpha 3 version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          grep -Fxq 'launcher_version_code=1054' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha3' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha3."
+
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
         run: bash android/patches/alpha2-performance.sh
@@ -384,21 +392,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 2 release
+      - name: Publish Moon Launcher Alpha 3 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha2"
+          TAG="v0.5.0-alpha3"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha2. Moon Account is available as a separate in-game Yggdrasil/Authlib-Injector account; Microsoft login remains independent. Moon Settings and Moon Catalog open inside the launcher under Settings → Experimental. Catalog supports builds, resource packs, shaders, mods, control layouts and customization presets. The Accounts screen includes a 3D-style character preview with the nickname above the model and per-account PNG skin import from the Android gallery (64×64 PNG, local cache plus Moon Yggdrasil profile upload for single-player and compatible multiplayer servers). Compatible layout import, background Minecraft file preparation, immutable version snapshots, cached icons and ARM64 graphics backends are included. Debug prerelease. Moon Yggdrasil works on servers configured for this authentication service; it does not replace Microsoft/Mojang authentication for Realms or standard online-mode servers."
+          notes="Moon Launcher 0.5.0-alpha3. Moon Account is available as a separate in-game Yggdrasil/Authlib-Injector account; Microsoft login remains independent. Moon Settings and Moon Catalog open inside the launcher under Settings → Experimental. Catalog supports builds, resource packs, shaders, mods, control layouts and customization presets. The Accounts screen includes a 3D-style character preview with the nickname above the model and per-account PNG skin import from the Android gallery (64×64 PNG, local cache plus Moon Yggdrasil profile upload for single-player and compatible multiplayer servers). Compatible layout import, background Minecraft file preparation, immutable version snapshots, cached icons and ARM64 graphics backends are included. Debug prerelease. Moon Yggdrasil works on servers configured for this authentication service; it does not replace Microsoft/Mojang authentication for Realms or standard online-mode servers."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha2 (Moon Hub + Skins + Performance)" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha3 (Moon Account Player Skins)" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
               --title "Moon Launcher 0.5.0-alpha2 (Moon Hub + Skins + Performance)" \
