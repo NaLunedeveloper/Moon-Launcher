@@ -125,7 +125,7 @@ if 'android:id="@+id/moonWallpaperStars"' not in layout:
 
 settings = settings_path.read_text(encoding="utf-8")
 if "moonWallpaperStars.setOnCheckedChangeListener" not in settings:
-    marker = "        })\n        MoonLiveWallpaperView.refreshAll()\n"
+    marker = "        MoonLiveWallpaperView.refreshAll()\n"
     block = '''        binding.moonWallpaperStars.isChecked = moonWallpaperPrefs.getBoolean("show_stars", true)
         binding.moonWallpaperStars.setOnCheckedChangeListener { _, checked ->
             moonWallpaperPrefs.edit().putBoolean("show_stars", checked).apply()
@@ -143,7 +143,10 @@ if "moonWallpaperStars.setOnCheckedChangeListener" not in settings:
         }
 '''
     # Insert after the initial existing refresh call, which follows intensity setup.
-    settings = once(settings, marker, marker.replace("        MoonLiveWallpaperView.refreshAll()\n", block + "        MoonLiveWallpaperView.refreshAll()\n"), "Moon wallpaper advanced switch listeners")
+    pos = settings.rfind(marker)
+    if pos < 0:
+        raise SystemExit("Cannot locate final Moon wallpaper settings refresh.")
+    settings = settings[:pos] + block + settings[pos:]
     settings_path.write_text(settings, encoding="utf-8")
 
 # Add persistent home-screen visibility controls to the same Moon settings section.
