@@ -325,6 +325,7 @@ from pathlib import Path
 import sys
 
 activity_path, settings_path, launcher_java_path, menu_java_path = map(Path, sys.argv[1:5])
+RES = activity_path.parent.parent
 
 activity = activity_path.read_text(encoding="utf-8")
 start = activity.index('    <androidx.constraintlayout.widget.ConstraintLayout\n        android:id="@+id/top_layout"')
