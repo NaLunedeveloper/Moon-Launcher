@@ -298,7 +298,7 @@ if "skinPreview.setSkinFile" not in wrapper:
         raise SystemExit("Cannot locate account name binding.")
     wrapper = wrapper.replace(
         anchor,
-        "            skinPreview.setSkinFile(File(PathManager.DIR_USER_SKIN, account.uniqueUUID + \".png\"))\n"
+        "            skinPreview.setSkinFile(File(mContext.getDir("moon_skins", android.content.Context.MODE_PRIVATE), account.uniqueUUID + \".png\"))\n"
         "            uploadSkinButton.visibility = View.VISIBLE\n"
         + anchor,
         1
