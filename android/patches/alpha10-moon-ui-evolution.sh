@@ -222,7 +222,11 @@ if "moonShowPlayerPanel.setOnCheckedChangeListener" not in settings:
             moonUiPrefs.edit().putBoolean("show_stats", checked).apply()
         }
 '''
-    settings = once(settings, "        })\n        MoonLiveWallpaperView.refreshAll()\n", "        })\n        MoonLiveWallpaperView.refreshAll()\n" + ui_listeners, "Moon UI visibility listeners")
+    marker = "        MoonLiveWallpaperView.refreshAll()\n"
+    pos = settings.rfind(marker)
+    if pos < 0:
+        raise SystemExit("Cannot locate final wallpaper refresh for Moon UI controls.")
+    settings = settings[:pos] + ui_listeners + settings[pos:]
     settings_path.write_text(settings, encoding="utf-8")
 
 controller = JAVA / "ui/view/MoonHomeUiController.kt"
@@ -254,6 +258,21 @@ menu = menu.replace(
     "MoonPlayStats.refresh(binding.getRoot());\n        MoonHomeUiController.refresh(binding.getRoot());"
 )
 menu_path.write_text(menu, encoding="utf-8")
+
+# Apply a frosted-glass treatment to the player and statistics surfaces.
+res = MODULE / "src/main/res"
+glass_drawable = res / "drawable/moon_glass_panel.xml"
+glass_drawable.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="90" android:startColor="#A83A4262" android:centerColor="#A8222945" android:endColor="#B51B2440" />
+    <corners android:radius="22dp" />
+    <stroke android:width="1dp" android:color="#99D8D0FF" />
+</shape>
+""", encoding="utf-8")
+home = home.replace('android:background="@drawable/moon_player_panel"', 'android:background="@drawable/moon_glass_panel"')
+home = home.replace('android:background="@drawable/moon_stats_panel"', 'android:background="@drawable/moon_glass_panel"')
+home = home.replace('android:paddingHorizontal="@dimen/_12sdp"', 'android:paddingHorizontal="@dimen/_14sdp"', 1)
+home = home.replace('android:paddingVertical="@dimen/_11sdp"', 'android:paddingVertical="@dimen/_13sdp"', 1)
 
 # Enlarge the player column and the primary home elements while preserving landscape constraints.
 home = home_path.read_text(encoding="utf-8")
