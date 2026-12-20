@@ -11,6 +11,17 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 7 — Moon character panel and version installer
+
+Alpha 7 adds two interface improvements on top of the Moon navigation introduced in Alpha 6:
+
+- The home screen has a dedicated left-side 3D Minecraft character panel. The active Minecraft nickname is shown above the character and the account provider is shown below it.
+- The live preview follows account selection and refresh events. It uses the account's custom PNG skin first, then the regular Minecraft skin cache; Ely.by public skins can be fetched through the existing Ely.by Skin System adapter.
+- Version setup is presented as two clear steps: select the Minecraft base version, then name the build and select compatible loaders.
+- The loader choices use Moon glass-style cards with clear selected/disabled states and a prominent Install action. Existing incompatibility checks and vanilla, Fabric, Fabric API, Forge, NeoForge, OptiFine, Quilt and Quilt API installation tasks are unchanged.
+
+The UI uses Moon's own palette and components. It borrows common usability ideas such as staged setup, prominent selection cards and clear status labels, without importing another launcher's branding or code.
+
 ## Alpha 6 — Moon Thorium-inspired UI
 
 Alpha 6 adopts the reference layout structure while keeping Moon's own branding and colors:
