@@ -201,6 +201,10 @@ jobs:
         shell: bash
         run: bash android/patches/alpha2-skin-preview.sh
 
+      - name: Add Moon live visuals, About branding and rotatable skin
+        shell: bash
+        run: bash android/patches/alpha2-moon-visuals.sh
+
       - name: Verify Minecraft PNG skin upload and character preview
         shell: bash
         run: |
@@ -214,6 +218,12 @@ jobs:
           grep -q 'MoonSkinPreviewView' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/view_account.xml"
           grep -q 'upload_skin_button' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/view_account.xml"
           echo "Per-account 64x64 PNG skin upload and 3D-style character preview verified."
+          grep -q 'MoonLiveBackdropView' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_launcher.xml"
+          grep -q 'MOON LAUNCHER' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_about_info_page.xml"
+          grep -q 'moonWallpaperEnabled' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
+          grep -q 'moonSettingsLayout' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/settings_fragment_experimental.xml"
+          grep -q 'onTouchEvent(event: MotionEvent)' "$JAVA/ui/view/MoonSkinPreviewView.kt"
+          echo "Moon wordmark, live wallpaper, Experimental settings and touch skin rotation verified."
 
       - name: Verify Moon Yggdrasil game account integration
         shell: bash
