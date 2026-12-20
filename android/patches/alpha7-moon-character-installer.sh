@@ -493,7 +493,7 @@ if controller_import not in menu:
         raise SystemExit("Cannot locate AccountViewWrapper import in MainMenuFragment.")
     menu = menu.replace(account_import, account_import + controller_import, 1)
 
-field = "    private AccountViewWrapper accountViewWrapper;\n"
+field = ""
 if "private MoonHomeCharacterController moonHomeCharacterController;" not in menu:
     if menu.count(field) != 1:
         raise SystemExit("Cannot locate MainMenuFragment account field.")
@@ -502,9 +502,7 @@ if "private MoonHomeCharacterController moonHomeCharacterController;" not in men
 needle = '''        accountViewWrapper = new AccountViewWrapper(this, binding.viewAccount);
         accountViewWrapper.refreshAccountInfo();
         return binding.getRoot();'''
-replacement = '''        accountViewWrapper = new AccountViewWrapper(this, binding.viewAccount);
-        accountViewWrapper.refreshAccountInfo();
-        moonHomeCharacterController = new MoonHomeCharacterController(binding.getRoot());
+replacement = '''        moonHomeCharacterController = new MoonHomeCharacterController(binding.getRoot());
         moonHomeCharacterController.refresh();
         return binding.getRoot();'''
 if needle in menu:
@@ -516,7 +514,6 @@ old_event = '''    public void event(AccountUpdateEvent event) {
         if (accountViewWrapper != null) accountViewWrapper.refreshAccountInfo();
     }'''
 new_event = '''    public void event(AccountUpdateEvent event) {
-        if (accountViewWrapper != null) accountViewWrapper.refreshAccountInfo();
         if (moonHomeCharacterController != null) moonHomeCharacterController.refresh();
     }'''
 if old_event in menu:
