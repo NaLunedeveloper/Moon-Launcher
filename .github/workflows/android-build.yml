@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -194,13 +194,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 6 version
+      - name: Verify Moon Launcher Alpha 7 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1057' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha6' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha6."
+          grep -Fxq 'launcher_version_code=1058' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha7' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha7."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -250,13 +250,17 @@ jobs:
         shell: bash
         run: bash android/patches/alpha6-thorium-moon-ui.sh
 
-      - name: Verify Moon Launcher Alpha 6 version
+      - name: Add left character preview and premium version installer
+        shell: bash
+        run: bash android/patches/alpha7-moon-character-installer.sh
+
+      - name: Verify Moon Launcher Alpha 7 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1057' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha6' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha6."
+          grep -Fxq 'launcher_version_code=1058' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha7' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha7."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -303,6 +307,32 @@ jobs:
           echo "Perspective 3D skin mesh and Ely.by Skin System integration verified."
           echo "Native Moon Catalog, secondary settings categories, permanent rail and profile header verified."
           echo "Moon full-stage home screen and bottom launch dock verified."
+
+      - name: Verify Moon character panel and version installer
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          HOME_LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_launcher.xml"
+          SELECTOR_LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_version.xml"
+          INSTALL_LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_install_game.xml"
+          MENU_JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          test -s "$JAVA/ui/subassembly/account/MoonHomeCharacterController.kt"
+          grep -q 'moon_player_panel' "$HOME_LAYOUT"
+          grep -q 'moon_player_name' "$HOME_LAYOUT"
+          grep -q 'moon_home_skin_preview' "$HOME_LAYOUT"
+          grep -q 'MoonHomeCharacterController' "$MENU_JAVA"
+          grep -q 'moonHomeCharacterController.refresh()' "$MENU_JAVA"
+          grep -q 'ElySkinDownloader.downloadSkin' "$JAVA/ui/subassembly/account/MoonHomeCharacterController.kt"
+          grep -q 'moon_install_selector_header' "$SELECTOR_LAYOUT"
+          grep -q 'moon_install_builder_header' "$INSTALL_LAYOUT"
+          grep -q 'moon_install_mc_version' "$INSTALL_LAYOUT"
+          grep -q 'moon_installer_cta' "$INSTALL_LAYOUT"
+          grep -q 'moonInstallMcVersion.text' "$JAVA/ui/fragment/InstallGameFragment.kt"
+          grep -q 'checkIncompatible' "$JAVA/ui/fragment/InstallGameFragment.kt"
+          grep -q 'organizeInstallationTasks' "$JAVA/ui/fragment/InstallGameFragment.kt"
+          echo "Live 3D player, active-account nickname, Ely.by skin cache and two-step installer UI verified."
+          echo "Minecraft version selection, loader compatibility and original install task logic preserved."
 
       - name: Verify Moon Yggdrasil player skin synchronization
         shell: bash
@@ -446,24 +476,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 6 release
+      - name: Publish Moon Launcher Alpha 7 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha6"
+          TAG="v0.5.0-alpha7"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha6 — Moon Thorium-inspired UI. Rebuilds the app frame around a persistent left navigation rail (Home, Versions, Mods, Controls, Folder, Run .jar, Logs, About), a top account/profile header and the existing Settings/Home toggle. The home screen is a full-stage Moon wallpaper canvas with a centered Moon wordmark, Catalog shortcut and a wide bottom play dock with selected Minecraft version, version settings and Launch Game. Settings retain a second category rail beside the main panel, matching the supplied UI reference. All navigation items route to the existing native game/account/version/mod/control/file screens; Run .jar and Logs remain real actions. Moon Catalog and Moon Settings remain fully native Android screens, not WebViews. 3D Minecraft player skins, transparent clothing layers, Steve/Alex arm models, drag rotation and Ely.by public skin discovery are preserved. Moon Yggdrasil works only with servers configured for this authentication service, not Realms or standard Microsoft/Mojang online-mode servers. Catalog publication remains disabled until Cloudflare R2 is enabled; browsing and downloads are available. Debug prerelease for ARM64."
+          notes="Moon Launcher 0.5.0-alpha7 — Moon Character + Installer UI. The home screen now has a dedicated left-side 3D Minecraft character panel. The selected account nickname is displayed above the player, with account provider below; the live preview follows account changes and supports the selected local PNG skin, game skin cache and public Ely.by skin lookup. The version installation flow is redesigned as two clear steps: choose the Minecraft release, then name and configure the build. Loader options use Moon glass-style cards with visible selected, disabled and available states, a compatibility summary and a large Install button. Existing vanilla, Fabric, Fabric API, Forge, NeoForge, OptiFine, Quilt and Quilt API installation tasks and incompatibility checks remain intact. Moon Thorium-style left navigation, profile header and bottom launch dock remain. Moon Catalog and Moon Settings are native Android screens. Previous account providers, 3D skins, Ely.by, eight renderers and performance improvements are preserved. Debug prerelease for ARM64."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha6 — Moon Thorium UI" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha7 — Moon Character + Installer UI" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha6 — Moon Thorium UI" \
+              --title "Moon Launcher 0.5.0-alpha7 — Moon Character + Installer UI" \
               --prerelease \
               --notes "$notes"
           fi
