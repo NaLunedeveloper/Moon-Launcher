@@ -27,18 +27,22 @@ if not all(line in text for line in imports):
     text = text.replace(anchor, anchor + "\n".join(line for line in imports if line not in text) + "\n", 1)
 
 old_call = "                    saveSkinFromGallery(resolver, selectedUri, targetUuid)"
-new_call = '''                    val selectedAccount = AccountsManager.allAccounts.firstOrNull {
-                        it.uniqueUUID == targetUuid
-                    } ?: error("Игровой аккаунт больше не найден.")
-                    val appContext = requireContext().applicationContext
-                    val message = saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)
-                    TaskExecutors.runInUIThread {
-                        if (isAdded) {
-                            mAccountViewWrapper.refreshAccountInfo()
-                            mAccountAdapter.notifyDataSetChanged()
-                            Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
-                        }
-                    }'''
+new_call = "                    saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)"
+if old_call in text:
+    text = text.replace(old_call, new_call, 1)
+elif new_call not in text:
+    raise SystemExit("Cannot locate skin gallery callback.")
+
+old_toast = '                    Toast.makeText(appContext, "Скин сохранён для выбранного аккаунта.", Toast.LENGTH_LONG).show()'
+new_toast = '                    Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()'
+if old_toast in text:
+    text = text.replace(old_toast, new_toast, 1)
+text = text.replace(
+    "}.ended(TaskExecutors.getAndroidUI()) {\\n                    mAccountViewWrapper.refreshAccountInfo()",
+    "}.ended(TaskExecutors.getAndroidUI()) { message ->\\n                    mAccountViewWrapper.refreshAccountInfo()",
+    1
+)
+
 if old_call in text:
     text = text.replace(old_call, new_call, 1)
 elif "saveSkinFromGallery(appContext, resolver, selectedUri, selectedAccount)" not in text:
