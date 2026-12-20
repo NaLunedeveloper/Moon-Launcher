@@ -508,7 +508,7 @@ if "private var rotationY" not in view:
         raise SystemExit("Cannot locate skin preview draw transform point.")
     view = view.replace(anchor, transform, 1)
     # Restore the canvas after the last outer headwear draw.
-    end = '''            unit * 8f + pad * 2f, depth + pad, depthY)
+    end = '''            unit * 8f + pad * 2f, unit * 8f + pad * 2f, depth + pad, depthY)
     }
 
     private fun drawCube('''
