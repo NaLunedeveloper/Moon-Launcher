@@ -15,6 +15,10 @@
 
 Для загрузки файлов каталога дополнительно требуется Cloudflare Account permission `Workers R2 Storage: Edit`. Bucket: `moon-catalog-files`; binding в Pages Worker: `CATALOG_FILES`.
 
+## Скин аккаунта
+
+В экране **Аккаунты** правая панель показывает персонажа и ник над головой. Для выбранного аккаунта можно загрузить Minecraft skin в PNG (64 × 64 px); скин сохраняется отдельно для каждого профиля и используется в предпросмотре и аватаре аккаунта.
+
 ## Android-лаунчер
 
 1. Открой GitHub → **Actions**.
