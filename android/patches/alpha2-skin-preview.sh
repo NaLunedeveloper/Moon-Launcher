@@ -371,7 +371,6 @@ on_create = '''    override fun onCreate(savedInstanceState: Bundle?) {
         }
     }
 '''
-'''
 if "override fun onCreate(savedInstanceState: Bundle?)" not in fragment:
     anchor = "    override fun onCreateView(\n"
     if anchor not in fragment:
