@@ -535,7 +535,7 @@ jobs:
             gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha9 — Play Statistics" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha9 — Landscape Moon UI" \
+              --title "Moon Launcher 0.5.0-alpha9 — Play Statistics" \
               --prerelease \
               --notes "$notes"
           fi
