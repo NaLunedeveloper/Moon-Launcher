@@ -285,7 +285,7 @@ jobs:
           grep -q 'moonWallpaperMotion' "$LAYOUT"
           grep -q 'moonShowPlayerPanel.setOnCheckedChangeListener' "$SETTINGS"
           grep -q 'moonShowStatsCard.setOnCheckedChangeListener' "$SETTINGS"
-          grep -q 'MoonHomeUiController.refresh' "$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          grep -q 'MoonHomeUiController.refresh' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
           grep -q 'moonShowPlayerPanel' "$LAYOUT"
           grep -q 'moonShowStatsCard' "$LAYOUT"
           echo "Moon wallpaper and home UI toggles are connected to renderer and launcher views."
