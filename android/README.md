@@ -11,6 +11,14 @@ APK после успешной сборки:
 - публикуется отдельным предварительным GitHub Release;
 - автоматически появляется в списке релизов сайта.
 
+## Alpha 10 — Moon UI Evolution
+
+Alpha 10 expands the landscape home layout and adds real Moon wallpaper quality controls:
+- The 3D player column and playtime statistics card receive more visual space.
+- Moon live wallpaper can independently enable or disable stars, ambient glow, and animated motion.
+- These switches persist locally and refresh the wallpaper renderer immediately.
+- Existing wallpaper enable, effect selection and intensity controls remain available.
+
 ## Alpha 9 — compact play statistics
 
 Alpha 9 adds a compact statistics card to the right side of the horizontal Moon home screen:
