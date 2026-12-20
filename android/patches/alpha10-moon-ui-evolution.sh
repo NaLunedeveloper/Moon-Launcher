@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+MODULE="$ROOT/android/source/ZalithLauncher"
+JAVA="$MODULE/src/main/java/com/movtery/zalithlauncher"
+VIEW="$JAVA/ui/view/MoonLiveWallpaperView.kt"
+LAYOUT="$MODULE/src/main/res/layout/settings_fragment_experimental.xml"
+SETTINGS="$JAVA/ui/fragment/settings/ExperimentalSettingsFragment.kt"
+HOME="$MODULE/src/main/res/layout/fragment_launcher.xml"
+
+python3 - "$VIEW" "$LAYOUT" "$SETTINGS" "$HOME" <<'PY'
+from pathlib import Path
+import sys
+
+view_path, layout_path, settings_path, home_path = map(Path, sys.argv[1:5])
+view = view_path.read_text(encoding="utf-8")
+
+def once(source, old, new, label):
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"Expected one {label}; found {count}")
+    return source.replace(old, new, 1)
+
+# Three independent quality controls are persisted with the existing wallpaper settings.
+if "KEY_SHOW_STARS" not in view:
+    view = once(
+        view,
+        "    private var intensity = 68\n    private var lastFrameTime = 0L",
+        "    private var intensity = 68\n    private var showStars = true\n    private var showGlow = true\n    private var showMotion = true\n    private var lastFrameTime = 0L",
+        "wallpaper quality state"
+    )
+    view = once(
+        view,
+        '        intensity = prefs.getInt(KEY_INTENSITY, 68).coerceIn(0, 100)\n',
+        '        intensity = prefs.getInt(KEY_INTENSITY, 68).coerceIn(0, 100)\n        showStars = prefs.getBoolean(KEY_SHOW_STARS, true)\n        showGlow = prefs.getBoolean(KEY_SHOW_GLOW, true)\n        showMotion = prefs.getBoolean(KEY_SHOW_MOTION, true)\n',
+        "wallpaper preference loading"
+    )
+    view = once(
+        view,
+        '        glowPaint.shader = glowA\n        glowPaint.alpha = (alphaScale * 180f).toInt()\n        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glowPaint)\n        glowPaint.shader = glowB\n        glowPaint.alpha = (alphaScale * 145f).toInt()\n        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glowPaint)\n        glowPaint.shader = null\n\n        drawStars(canvas, time, alphaScale)\n        when (style) {\n            0 -> drawMoonDust(canvas, time, alphaScale)\n            1 -> drawNebula(canvas, time, alphaScale)\n            2 -> drawAurora(canvas, time, alphaScale)\n            3 -> drawMeteors(canvas, time, alphaScale)\n        }',
+        '        if (showGlow) {\n            glowPaint.shader = glowA\n            glowPaint.alpha = (alphaScale * 180f).toInt()\n            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glowPaint)\n            glowPaint.shader = glowB\n            glowPaint.alpha = (alphaScale * 145f).toInt()\n            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glowPaint)\n            glowPaint.shader = null\n        }\n\n        if (showStars) drawStars(canvas, time, alphaScale)\n        if (showMotion) when (style) {\n            0 -> drawMoonDust(canvas, time, alphaScale)\n            1 -> drawNebula(canvas, time, alphaScale)\n            2 -> drawAurora(canvas, time, alphaScale)\n            3 -> drawMeteors(canvas, time, alphaScale)\n        }',
+        "wallpaper draw controls"
+    )
+    view = once(
+        view,
+        '        private const val KEY_INTENSITY = "intensity"\n',
+        '        private const val KEY_INTENSITY = "intensity"\n        private const val KEY_SHOW_STARS = "show_stars"\n        private const val KEY_SHOW_GLOW = "show_glow"\n        private const val KEY_SHOW_MOTION = "show_motion"\n',
+        "wallpaper preference keys"
+    )
+    view_path.write_text(view, encoding="utf-8")
+
+layout = layout_path.read_text(encoding="utf-8")
+if 'android:id="@+id/moonWallpaperStars"' not in layout:
+    marker = '''            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_12sdp"
+                android:layout_marginBottom="@dimen/_8sdp"
+                android:text="Режимы: лунная пыль, туманность, северное сияние и метеоры. Эффекты накладываются поверх выбранных обоев."'''
+    block = '''            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/_12sdp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_toStartOf="@+id/moonWallpaperStars"
+                    android:text="Звёздное небо"
+                    android:textColor="@color/black_or_white" />
+                <Switch
+                    android:id="@+id/moonWallpaperStars"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true" />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/_12sdp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_toStartOf="@+id/moonWallpaperGlow"
+                    android:text="Мягкое свечение"
+                    android:textColor="@color/black_or_white" />
+                <Switch
+                    android:id="@+id/moonWallpaperGlow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true" />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+            <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/_12sdp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_toStartOf="@+id/moonWallpaperMotion"
+                    android:text="Движение и частицы"
+                    android:textColor="@color/black_or_white" />
+                <Switch
+                    android:id="@+id/moonWallpaperMotion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true" />
+            </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+''' + marker
+    layout = once(layout, marker, block, "Moon wallpaper advanced switches")
+    layout_path.write_text(layout, encoding="utf-8")
+
+settings = settings_path.read_text(encoding="utf-8")
+if "moonWallpaperStars.setOnCheckedChangeListener" not in settings:
+    marker = "        MoonLiveWallpaperView.refreshAll()\n"
+    block = '''        binding.moonWallpaperStars.isChecked = moonWallpaperPrefs.getBoolean("show_stars", true)
+        binding.moonWallpaperStars.setOnCheckedChangeListener { _, checked ->
+            moonWallpaperPrefs.edit().putBoolean("show_stars", checked).apply()
+            MoonLiveWallpaperView.refreshAll()
+        }
+        binding.moonWallpaperGlow.isChecked = moonWallpaperPrefs.getBoolean("show_glow", true)
+        binding.moonWallpaperGlow.setOnCheckedChangeListener { _, checked ->
+            moonWallpaperPrefs.edit().putBoolean("show_glow", checked).apply()
+            MoonLiveWallpaperView.refreshAll()
+        }
+        binding.moonWallpaperMotion.isChecked = moonWallpaperPrefs.getBoolean("show_motion", true)
+        binding.moonWallpaperMotion.setOnCheckedChangeListener { _, checked ->
+            moonWallpaperPrefs.edit().putBoolean("show_motion", checked).apply()
+            MoonLiveWallpaperView.refreshAll()
+        }
+'''
+    # Insert after the initial existing refresh call, which follows intensity setup.
+    settings = once(settings, marker, marker + block, "Moon wallpaper advanced switch listeners")
+    settings_path.write_text(settings, encoding="utf-8")
+
+# Enlarge the player column and the primary home elements while preserving landscape constraints.
+home = home_path.read_text(encoding="utf-8")
+if 'app:layout_constraintGuide_percent="0.34"' in home:
+    home = once(home, 'app:layout_constraintGuide_percent="0.34"', 'app:layout_constraintGuide_percent="0.37"', "player column width")
+# Improve the stats card's visual weight without changing its placement or behavior.
+home = home.replace('android:paddingHorizontal="@dimen/_9sdp"', 'android:paddingHorizontal="@dimen/_12sdp"', 1)
+home = home.replace('android:paddingVertical="@dimen/_9sdp"', 'android:paddingVertical="@dimen/_11sdp"', 1)
+home = home.replace('android:textSize="@dimen/_12ssp"\n                        android:textStyle="bold" />', 'android:textSize="@dimen/_14ssp"\n                        android:textStyle="bold" />', 1)
+home_path.write_text(home, encoding="utf-8")
+print("Alpha 10 Moon UI evolution patch applied.")
+PY
