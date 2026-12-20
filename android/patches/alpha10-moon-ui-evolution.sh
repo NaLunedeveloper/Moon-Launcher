@@ -262,7 +262,7 @@ home = home.replace('android:paddingVertical="@dimen/_9sdp"', 'android:paddingVe
 home = home.replace('android:textSize="@dimen/_12ssp"\n                        android:textStyle="bold" />', 'android:textSize="@dimen/_14ssp"\n                        android:textStyle="bold" />', 1)
 home = once(home, 'android:textSize="@dimen/_25ssp"', 'android:textSize="@dimen/_30ssp"', "Moon wordmark size")
 home = once(home, 'android:textSize="@dimen/_58ssp"', 'android:textSize="@dimen/_64ssp"', "Moon crescent size")
-home = home.replace('android:layout_height="@dimen/_46sdp"\\n                    android:layout_marginBottom="@dimen/_94sdp"', 'android:layout_height="@dimen/_50sdp"\\n                    android:layout_marginBottom="@dimen/_88sdp"', 1)
+home = home.replace('android:layout_height="@dimen/_46sdp"\n                    android:layout_marginBottom="@dimen/_94sdp"', 'android:layout_height="@dimen/_50sdp"\\n                    android:layout_marginBottom="@dimen/_88sdp"', 1)
 home_path.write_text(home, encoding="utf-8")
 print("Alpha 10 Moon UI evolution patch applied.")
 PY
