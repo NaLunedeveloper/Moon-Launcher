@@ -475,6 +475,7 @@ import sys
 
 view_path, layout_path = map(Path, sys.argv[1:3])
 view = view_path.read_text(encoding="utf-8")
+view = view.replace("        depthY: Float\n", "        depthY: Float = 0f\n", 1)
 if "private var rotationY" not in view:
     anchor = "import android.graphics.BitmapFactory\n"
     if anchor not in view:
