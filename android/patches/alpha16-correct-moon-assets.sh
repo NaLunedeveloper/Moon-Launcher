@@ -229,6 +229,13 @@ if catalog_path.exists():
             "import android.widget.ImageView\nimport android.widget.LinearLayout\n",
             "Moon Catalog ImageView import"
         )
+    if "import com.movtery.zalithlauncher.R" not in catalog:
+        catalog = replace_once(
+            catalog,
+            "import com.movtery.zalithlauncher.account.MoonAccountSession\\n",
+            "import com.movtery.zalithlauncher.R\\nimport com.movtery.zalithlauncher.account.MoonAccountSession\\n",
+            "Moon Catalog Android resource import"
+        )
     logo_marker = '        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }'
     if "R.drawable.moon_app_icon_round" not in catalog:
         if catalog.count(logo_marker) != 1:
