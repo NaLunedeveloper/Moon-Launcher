@@ -132,6 +132,18 @@ jobs:
           PY
           node --check "functions/api/catalog.js"
           node --check "functions/api/catalog/[[path]].js"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("../site-overlay/owner-flow/catalog.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline Moon Catalog script, found {len(scripts)}")
+          Path("/tmp/moon-catalog-inline.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/moon-catalog-inline.js
+          grep -q 'AbortController' ../site-overlay/owner-flow/catalog.html
+          grep -q 'a.username LIKE ?' ../site-overlay/owner-flow/catalog.js
 
       - name: Add automatic GitHub Releases section
         working-directory: Moon-Launcher-Site
