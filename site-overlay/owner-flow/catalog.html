@@ -64,6 +64,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   const status = document.getElementById('status');
   const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',modpack:'Модпак',layout:'Раскладка',skin:'Скин',customization:'Кастомизация',other:'Другое'};
   let mode = 'public', timer, isModerator = false, storageAvailable = false, linkPublishEnabled = false;
+  let loadSequence = 0, activeLoad = null;
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -75,15 +76,23 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     return '<article class="card"><span class="type">'+escapeHtml(labels[item.type] || item.type)+'</span><h3>'+escapeHtml(item.title)+'</h3><div class="desc">'+escapeHtml(item.description || 'Описание отсутствует.')+'</div><div class="meta">'+meta.map(escapeHtml).join(' · ')+'</div>'+(mode!=='public'?'<div class="meta">Статус: '+escapeHtml(item.status)+'</div>':'')+action+review+'</article>';
   }
   async function load() {
+    const requestId = ++loadSequence;
+    if (activeLoad) activeLoad.abort();
+    const controller = new AbortController();
+    activeLoad = controller;
     items.innerHTML = '<div class="empty">Загружаем…</div>';
     const query = new URLSearchParams();
     if (sortType.value) query.set('type',sortType.value);
-    if (search.value.trim()) query.set('q',search.value.trim());
+    const searchTerm = search.value.trim();
+    if (searchTerm) query.set('q',searchTerm);
     if (mode==='mine') query.set('mine','1');
     if (mode==='pending') query.set('pending','1');
     try {
-      const res = await fetch('/api/catalog?'+query.toString(),{headers:headers(),credentials:'same-origin'});
+      const res = await fetch('/api/catalog?'+query.toString(),{
+        headers:headers(), credentials:'same-origin', cache:'no-store', signal:controller.signal
+      });
       const data = await res.json();
+      if (requestId !== loadSequence) return;
       if (!res.ok) throw new Error(data.message || data.error || 'Не удалось открыть каталог.');
       storageAvailable = data.storage_available === true;
       linkPublishEnabled = data.link_publish_enabled === true;
@@ -91,10 +100,23 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       submitButton.disabled = !(storageAvailable || linkPublishEnabled);
       updateFileAccept();
       const list = data.items || [];
-      items.innerHTML = list.length ? list.map(card).join('') : '<div class="empty">'+(mode==='public'?'В каталоге пока нет одобренных материалов. Войди в Moon Account и добавь ссылку на свой проект — после проверки она появится здесь.':'Здесь пока нет публикаций.')+'</div>';
+      let emptyMessage;
+      if (mode === 'public') {
+        emptyMessage = searchTerm
+          ? 'По запросу «' + escapeHtml(searchTerm) + '» ничего не найдено. Попробуй другое название, версию или категорию.'
+          : 'Пока нет одобренных материалов. Опубликуй ссылку — после проверки она появится здесь.';
+      } else if (mode === 'mine') {
+        emptyMessage = 'У тебя пока нет публикаций. Нажми «Опубликовать», чтобы добавить первую.';
+      } else {
+        emptyMessage = 'Очередь модерации пуста.';
+      }
+      items.innerHTML = list.length ? list.map(card).join('') : '<div class="empty">'+emptyMessage+'</div>';
     } catch (e) {
+      if (e.name === 'AbortError' || requestId !== loadSequence) return;
       const message = e.message || (mode==='mine' ? 'Войди в Moon Account, чтобы видеть свои публикации.' : mode==='pending' ? 'Очередь модерации доступна только администраторам Moon.' : 'Не удалось загрузить каталог.');
       items.innerHTML = '<div class="empty">'+escapeHtml(message)+'</div>';
+    } finally {
+      if (requestId === loadSequence && activeLoad === controller) activeLoad = null;
     }
   }
   document.getElementById('publish').addEventListener('click',() => {
