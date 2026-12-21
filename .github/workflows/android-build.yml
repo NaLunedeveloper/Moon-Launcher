@@ -1,5 +1,5 @@
 name: Moon Launcher Android
-# Alpha 15 removes CurseForge and fixes Moon Catalog publishing for all signed-in users; prior alpha tags are never overwritten.
+# Alpha 16 integrates the verified Moon asset pack; Alpha 15 Modrinth-only search and public authenticated Catalog publishing are retained. Prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
@@ -431,7 +431,7 @@ jobs:
           grep -q 'setupMoonNavigation()' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java"
           grep -q 'updateMoonProfile()' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java"
           grep -q 'moon_play_dock' "$HOME_LAYOUT"
-          grep -q 'MOON LAUNCHER' "$HOME_LAYOUT"
+          grep -q 'moon_hero_with_title' "$HOME_LAYOUT"
           echo "Perspective 3D skin mesh and Ely.by Skin System integration verified."
           echo "Native Moon Catalog, secondary settings categories, permanent rail and profile header verified."
           echo "Moon full-stage home screen and bottom launch dock verified."
@@ -455,7 +455,7 @@ jobs:
           grep -q 'moon_install_selector_header' "$SELECTOR_LAYOUT"
           grep -q 'moon_install_builder_header' "$INSTALL_LAYOUT"
           grep -q 'moon_install_mc_version' "$INSTALL_LAYOUT"
-          grep -q 'moon_installer_cta' "$INSTALL_LAYOUT"
+          grep -q 'btn_install' "$INSTALL_LAYOUT"
           grep -q 'moonInstallMcVersion.text' "$JAVA/ui/fragment/InstallGameFragment.kt"
           grep -q 'checkIncompatible' "$JAVA/ui/fragment/InstallGameFragment.kt"
           grep -q 'organizeInstallationTasks' "$JAVA/ui/fragment/InstallGameFragment.kt"
