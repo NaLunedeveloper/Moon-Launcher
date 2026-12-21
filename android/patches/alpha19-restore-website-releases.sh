@@ -48,14 +48,36 @@ if len(matches) != 1:
     raise SystemExit(f"Expected exactly one settings gear in the launcher toolbar; found {len(matches)}")
 
 if 'android:id="@+id/moon_website_button"' not in layout:
-    catalog_end = 'app:layout_constraintEnd_toStartOf="@id/setting_button"'
-    if layout.count(catalog_end) != 1:
-        raise SystemExit("Cannot locate the catalog group constraint before the settings gear.")
-    layout = layout.replace(
-        catalog_end,
-        'app:layout_constraintEnd_toStartOf="@id/moon_website_button"',
-        1
+    catalog_end_pattern = re.compile(
+        r'app:layout_constraintEnd_toStartOf="[^"]*setting_button"'
     )
+    catalog_end_match = catalog_end_pattern.search(layout)
+    if catalog_end_match:
+        layout = layout[:catalog_end_match.start()] + (
+            'app:layout_constraintEnd_toStartOf="@id/moon_website_button"'
+        ) + layout[catalog_end_match.end():]
+    else:
+        # Some Zalith toolbar variants pin the catalog group to the parent's end.
+        # Move that end constraint to the new site shortcut without changing its
+        # start/top/bottom anchors.
+        group_pattern = re.compile(
+            r'<LinearLayout\\b(?=[^>]*android:id="@\\+id/moon_top_catalog_group")[^>]*>',
+            re.DOTALL
+        )
+        group_match = group_pattern.search(layout)
+        if not group_match:
+            raise SystemExit("Cannot find the top catalog group in activity_launcher.xml.")
+        group_tag = group_match.group(0)
+        end_pattern = re.compile(r'app:layout_constraintEnd_toEndOf="[^"]*"')
+        if end_pattern.search(group_tag):
+            group_tag = end_pattern.sub(
+                'app:layout_constraintEnd_toStartOf="@id/moon_website_button"',
+                group_tag,
+                count=1
+            )
+        else:
+            group_tag = group_tag[:-1] + ' app:layout_constraintEnd_toStartOf="@id/moon_website_button">'
+        layout = layout[:group_match.start()] + group_tag + layout[group_match.end():]
     match = setting_pattern.search(layout)
     if not match:
         raise SystemExit("Settings gear disappeared while inserting the official site shortcut.")
