@@ -163,3 +163,10 @@ Moon Account, настройки и каталог используют серв
 ## Авторство и лицензии
 
 Moon Launcher — самостоятельный проект NaLune. Обязательные авторские уведомления, LICENSE-файлы и сведения об источниках сторонних компонентов сохранены. См. [ATTRIBUTION.md](ATTRIBUTION.md) и [RENDERER_SOURCES.md](RENDERER_SOURCES.md).
+
+
+## Alpha 13 — Dual catalogs
+
+- The Moon home screen has a dedicated **Каталог модов** entry which opens the original native Zalith download manager with Modrinth and CurseForge providers, version and loader filters, and install handling.
+- **Moon Catalog** remains a separate user-submitted community library with search, category filters, downloads and admin moderation.
+- While Cloudflare R2 is unavailable, users can submit HTTPS links from Modrinth, CurseForge, GitHub, MediaFire or Dropbox for moderation. Direct file uploads remain available when the R2 bucket binding is enabled.
