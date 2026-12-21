@@ -72,13 +72,8 @@ catalog = replace_once(
     "responsive empty panel spacing"
 )
 
-# Make the large hero copy less dominant while preserving the community artwork.
-catalog = replace_once(
-    catalog,
-    'text("Открой новые возможности Minecraft", 21f, 0xFFF4F0FF.toInt(), true)',
-    'text("Открой новые возможности Minecraft", adaptiveText(17f, 20f), 0xFFF4F0FF.toInt(), true)',
-    "responsive catalog hero title"
-)
+# Hero and artwork sizing are already adjusted by Alpha 23; retain its safe
+# source strings here and fix the separate content-frame sizing defect.
 
 # Keep the toolbar/search/category/footer compact without removing any controls.
 catalog = replace_once(
