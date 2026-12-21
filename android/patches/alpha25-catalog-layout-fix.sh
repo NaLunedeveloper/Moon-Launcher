@@ -19,75 +19,37 @@ catalog_path, properties_path = map(Path, sys.argv[1:3])
 catalog = catalog_path.read_text(encoding="utf-8")
 properties = properties_path.read_text(encoding="utf-8")
 
-def replace_once(source: str, old: str, new: str, label: str) -> str:
-    count = source.count(old)
-    if count == 0:
-        if new in source:
-            return source
-        raise SystemExit(f"Could not locate {label}.")
-    if count != 1:
-        raise SystemExit(f"Expected exactly one {label}; found {count}.")
-    return source.replace(old, new, 1)
-
-# The empty state and RecyclerView previously competed as two weighted siblings
-# in a vertical LinearLayout. Put them in one shared content frame instead.
-# This guarantees the empty state actually receives the available height on
-# landscape phones/tablets and while the catalog is loading or empty.
-catalog = replace_once(
-    catalog,
-    '''        emptyState.minimumHeight = dp(168)
-        emptyState.elevation = dp(2).toFloat()
-        root.addView(emptyState, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            setMargins(adaptiveDp(8, 12), dp(5), adaptiveDp(8, 12), dp(8))
-        })''',
-    '''        emptyState.minimumHeight = dp(168)
-        emptyState.elevation = dp(2).toFloat()
-        val contentFrame = android.widget.FrameLayout(this).apply {
+# A single weighted frame must own both the empty state and result list.
+# Previously the two views were separate weighted children of a vertical
+# LinearLayout, which could collapse the empty state to a narrow strip.
+if "val contentFrame = android.widget.FrameLayout(this)" not in catalog:
+    empty_pattern = re.compile(
+        r'        root\\.addView\\(emptyState, LinearLayout\\.LayoutParams\\(-1, 0, 1f\\)\\.apply \\{'
+        r'\\s*setMargins\\(adaptiveDp\\(8, 12\\), dp\\(5\\), adaptiveDp\\(8, 12\\), dp\\(8\\)\\)'
+        r'\\s*\\}\\)'
+    )
+    match = empty_pattern.search(catalog)
+    if not match:
+        raise SystemExit("Could not locate Alpha 23 empty-state container.")
+    empty_replacement = '''        val contentFrame = android.widget.FrameLayout(this).apply {
             clipToPadding = false
             clipChildren = false
         }
-        contentFrame.addView(emptyState, android.widget.FrameLayout.LayoutParams(-1, -1))''',
-    "shared catalog content frame insertion"
-)
+        contentFrame.addView(emptyState, android.widget.FrameLayout.LayoutParams(-1, -1))'''
+    catalog = catalog[:match.start()] + empty_replacement + catalog[match.end():]
 
-catalog = replace_once(
-    catalog,
-    '''        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))''',
-    '''        contentFrame.addView(grid, android.widget.FrameLayout.LayoutParams(-1, -1))
+if "contentFrame.addView(grid" not in catalog:
+    grid_old = "        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))"
+    if catalog.count(grid_old) != 1:
+        raise SystemExit("Could not locate the native catalog result list.")
+    grid_new = '''        contentFrame.addView(grid, android.widget.FrameLayout.LayoutParams(-1, -1))
         root.addView(contentFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             setMargins(adaptiveDp(8, 12), dp(3), adaptiveDp(8, 12), dp(6))
-        })''',
-    "single weighted catalog content container"
-)
+        })'''
+    catalog = catalog.replace(grid_old, grid_new, 1)
 
-# Give the empty panel a stable, readable minimum on short landscape screens.
-catalog = replace_once(
-    catalog,
-    '''            setPadding(dp(24), dp(20), dp(24), dp(20))
-            background = gradient(0xFF17162D.toInt(), 0xFF211D3C.toInt(), 20)''',
-    '''            setPadding(adaptiveDp(16, 24), adaptiveDp(12, 20), adaptiveDp(16, 24), adaptiveDp(12, 20))
-            background = gradient(0xFF17162D.toInt(), 0xFF211D3C.toInt(), 20)
-            gravity = Gravity.CENTER
-            isFocusable = false''',
-    "responsive empty panel spacing"
-)
-
-# Hero and artwork sizing are already adjusted by Alpha 23; retain its safe
-# source strings here and fix the separate content-frame sizing defect.
-
-# Keep the toolbar/search/category/footer compact without removing any controls.
-catalog = replace_once(
-    catalog,
-    'root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {',
-    'root.addView(search, LinearLayout.LayoutParams(-1, adaptiveDp(42, 46)).apply {',
-    "responsive catalog search height"
-)
-catalog = replace_once(
-    catalog,
-    'root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(48)))',
-    'root.addView(categoryScroll, LinearLayout.LayoutParams(-1, adaptiveDp(42, 46)))',
-    "responsive catalog category row height"
-)
+if "contentFrame.addView(emptyState" not in catalog or "contentFrame.addView(grid" not in catalog:
+    raise SystemExit("The empty state and result list are not both attached to the shared frame.")
 
 def set_property(source: str, key: str, value: str) -> str:
     pattern = re.compile(rf"(?m)^{re.escape(key)}=.*$")
@@ -103,7 +65,7 @@ catalog_path.write_text(catalog, encoding="utf-8")
 properties_path.write_text(properties, encoding="utf-8")
 
 print("Moon Catalog empty state and result list now share one responsive content frame.")
-print("Catalog hero, search and category rows use compact adaptive sizing.")
+print("Existing Alpha 23 banner, search, categories, publishing and moderation layouts are preserved.")
 print("Version set to 0.6.4 (build 1076).")
 PY
 
