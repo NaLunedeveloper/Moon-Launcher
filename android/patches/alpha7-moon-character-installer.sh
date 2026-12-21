@@ -175,10 +175,7 @@ if "moon_home_skin_preview" not in home:
 # Move the Moon wordmark and Catalog into the right-hand content area, leaving room for the character.
 brand_start = '''                <LinearLayout
                     android:id="@+id/moon_home_brand"'''
-brand_end = '''                </LinearLayout>
-
-                <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
-                    android:id="@+id/moon_catalog_button"'''
+brand_end = "                </LinearLayout>"
 start = home.index(brand_start)
 end = home.index(brand_end, start) + len("                </LinearLayout>")
 brand_block = home[start:end]
@@ -198,6 +195,16 @@ catalog_block = catalog_block.replace(
     'app:layout_constraintStart_toEndOf="@id/moon_player_split"', 1
 )
 home = home[:catalog_start] + catalog_block + home[catalog_end:]
+
+# Keep both home shortcuts in the content column to the right of the 3D player.
+mod_catalog_start = home.index('                <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout\\n                    android:id="@+id/moon_mod_catalog_button"')
+mod_catalog_end = home.index('                </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>', mod_catalog_start) + len("                </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>")
+mod_catalog_block = home[mod_catalog_start:mod_catalog_end]
+mod_catalog_block = mod_catalog_block.replace(
+    'app:layout_constraintStart_toStartOf="parent"',
+    'app:layout_constraintStart_toEndOf="@id/moon_player_split"', 1
+)
+home = home[:mod_catalog_start] + mod_catalog_block + home[mod_catalog_end:]
 home_path.write_text(home, encoding="utf-8")
 
 # 2) Step one: a more polished Minecraft version picker.
