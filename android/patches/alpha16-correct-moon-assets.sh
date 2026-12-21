@@ -230,7 +230,7 @@ if catalog_path.exists():
             "Moon Catalog ImageView import"
         )
     header_pattern = re.compile(
-        r'(?m)^        header\\.addView\\(text\\("[^"]*", 28f,.*?LinearLayout\\.LayoutParams\\(dp\\(42\\), dp\\(46\\)\\)\\)',
+        r'(?m)^        header\.addView\(text\("[^"]*", 28f,.*?LinearLayout\.LayoutParams\(dp\(42\), dp\(46\)\)\)',
         re.DOTALL
     )
     new_header = '''        header.addView(ImageView(this).apply {
