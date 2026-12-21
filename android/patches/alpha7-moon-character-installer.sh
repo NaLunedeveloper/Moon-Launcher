@@ -175,9 +175,9 @@ if "moon_home_skin_preview" not in home:
 # Move the Moon wordmark and Catalog into the right-hand content area, leaving room for the character.
 brand_start = '''                <LinearLayout
                     android:id="@+id/moon_home_brand"'''
-brand_end = "                </LinearLayout>"
+brand_end = "\n                </LinearLayout>"
 start = home.index(brand_start)
-end = home.index(brand_end, start) + len("                </LinearLayout>")
+end = home.index(brand_end, start) + len(brand_end) - 1
 brand_block = home[start:end]
 brand_block = brand_block.replace(
     'app:layout_constraintStart_toStartOf="parent"',
@@ -197,7 +197,10 @@ catalog_block = catalog_block.replace(
 home = home[:catalog_start] + catalog_block + home[catalog_end:]
 
 # Keep both home shortcuts in the content column to the right of the 3D player.
-mod_catalog_start = home.index('                <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout\\n                    android:id="@+id/moon_mod_catalog_button"')
+mod_catalog_id = home.index('android:id="@+id/moon_mod_catalog_button"')
+mod_catalog_start = home.rfind('<com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout', 0, mod_catalog_id)
+if mod_catalog_start < 0:
+    raise SystemExit("Cannot locate Modrinth / CurseForge home button.")
 mod_catalog_end = home.index('                </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>', mod_catalog_start) + len("                </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>")
 mod_catalog_block = home[mod_catalog_start:mod_catalog_end]
 mod_catalog_block = mod_catalog_block.replace(
