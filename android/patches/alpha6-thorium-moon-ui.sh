@@ -176,16 +176,55 @@ cat > "$RES/layout/fragment_launcher.xml" <<'EOF'
                 </LinearLayout>
 
                 <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
-                    android:id="@+id/moon_catalog_button"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/moon_mod_catalog_button"
+                    android:layout_width="0dp"
                     android:layout_height="@dimen/_46sdp"
+                    android:layout_marginStart="@dimen/_12sdp"
+                    android:layout_marginEnd="@dimen/_5sdp"
                     android:layout_marginBottom="@dimen/_94sdp"
                     android:background="@drawable/moon_menu_item"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="@dimen/_18sdp"
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:contentDescription="Каталог модов Modrinth и CurseForge"
                     android:visibility="visible"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/moon_catalog_button"
+                    app:ripple_for_relative="true">
+
+                    <TextView
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="↓"
+                        android:textColor="#D9C8FF"
+                        android:textSize="@dimen/_22ssp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="@dimen/_30sdp"
+                        android:text="КАТАЛОГ МОДОВ"
+                        android:textColor="#F1EAFF"
+                        android:textSize="@dimen/_10ssp"
+                        android:textStyle="bold"
+                        android:singleLine="true" />
+                </com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout>
+
+                <com.movtery.zalithlauncher.ui.layout.AnimRelativeLayout
+                    android:id="@+id/moon_catalog_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_46sdp"
+                    android:layout_marginStart="@dimen/_5sdp"
+                    android:layout_marginEnd="@dimen/_12sdp"
+                    android:layout_marginBottom="@dimen/_94sdp"
+                    android:background="@drawable/moon_menu_item"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:visibility="visible"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/moon_mod_catalog_button"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:ripple_for_relative="true">
 
@@ -460,7 +499,7 @@ top = '''    <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/moon_nav_mods"
             style="@style/MoonNavigationItem">
             <ImageView android:layout_width="@dimen/_22sdp" android:layout_height="@dimen/_22sdp" android:src="@drawable/ic_download" app:tint="#E5DAFF" />
-            <TextView style="@style/MoonNavigationLabel" android:text="Mods" />
+            <TextView style="@style/MoonNavigationLabel" android:text="Моды" android:contentDescription="Каталог модов Modrinth и CurseForge" />
         </LinearLayout>
 
         <LinearLayout
@@ -804,7 +843,37 @@ if "protected void onStop()" not in java:
 
 launcher_java_path.write_text(java, encoding="utf-8")
 
-print("Moon Thorium-style top profile, permanent left rail, secondary settings rail and fragment navigation installed.")
+# Add a clearly visible home-screen shortcut to the existing Modrinth / CurseForge downloader.
+menu_java = menu_java_path.read_text(encoding="utf-8")
+download_import = "import com.movtery.zalithlauncher.ui.fragment.DownloadFragment;\n"
+if download_import not in menu_java:
+    about_import = "import com.movtery.zalithlauncher.ui.fragment.AboutFragment;\n"
+    if about_import not in menu_java:
+        raise SystemExit("Cannot find AboutFragment import in MainMenuFragment.")
+    menu_java = menu_java.replace(about_import, download_import + about_import, 1)
+
+if "moon_mod_catalog_button" not in menu_java:
+    catalog_listener = '''        View moonCatalogButton = binding.getRoot().findViewById(R.id.moon_catalog_button);
+        if (moonCatalogButton != null) {
+            moonCatalogButton.setOnClickListener(v ->
+                    startActivity(new Intent(requireActivity(), MoonCatalogActivity.class)));
+        }
+'''
+    if catalog_listener not in menu_java:
+        raise SystemExit("Cannot find the existing Moon Catalog home button listener.")
+    mods_listener = catalog_listener + '''        View moonModCatalogButton = binding.getRoot().findViewById(R.id.moon_mod_catalog_button);
+        if (moonModCatalogButton != null) {
+            moonModCatalogButton.setOnClickListener(v ->
+                    ZHTools.swapFragmentWithAnim(this, DownloadFragment.class, DownloadFragment.TAG, null));
+        }
+'''
+    menu_java = menu_java.replace(catalog_listener, mods_listener, 1)
+    menu_java_path.write_text(menu_java, encoding="utf-8")
+elif "DownloadFragment.class" not in menu_java:
+    raise SystemExit("Moon mod catalog button exists without its navigation action.")
+
+print("Moon home has separate shortcuts for Modrinth / CurseForge and Moon Community Catalog.")
+
 PY
 
 echo "Moon Alpha 6 layout patch applied."

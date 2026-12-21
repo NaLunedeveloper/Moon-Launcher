@@ -81,6 +81,7 @@ jobs:
           test -s site-overlay/owner-flow/catalog.js
           test -s site-overlay/owner-flow/0004_moon_catalog.sql
           test -s site-overlay/owner-flow/0006_moon_catalog_performance.sql
+          test -s site-overlay/owner-flow/0007_moon_catalog_external_links.sql
           test -s site-overlay/owner-flow/catalog.html
           test -s site-overlay/owner-flow/moon-settings.html
           mkdir -p 'Moon-Launcher-Site/functions/api/yggdrasil' 'Moon-Launcher-Site/functions/api/catalog' 'Moon-Launcher-Site/public/catalog' 'Moon-Launcher-Site/public/moon-settings'
@@ -90,6 +91,7 @@ jobs:
           cp site-overlay/owner-flow/catalog.js 'Moon-Launcher-Site/functions/api/catalog/[[path]].js'
           cp site-overlay/owner-flow/0004_moon_catalog.sql Moon-Launcher-Site/migrations/0004_moon_catalog.sql
           cp site-overlay/owner-flow/0006_moon_catalog_performance.sql Moon-Launcher-Site/migrations/0006_moon_catalog_performance.sql
+          cp site-overlay/owner-flow/0007_moon_catalog_external_links.sql Moon-Launcher-Site/migrations/0007_moon_catalog_external_links.sql
           cp site-overlay/owner-flow/catalog.html Moon-Launcher-Site/public/catalog/index.html
           cp site-overlay/owner-flow/moon-settings.html Moon-Launcher-Site/public/moon-settings/index.html
           cp site-overlay/owner-flow/account.js Moon-Launcher-Site/public/account/account.js

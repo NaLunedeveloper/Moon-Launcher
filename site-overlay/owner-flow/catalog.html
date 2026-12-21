@@ -23,11 +23,11 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   <h2>Твоя игра.<br>Твои настройки.</h2>
   <p>Сборки Minecraft, ресурс-паки, шейдеры, моды, раскладки управления и пресеты оформления от сообщества Moon.</p>
 </section>
-<div class="notice"><strong>Безопасность:</strong> файлы сообщества проходят модерацию, но публикация не означает гарантию безопасности. Не запускай неизвестные моды и сборки; перед импортом делай резервную копию миров и настроек.</div>
+<div class="notice"><strong>Moon Community:</strong> новые материалы проходят модерацию. Пока файловое хранилище не подключено, можно добавить ссылку на проект или файл с Modrinth, CurseForge, GitHub, MediaFire или Dropbox. Не запускай неизвестные моды и сборки без проверки.</div>
 <div class="toolbar">
   <input class="search" id="search" placeholder="Поиск по каталогу…">
   <select id="sortType" aria-label="Тип материала">
-    <option value="">Все материалы</option><option value="build">Сборки</option><option value="resourcepack">Ресурс-паки</option><option value="shaderpack">Шейдеры</option><option value="mod">Моды</option><option value="layout">Раскладки</option><option value="customization">Пресеты оформления</option>
+    <option value="">Все материалы</option><option value="build">Сборки</option><option value="resourcepack">Ресурс-паки</option><option value="shaderpack">Шейдеры</option><option value="mod">Моды</option><option value="modpack">Модпаки</option><option value="layout">Раскладки</option><option value="skin">Скины</option><option value="customization">Пресеты оформления</option><option value="other">Другое</option>
   </select>
   <button class="btn primary" id="publish">＋ Опубликовать</button>
 </div>
@@ -38,13 +38,14 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   <form id="uploadForm">
     <div class="fields">
       <label class="field">Название<input name="title" minlength="3" maxlength="80" required placeholder="Например, Moon Survival Pack"></label>
-      <label class="field">Тип материала<select name="type" required><option value="build">Сборка Minecraft</option><option value="resourcepack">Ресурс-пак</option><option value="shaderpack">Шейдеры</option><option value="mod">Мод (.jar)</option><option value="layout">Раскладка управления</option><option value="customization">Пресет кастомизации</option></select></label>
+      <label class="field">Тип материала<select name="type" required><option value="build">Сборка Minecraft</option><option value="resourcepack">Ресурс-пак</option><option value="shaderpack">Шейдеры</option><option value="mod">Мод (.jar)</option><option value="modpack">Модпак</option><option value="layout">Раскладка управления</option><option value="skin">Скин (.png)</option><option value="customization">Пресет кастомизации</option><option value="other">Другое</option></select></label>
       <label class="field">Версия Minecraft<input name="minecraft_version" maxlength="32" placeholder="Например, 1.20.1"></label>
       <label class="field">Версия / номер релиза<input name="version" maxlength="32" placeholder="Например, 1.0.0"></label>
       <label class="field">Формат / исходный лаунчер<select name="source_launcher"><option value="">Не указан</option><option value="Moon">Moon</option><option value="Zalith 2">Zalith Launcher 2</option><option value="FCL">Fold Craft Launcher</option><option value="Cryogenic">Cryogenic Launcher</option><option value="Other">Другой</option></select></label>
       <label class="field">Теги<input name="tags" maxlength="120" placeholder="PvP, survival, touch"></label>
       <label class="field full">Описание<textarea name="description" maxlength="1500" placeholder="Что входит в публикацию, совместимость и особенности…"></textarea></label>
-      <label class="field full">Файл<input name="file" type="file" required><small class="muted" id="fileHint">Поддерживаются ZIP, MRPack, MCPack, JAR и JSON в зависимости от типа.</small></label>
+      <label class="field full">Ссылка на страницу или файл<input name="download_url" type="url" maxlength="1000" placeholder="https://modrinth.com/mod/... или ссылка на GitHub"></label>
+      <label class="field full">Или файл (до 100 МБ)<input name="file" type="file"><small class="muted" id="fileHint">Когда R2 подключён, можно загружать ZIP, MRPack, MCPack, JAR и JSON. Сейчас доступна публикация внешних ссылок.</small></label>
     </div>
     <div class="actions"><button class="btn primary" type="submit">Отправить на модерацию</button><button class="btn" type="button" id="cancelUpload">Отмена</button></div>
     <div id="status" role="status"></div>
@@ -61,16 +62,17 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   const panel = document.getElementById('uploadPanel');
   const form = document.getElementById('uploadForm');
   const status = document.getElementById('status');
-  const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',layout:'Раскладка',customization:'Кастомизация'};
-  let mode = 'public', timer, isModerator = false, storageAvailable = true;
+  const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',modpack:'Модпак',layout:'Раскладка',skin:'Скин',customization:'Кастомизация',other:'Другое'};
+  let mode = 'public', timer, isModerator = false, storageAvailable = false, linkPublishEnabled = false;
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const size = value => value < 1024*1024 ? (value/1024).toFixed(0)+' КБ' : (value/1024/1024).toFixed(1)+' МБ';
   function card(item) {
-    const meta = [item.minecraft_version && 'MC '+item.minecraft_version,item.version && 'v'+item.version,item.source_launcher,item.author,size(item.file_size),item.downloads+' загрузок'].filter(Boolean);
+    const meta = [item.minecraft_version && 'MC '+item.minecraft_version,item.version && 'v'+item.version,item.source_launcher,item.author,item.file_size ? size(item.file_size) : (item.external_link ? 'Внешняя ссылка' : ''),item.downloads+' загрузок'].filter(Boolean);
     const review = mode==='pending' ? '<div class="actions"><button class="btn primary" data-review="approved" data-id="'+escapeHtml(item.id)+'">Одобрить</button><button class="btn" data-review="rejected" data-id="'+escapeHtml(item.id)+'">Отклонить</button></div>' : '';
-    return '<article class="card"><span class="type">'+escapeHtml(labels[item.type] || item.type)+'</span><h3>'+escapeHtml(item.title)+'</h3><div class="desc">'+escapeHtml(item.description || 'Описание отсутствует.')+'</div><div class="meta">'+meta.map(escapeHtml).join(' · ')+'</div>'+(mode!=='public'?'<div class="meta">Статус: '+escapeHtml(item.status)+'</div>':'')+(item.status==='approved'?'<a class="btn" href="'+escapeHtml(item.download_url)+'">Скачать · '+size(item.file_size)+'</a>':'')+review+'</article>';
+    const action = item.status==='approved' ? '<a class="btn" href="'+escapeHtml(item.download_url)+'" target="_blank" rel="noopener noreferrer">'+(item.external_link?'Открыть источник ↗':'Скачать · '+size(item.file_size))+'</a>' : '';
+    return '<article class="card"><span class="type">'+escapeHtml(labels[item.type] || item.type)+'</span><h3>'+escapeHtml(item.title)+'</h3><div class="desc">'+escapeHtml(item.description || 'Описание отсутствует.')+'</div><div class="meta">'+meta.map(escapeHtml).join(' · ')+'</div>'+(mode!=='public'?'<div class="meta">Статус: '+escapeHtml(item.status)+'</div>':'')+action+review+'</article>';
   }
   async function load() {
     items.innerHTML = '<div class="empty">Загружаем…</div>';
@@ -83,14 +85,15 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       const res = await fetch('/api/catalog?'+query.toString(),{headers:headers(),credentials:'same-origin'});
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || data.error || 'Не удалось открыть каталог.');
-      storageAvailable = data.storage_available !== false;
+      storageAvailable = data.storage_available === true;
+      linkPublishEnabled = data.link_publish_enabled === true;
       const submitButton = form.querySelector('button[type=submit]');
-      submitButton.disabled = !storageAvailable;
+      submitButton.disabled = !(storageAvailable || linkPublishEnabled);
       updateFileAccept();
       const list = data.items || [];
-      items.innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Пока здесь нет материалов. Можно опубликовать свою сборку или пресет.</div>';
+      items.innerHTML = list.length ? list.map(card).join('') : '<div class="empty">'+(mode==='public'?'В каталоге пока нет одобренных материалов. Войди в Moon Account и добавь ссылку на свой проект — после проверки она появится здесь.':'Здесь пока нет публикаций.')+'</div>';
     } catch (e) {
-      const message = mode==='mine' ? 'Войди в Moon Account, чтобы видеть свои публикации.' : mode==='pending' ? 'Очередь модерации доступна только администраторам Moon.' : 'Не удалось загрузить каталог. Попробуй позже.';
+      const message = e.message || (mode==='mine' ? 'Войди в Moon Account, чтобы видеть свои публикации.' : mode==='pending' ? 'Очередь модерации доступна только администраторам Moon.' : 'Не удалось загрузить каталог.');
       items.innerHTML = '<div class="empty">'+escapeHtml(message)+'</div>';
     }
   }
@@ -129,10 +132,11 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     const type = typeInput.value;
     const accept = {
       build:'.zip,.mrpack', resourcepack:'.zip,.mcpack', shaderpack:'.zip',
-      mod:'.jar', layout:'.json', customization:'.json'
+      mod:'.jar', modpack:'.zip,.mrpack', layout:'.json', skin:'.png', customization:'.json', other:'.zip,.json,.png,.jpg,.webp'
     };
     fileInput.accept = accept[type] || '';
-    fileHint.textContent = !storageAvailable ? 'Загрузка файлов временно недоступна: для Moon Catalog не подключено файловое хранилище.' : (type==='customization' ? 'Поддерживаются JSON-пресеты Moon и совместимые конфигурации.' : 'Допустимые форматы для выбранного типа: '+fileInput.accept);
+    fileInput.disabled = !storageAvailable;
+    fileHint.textContent = !storageAvailable ? 'Прямая загрузка файлов появится после подключения R2. Сейчас используй поле ссылки выше.' : (type==='customization' ? 'Поддерживаются JSON-пресеты Moon и совместимые конфигурации.' : 'Допустимые форматы для выбранного типа: '+fileInput.accept);
   }
   typeInput.addEventListener('change', updateFileAccept);
   updateFileAccept();
@@ -150,6 +154,25 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     const data=new FormData(form);
     const rawTags=String(data.get('tags')||'').split(',').map(x=>x.trim()).filter(Boolean);
     data.set('tags',JSON.stringify(rawTags));
+    const selectedFile = data.get('file');
+    const hasFile = selectedFile instanceof File && selectedFile.size > 0;
+    const externalUrl = String(data.get('download_url') || '').trim();
+    if (!hasFile && !externalUrl) {
+      status.textContent='Выбери файл или добавь ссылку на проект/файл.';
+      button.disabled=false;
+      return;
+    }
+    if (hasFile && externalUrl) {
+      status.textContent='Выбери один способ публикации: файл или ссылка.';
+      button.disabled=false;
+      return;
+    }
+    if (hasFile && !storageAvailable) {
+      status.textContent='Загрузка файлов временно отключена. Добавь ссылку или дождись подключения R2.';
+      button.disabled=false;
+      return;
+    }
+    if (!hasFile) data.delete('file');
     try {
       const response=await fetch('/api/catalog',{method:'POST',headers:headers(),body:data,credentials:'same-origin'});
       const result=await response.json();
