@@ -35,6 +35,25 @@ const MIME = {
 };
 const normalizeType = value => TYPE_ALIASES.get(value) || value;
 
+const ALLOWED_EXTERNAL_HOST = hostname => {
+  const host = String(hostname || "").toLowerCase();
+  return [
+    "modrinth.com", "curseforge.com", "forgecdn.net", "github.com",
+    "githubusercontent.com", "mediafire.com", "dropbox.com"
+  ].some(root => host === root || host.endsWith("." + root)) || host === "drive.google.com";
+};
+
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    if (url.protocol !== "https:" || !ALLOWED_EXTERNAL_HOST(url.hostname)) return null;
+    if (url.username || url.password || (url.port && url.port !== "443")) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -74,6 +93,7 @@ function publicItem(row) {
     downloads: row.download_count, created_at: row.created_at,
     author: row.author_name || "Moon user",
     status: row.status,
+    external_link: Boolean(row.external_url),
     download_url: "/api/catalog/" + row.id + "/download"
   };
 }
@@ -122,33 +142,43 @@ async function listItems(url, env, user) {
     items: (result.results || []).map(publicItem),
     storage_available: storageAvailable,
     upload_enabled: storageAvailable,
-    upload_message: storageAvailable ? "" : "Публикация отключена: Cloudflare R2 не привязан. Для автоматического подключения включи Account → R2 Storage → Edit у токена CLOUDFLARE_API_TOKEN в GitHub Actions."
+    link_publish_enabled: true,
+    upload_message: storageAvailable ? "" : "Файловое хранилище R2 ещё не подключено. Пока можно публиковать ссылки на проекты Modrinth, CurseForge, GitHub, MediaFire и Dropbox. Для прямой загрузки файлов нужен доступ Account → R2 Storage → Edit у CLOUDFLARE_API_TOKEN."
   }, 200, publicList ? { "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=60" } : {});
 }
 async function uploadItem(request, env, user) {
   if (!user) return json({ error: "auth_required", message: "Войди в Moon Account, чтобы публиковать материалы." }, 401);
-  if (!env.CATALOG_FILES) return json({ error: "catalog_storage_unavailable", message: "Публикация отключена: Cloudflare R2 не привязан. Нужен доступ Account → R2 Storage → Edit для токена CLOUDFLARE_API_TOKEN." }, 503);
   const length = Number(request.headers.get("Content-Length") || 0);
   if (length && length > MAX_FILE_BYTES + 32_000) {
     return json({ error: "file_too_large", message: "Максимальный размер файла — 100 МБ." }, 413);
   }
-  const form = await request.formData();
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size < 1 || file.size > MAX_FILE_BYTES) {
-    return json({ error: "invalid_file", message: "Выбери файл размером до 100 МБ." }, 400);
+
+  let form;
+  try { form = await request.formData(); }
+  catch { return json({ error: "invalid_form", message: "Не удалось прочитать публикацию." }, 400); }
+
+  const fileValue = form.get("file");
+  const file = fileValue instanceof File && fileValue.size > 0 ? fileValue : null;
+  const externalUrl = safeExternalUrl(form.get("download_url") || form.get("external_url"));
+  if (file && externalUrl) {
+    return json({ error: "choose_one_source", message: "Загрузи файл или укажи внешнюю ссылку — не оба варианта одновременно." }, 400);
   }
+  if (!file && !externalUrl) {
+    return json({ error: "missing_source", message: "Выбери файл или добавь HTTPS-ссылку на проект/файл с поддерживаемой платформы." }, 400);
+  }
+  if (file && !env.CATALOG_FILES) {
+    return json({ error: "catalog_storage_unavailable", message: "Прямая загрузка файлов пока недоступна: Cloudflare R2 не привязан. Сейчас можно опубликовать ссылку на Modrinth, CurseForge, GitHub, MediaFire или Dropbox." }, 503);
+  }
+  if (file && file.size > MAX_FILE_BYTES) {
+    return json({ error: "file_too_large", message: "Максимальный размер файла — 100 МБ." }, 413);
+  }
+
   const itemType = normalizeType(text(form.get("type") || form.get("category"), 24));
   if (!TYPES.has(itemType)) return json({ error: "invalid_type" }, 400);
-  const extension = ext(file.name);
-  if (!SAFE_EXTENSIONS[itemType].has(extension)) {
-    return json({ error: "invalid_extension", message: "Этот формат не поддерживается для выбранного типа материала." }, 400);
-  }
-  if (["layout", "customization"].includes(itemType) && extension === "json" && file.size > MAX_JSON_BYTES) {
-    return json({ error: "json_too_large" }, 413);
-  }
   const title = text(form.get("title"), 80);
   const description = text(form.get("description"), 1500);
   if (title.length < 3) return json({ error: "invalid_title", message: "Название должно содержать не менее 3 символов." }, 400);
+
   const version = text(form.get("version"), 32);
   const minecraftVersion = text(form.get("minecraft_version") || form.get("minecraft_versions"), 32);
   const sourceLauncher = text(form.get("source_launcher"), 32);
@@ -158,8 +188,15 @@ async function uploadItem(request, env, user) {
     if (Array.isArray(raw)) tags = raw.slice(0, 10).map(value => text(value, 24)).filter(Boolean);
   } catch { return json({ error: "invalid_tags" }, 400); }
 
-  const bytes = await file.arrayBuffer();
-  if (extension === "json") {
+  const bytes = file ? await file.arrayBuffer() : null;
+  const extension = file ? ext(file.name) : "";
+  if (file && !SAFE_EXTENSIONS[itemType].has(extension)) {
+    return json({ error: "invalid_extension", message: "Формат файла не подходит для выбранной категории." }, 415);
+  }
+  if (file && ["layout", "customization"].includes(itemType) && extension === "json" && file.size > MAX_JSON_BYTES) {
+    return json({ error: "json_too_large" }, 413);
+  }
+  if (file && extension === "json") {
     try {
       const parsed = JSON.parse(new TextDecoder().decode(bytes));
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_json_shape");
@@ -168,36 +205,85 @@ async function uploadItem(request, env, user) {
       return json({ error: "invalid_json_file", message: "Файл JSON повреждён или имеет неверный формат." }, 400);
     }
   }
-  if (extension === "cryo") {
+  if (file && extension === "cryo") {
     const magic = new TextDecoder().decode(bytes.slice(0, 8));
     if (magic !== "CRYOPRE1") return json({ error: "invalid_cryo_file", message: "Файл не соответствует формату Cryogenic preset (.cryo)." }, 400);
   }
-  const checksum = await crypto.subtle.digest("SHA-256", bytes);
-  const sha256 = [...new Uint8Array(checksum)].map(v => v.toString(16).padStart(2, "0")).join("");
+
+  const checksum = file ? await crypto.subtle.digest("SHA-256", bytes) : null;
+  const sha256 = checksum
+    ? [...new Uint8Array(checksum)].map(v => v.toString(16).padStart(2, "0")).join("")
+    : "";
   const id = randomId();
-  const filename = cleanFileName(file.name);
-  const objectKey = "catalog/" + id + "/" + randomId() + "-" + filename;
+  const externalPath = externalUrl ? decodeURIComponent(new URL(externalUrl).pathname.split("/").pop() || "") : "";
+  const filename = file
+    ? cleanFileName(file.name)
+    : cleanFileName(/\.[a-z0-9]{1,10}$/i.test(externalPath) ? externalPath : "external-source.url");
+  const objectKey = file ? "catalog/" + id + "/" + randomId() + "-" + filename : "";
   const now = new Date().toISOString();
+
   try {
-    await env.CATALOG_FILES.put(objectKey, bytes, {
-      httpMetadata: {
-        contentType: MIME[extension] || "application/octet-stream",
-        contentDisposition: "attachment; filename*=UTF-8''" + encodeURIComponent(filename)
-      },
-      customMetadata: { sha256, uploadedBy: String(user.id), itemType }
-    });
+    if (file) {
+      await env.CATALOG_FILES.put(objectKey, bytes, {
+        httpMetadata: {
+          contentType: MIME[extension] || "application/octet-stream",
+          contentDisposition: "attachment; filename*=UTF-8''" + encodeURIComponent(filename)
+        },
+        customMetadata: { sha256, uploadedBy: String(user.id), itemType }
+      });
+    }
     await env.DB.prepare(
-      `INSERT INTO moon_catalog_v2_items
+      \`INSERT INTO moon_catalog_v2_items
        (id, owner_id, title, description, item_type, version, minecraft_version, source_launcher,
-        tags_json, file_name, object_key, file_size, sha256, download_count, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)`
+        tags_json, file_name, object_key, external_url, file_size, sha256, download_count, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)\`
     ).bind(id, user.id, title, description, itemType, version, minecraftVersion, sourceLauncher,
-      JSON.stringify(tags), filename, objectKey, file.size, sha256, now, now).run();
-  } catch (error) {
-    await env.CATALOG_FILES.delete(objectKey).catch(() => {});
+      JSON.stringify(tags), filename, objectKey, externalUrl || "", file ? file.size : 0, sha256, now, now).run();
+  } catch {
+    if (file && objectKey) await env.CATALOG_FILES.delete(objectKey).catch(() => {});
     return json({ error: "upload_failed", message: "Не удалось сохранить публикацию." }, 500);
   }
-  return json({ ok: true, id, status: "pending", message: "Материал отправлен на модерацию." }, 201);
+  return json({
+    ok: true, id, status: "pending",
+    source: file ? "file" : "external_link",
+    message: file ? "Файл отправлен на модерацию." : "Ссылка отправлена на модерацию."
+  }, 201);
+}
+async function downloadItem(id, env) {
+  const item = await env.DB.prepare(
+    "SELECT id, object_key, external_url, file_name, sha256 FROM moon_catalog_v2_items WHERE id = ? AND status = 'approved' LIMIT 1"
+  ).bind(id).first();
+  if (!item) return json({ error: "not_found" }, 404);
+
+  if (item.external_url) {
+    const destination = safeExternalUrl(item.external_url);
+    if (!destination) return json({ error: "invalid_external_url" }, 410);
+    await env.DB.prepare("UPDATE moon_catalog_v2_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
+    return new Response(null, {
+      status: 302,
+      headers: {
+        "Location": destination,
+        "Cache-Control": "private, max-age=0, no-store",
+        "Referrer-Policy": "no-referrer"
+      }
+    });
+  }
+
+  if (!env.CATALOG_FILES) return json({ error: "catalog_storage_unavailable" }, 503);
+  const object = await env.CATALOG_FILES.get(item.object_key);
+  if (!object) return json({ error: "file_missing" }, 404);
+  await env.DB.prepare("UPDATE moon_catalog_v2_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
+  const filename = cleanFileName(item.file_name);
+  return new Response(object.body, {
+    headers: {
+      "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
+      "Content-Length": String(object.size),
+      "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=0, no-store",
+      "ETag": object.httpEtag || ""
+    }
+  });
 }
 async function downloadItem(id, env) {
   const item = await env.DB.prepare(
