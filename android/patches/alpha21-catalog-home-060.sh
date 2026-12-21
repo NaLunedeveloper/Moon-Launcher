@@ -64,7 +64,7 @@ catalog = replace_once(
 )
 catalog = replace_once(
     catalog,
-    '        uploadNotice = text("", 11f, 0xFFC9C2E8.toInt(), false).apply {\n',
+    '        val statusRow = LinearLayout(this).apply {\n',
     '''        val modeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -81,16 +81,14 @@ catalog = replace_once(
         root.addView(modeRow, LinearLayout.LayoutParams(-1, dp(50)))
         updateModeButtons()
 
-        uploadNotice = text("", 11f, 0xFFC9C2E8.toInt(), false).apply {
+        val statusRow = LinearLayout(this).apply {
 ''',
     "catalog mode tabs"
 )
 catalog = replace_once(
     catalog,
-    '        root.addView(statusRow, LinearLayout.LayoutParams(-1, dp(48)))\n\n        grid = RecyclerView(this).apply {',
-    '''        root.addView(statusRow, LinearLayout.LayoutParams(-1, dp(44)))
-
-        emptyState = LinearLayout(this).apply {
+    '        grid = RecyclerView(this).apply {',
+    '''        emptyState = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(20), dp(24), dp(20))
@@ -117,24 +115,14 @@ catalog = replace_once(
             setMargins(dp(12), dp(5), dp(12), dp(8))
         })
 
-        grid = RecyclerView(this).apply {''',
+        grid = RecyclerView(this).apply {
+            visibility = View.GONE
+''',
+    "catalog empty state"
+)''',
     "catalog empty state"
 )
-catalog = replace_once(
-    catalog,
-    '        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))\n',
-    '''        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            setMargins(dp(12), dp(4), dp(12), dp(8))
-        })
-''',
-    "catalog grid sizing"
-)
-catalog = replace_once(
-    catalog,
-    'hint = "HTTPS-ссылка на Modrinth / CurseForge / GitHub"',
-    'hint = "HTTPS-ссылка на Modrinth / GitHub / MediaFire / Dropbox"',
-    "supported source hint"
-)
+
 
 # Replace the public-only loader with a cache-separated, authenticated own-list
 # request. The API already implements mine=1 and returns each item's moderation state.
