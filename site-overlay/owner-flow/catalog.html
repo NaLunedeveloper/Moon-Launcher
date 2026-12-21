@@ -27,7 +27,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
 <div class="toolbar">
   <input class="search" id="search" placeholder="Поиск по каталогу…">
   <select id="sortType" aria-label="Тип материала">
-    <option value="">Все материалы</option><option value="build">Сборки</option><option value="resourcepack">Ресурс-паки</option><option value="shaderpack">Шейдеры</option><option value="mod">Моды</option><option value="layout">Раскладки</option><option value="customization">Пресеты оформления</option>
+    <option value="">Все материалы</option><option value="build">Сборки</option><option value="resourcepack">Ресурс-паки</option><option value="shaderpack">Шейдеры</option><option value="mod">Моды</option><option value="modpack">Модпаки</option><option value="layout">Раскладки</option><option value="skin">Скины</option><option value="customization">Пресеты оформления</option><option value="other">Другое</option>
   </select>
   <button class="btn primary" id="publish">＋ Опубликовать</button>
 </div>
@@ -38,7 +38,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   <form id="uploadForm">
     <div class="fields">
       <label class="field">Название<input name="title" minlength="3" maxlength="80" required placeholder="Например, Moon Survival Pack"></label>
-      <label class="field">Тип материала<select name="type" required><option value="build">Сборка Minecraft</option><option value="resourcepack">Ресурс-пак</option><option value="shaderpack">Шейдеры</option><option value="mod">Мод (.jar)</option><option value="layout">Раскладка управления</option><option value="customization">Пресет кастомизации</option></select></label>
+      <label class="field">Тип материала<select name="type" required><option value="build">Сборка Minecraft</option><option value="resourcepack">Ресурс-пак</option><option value="shaderpack">Шейдеры</option><option value="mod">Мод (.jar)</option><option value="modpack">Модпак</option><option value="layout">Раскладка управления</option><option value="skin">Скин (.png)</option><option value="customization">Пресет кастомизации</option><option value="other">Другое</option></select></label>
       <label class="field">Версия Minecraft<input name="minecraft_version" maxlength="32" placeholder="Например, 1.20.1"></label>
       <label class="field">Версия / номер релиза<input name="version" maxlength="32" placeholder="Например, 1.0.0"></label>
       <label class="field">Формат / исходный лаунчер<select name="source_launcher"><option value="">Не указан</option><option value="Moon">Moon</option><option value="Zalith 2">Zalith Launcher 2</option><option value="FCL">Fold Craft Launcher</option><option value="Cryogenic">Cryogenic Launcher</option><option value="Other">Другой</option></select></label>
@@ -62,7 +62,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   const panel = document.getElementById('uploadPanel');
   const form = document.getElementById('uploadForm');
   const status = document.getElementById('status');
-  const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',layout:'Раскладка',customization:'Кастомизация'};
+  const labels = {build:'Сборка',resourcepack:'Ресурс-пак',shaderpack:'Шейдеры',mod:'Мод',modpack:'Модпак',layout:'Раскладка',skin:'Скин',customization:'Кастомизация',other:'Другое'};
   let mode = 'public', timer, isModerator = false, storageAvailable = false, linkPublishEnabled = false;
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
@@ -132,7 +132,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
     const type = typeInput.value;
     const accept = {
       build:'.zip,.mrpack', resourcepack:'.zip,.mcpack', shaderpack:'.zip',
-      mod:'.jar', layout:'.json', customization:'.json'
+      mod:'.jar', modpack:'.zip,.mrpack', layout:'.json', skin:'.png', customization:'.json', other:'.zip,.json,.png,.jpg,.webp'
     };
     fileInput.accept = accept[type] || '';
     fileInput.disabled = !storageAvailable;
