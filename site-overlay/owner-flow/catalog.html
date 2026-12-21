@@ -68,14 +68,26 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
   async function sessionIsValid() {
-    try {
+    const readSession = async useBearer => {
+      const requestHeaders = useBearer ? headers() : {};
       const response = await fetch('/api/auth/me', {
-        headers:headers(), credentials:'same-origin', cache:'no-store'
+        headers:requestHeaders, credentials:'same-origin', cache:'no-store'
       });
       const data = await response.json();
-      isModerator = Boolean(data.authenticated && data.user && data.user.permissions && data.user.permissions.admin_console);
+      return {response, data};
+    };
+    try {
+      let result = await readSession(Boolean(token()));
+      // A stale local bearer token must not mask a valid HttpOnly Moon Account cookie.
+      if ((!result.response.ok || result.data.authenticated !== true) && token()) {
+        result = await readSession(false);
+        if (result.response.ok && result.data.authenticated === true) {
+          sessionStorage.removeItem('moonAccessToken');
+        }
+      }
+      isModerator = Boolean(result.data.authenticated && result.data.user && result.data.user.permissions && result.data.user.permissions.admin_console);
       document.getElementById('moderationTab').hidden = !isModerator;
-      return response.ok && data.authenticated === true && Boolean(data.user);
+      return result.response.ok && result.data.authenticated === true && Boolean(result.data.user);
     } catch {
       document.getElementById('moderationTab').hidden = true;
       return false;
