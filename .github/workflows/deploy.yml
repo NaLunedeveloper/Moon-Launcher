@@ -115,7 +115,19 @@ jobs:
           set -Eeuo pipefail
           node --check "functions/api/yggdrasil/[[path]].js"
           # The exact route must use the same v2 handler as the nested download/moderation routes.
-          cp ../site-overlay/owner-flow/catalog.js functions/api/catalog.js
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("../site-overlay/owner-flow/catalog.js").read_text(encoding="utf-8")
+          # The catch-all route lives two directories below functions/, while
+          # the exact /api/catalog route lives one level below it.
+          expected = 'from "../../_auth.js";'
+          if source.count(expected) != 1:
+              raise SystemExit("Catalog API auth import was not found exactly once")
+          Path("functions/api/catalog.js").write_text(
+              source.replace(expected, 'from "../_auth.js";', 1),
+              encoding="utf-8"
+          )
+          PY
           node --check "functions/api/catalog.js"
           node --check "functions/api/catalog/[[path]].js"
 
