@@ -375,7 +375,7 @@ class MoonCatalogActivity : AppCompatActivity() {
         items.addAll(snapshot.items)
         adapter.submit(snapshot.items)
         status.text = when {
-            snapshot.items.isEmpty() -> "Пока нет материалов в этой категории. Попробуй другую категорию."
+            snapshot.items.isEmpty() -> "Пока нет одобренных материалов. Добавь ссылку или выбери другую категорию."
             refreshing -> snapshot.items.size.toString() + " материалов · обновляем…"
             else -> snapshot.items.size.toString() + " материалов в библиотеке Moon"
         }
@@ -462,14 +462,15 @@ class MoonCatalogActivity : AppCompatActivity() {
         io.execute {
             var connection: HttpURLConnection? = null
             try {
-                connection = URL(BASE + "/api/catalog").openConnection() as HttpURLConnection
-                connection.requestMethod = "POST"
-                connection.connectTimeout = 12_000
-                connection.readTimeout = 20_000
-                connection.doOutput = true
-                connection.setRequestProperty("Authorization", "Bearer " + token)
-                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                connection.setRequestProperty("Accept", "application/json")
+                val activeConnection = URL(BASE + "/api/catalog").openConnection() as HttpURLConnection
+                connection = activeConnection
+                activeConnection.requestMethod = "POST"
+                activeConnection.connectTimeout = 12_000
+                activeConnection.readTimeout = 20_000
+                activeConnection.doOutput = true
+                activeConnection.setRequestProperty("Authorization", "Bearer " + token)
+                activeConnection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                activeConnection.setRequestProperty("Accept", "application/json")
                 val fields = listOf(
                     "title" to title,
                     "type" to category,
@@ -478,9 +479,9 @@ class MoonCatalogActivity : AppCompatActivity() {
                     "download_url" to sourceUrl
                 )
                 val body = fields.joinToString("&") { enc(it.first) + "=" + enc(it.second) }
-                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = connection.responseCode
-                val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                activeConnection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = activeConnection.responseCode
+                val response = (if (code in 200..299) activeConnection.inputStream else activeConnection.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val json = JSONObject(response)
                 if (code !in 200..299 || !json.optBoolean("ok")) {
