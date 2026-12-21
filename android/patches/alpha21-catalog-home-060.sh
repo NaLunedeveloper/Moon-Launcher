@@ -359,14 +359,32 @@ catalog = replace_once(
         }''',
     "publish source chooser"
 )
-catalog = replace_once(
+def replace_in_function(source: str, function_start: str, function_end: str,
+                        old: str, new: str, label: str) -> str:
+    start = source.find(function_start)
+    if start < 0:
+        raise SystemExit(f"Could not locate {label} function start.")
+    end = source.find(function_end, start + len(function_start))
+    if end < 0:
+        raise SystemExit(f"Could not locate {label} function end.")
+    segment = source[start:end]
+    count = segment.count(old)
+    if count != 1:
+        raise SystemExit(f"Expected one {label}; found {count}.")
+    return source[:start] + segment.replace(old, new, 1) + source[end:]
+
+catalog = replace_in_function(
     catalog,
+    '    private fun publishExternalLink(',
+    '    private fun preparePublish(uri: Uri)',
     '                    loadCatalog()\n                }\n            } catch (error: Exception) {',
     '                    openMySubmissions()\n                }\n            } catch (error: Exception) {',
     "external-link publish success transition"
 )
-catalog = replace_once(
+catalog = replace_in_function(
     catalog,
+    '    private fun publishFile(',
+    '    private fun downloadItem(',
     '                    loadCatalog()\n                }\n            } catch (error: Exception) {',
     '                    openMySubmissions()\n                }\n            } catch (error: Exception) {',
     "file publish success transition"
