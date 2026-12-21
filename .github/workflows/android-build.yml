@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, fix/dynamic-release-api-publish]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -770,32 +770,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Validate APK release publisher script
+        shell: bash
+        run: bash -n android/patches/publish-apk-release.sh
+
       - name: Publish Moon Launcher APK release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: |
-          set -Eeuo pipefail
-          PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          VERSION_NAME="$(sed -n 's/^launcher_version_name=//p' "$PROPERTIES")"
-          VERSION_CODE="$(sed -n 's/^launcher_version_code=//p' "$PROPERTIES")"
-          [[ -n "$VERSION_NAME" && -n "$VERSION_CODE" ]]
-          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
-          TAG="v${VERSION_NAME}"
-          TITLE="Moon Launcher ${VERSION_NAME} — Android APK"
-          COMMIT_TITLE="$(git log -1 --pretty=%s)"
-          NOTES="Moon Launcher ${VERSION_NAME} (build ${VERSION_CODE}). ${COMMIT_TITLE}. Android APK for ARM64 devices. Every APK is attached to this GitHub Release and appears automatically in the official Moon Launcher website release archive."
-          mkdir -p release-assets
-          find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ +
-          test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          RELEASE_FLAGS=()
-          if [[ "$VERSION_NAME" =~ (alpha|beta|rc) ]]; then
-            RELEASE_FLAGS+=(--prerelease)
-          fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" "${RELEASE_FLAGS[@]}"
-          else
-            gh release create "$TAG" release-assets/*.apk --title "$TITLE" --notes "$NOTES" "${RELEASE_FLAGS[@]}"
-          fi
+        run: bash android/patches/publish-apk-release.sh
