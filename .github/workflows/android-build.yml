@@ -564,6 +564,25 @@ jobs:
         shell: bash
         run: bash android/patches/alpha24-home-owner-console.sh
 
+      - name: Apply Alpha 25 Moon Catalog layout fix
+        shell: bash
+        run: bash android/patches/alpha25-catalog-layout-fix.sh
+
+      - name: Verify Alpha 25 Moon Catalog content layout
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="$GITHUB_WORKSPACE/android/source/ZalithLauncher"
+          CATALOG="$MODULE/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          grep -q 'val contentFrame = android.widget.FrameLayout(this)' "$CATALOG"
+          grep -q 'contentFrame.addView(emptyState' "$CATALOG"
+          grep -q 'contentFrame.addView(grid' "$CATALOG"
+          grep -q 'root.addView(contentFrame, LinearLayout.LayoutParams(-1, 0, 1f)' "$CATALOG"
+          grep -q 'adaptiveText(17f, 20f)' "$CATALOG"
+          grep -Fxq 'launcher_version_code=1076' "$MODULE/gradle.properties"
+          grep -Fxq 'launcher_version_name=0.6.4' "$MODULE/gradle.properties"
+          echo "Alpha 25: empty state and catalog grid share a single responsive content frame."
+
       - name: Verify Alpha 24 home, owner badge and Console shortcut
         shell: bash
         run: |
