@@ -52,6 +52,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check site-overlay/owner-flow/yggdrasil.js
+          node --check site-overlay/owner-flow/catalog.js
           python3 - <<'PY'
           import sqlite3
           from pathlib import Path
@@ -302,6 +303,7 @@ jobs:
           grep -q 'moon_play_stats' "$HOME_LAYOUT"
           grep -q 'moon_total_play_time' "$HOME_LAYOUT"
           grep -q 'moon_last_played_at' "$HOME_LAYOUT"
+          grep -q 'layout_constraintVertical_bias="0.48"' "$HOME_LAYOUT"
           grep -q 'dd.MM.yyyy · HH:mm' "$STATS"
           grep -q 'MoonPlayStats.refresh(binding.getRoot())' "$MENU"
           grep -q 'MoonPlayStats.beginSession(this)' "$ACTIVITY"
@@ -467,6 +469,23 @@ jobs:
           grep -q 'linkOfflineMinecraftProfile' "$JAVA/account/MoonAccountSession.kt"
           grep -q 'AccountUtils.isNoLoginRequired(selected)' "$JAVA/ui/activity/MoonAccountActivity.kt"
           echo "Moon Account is in the Account section; server-gated Android admin console sources are present."
+
+      - name: Verify Moon Catalog API compatibility
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          CATALOG="$JAVA/ui/activity/MoonCatalogActivity.kt"
+          API="$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'data.has("ok")' "$CATALOG"
+          grep -q 'storage_available' "$CATALOG"
+          grep -q '&type=' "$CATALOG"
+          grep -Fq 'URL(BASE + "/api/catalog")' "$CATALOG"
+          grep -Fq '"/api/catalog/" + enc(id) + "/download"' "$CATALOG"
+          grep -q 'category, minecraft_versions' "$API"
+          grep -q 'upload_enabled: storageAvailable' "$API"
+          grep -q 'form.get("type") || form.get("category")' "$API"
+          echo "Moon Catalog list, filtering, uploads and download routes match the Cloudflare API contract."
 
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
