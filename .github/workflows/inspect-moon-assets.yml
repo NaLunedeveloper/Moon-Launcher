@@ -53,3 +53,26 @@ jobs:
               print(f"TOTAL_IMAGES={len(images)}")
               print("ASSET_ARCHIVE_VALID=YES")
           PY
+
+      - name: Export reference previews from the verified archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p moon-assets-preview
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          with ZipFile("moon-assets.zip") as zf:
+              for name in (
+                  "moon-assets/_reference/asset_sheet.png",
+                  "moon-assets/_reference/site_mockup.png",
+              ):
+                  output = Path("moon-assets-preview") / Path(name).name
+                  output.write_bytes(zf.read(name))
+                  print(f"Preview exported: {output} ({output.stat().st_size} bytes)")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moon-Assets-Reference-Previews
+          path: moon-assets-preview/*.png
+          retention-days: 7
