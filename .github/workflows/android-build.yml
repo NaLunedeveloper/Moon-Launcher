@@ -486,7 +486,9 @@ jobs:
           grep -q 'minecraft_versions: minecraftVersion' "$API"
           grep -q 'upload_enabled: storageAvailable' "$API"
           grep -q 'form.get("type") || form.get("category")' "$API"
-          echo "Moon Catalog list, filtering, uploads and download routes match the Cloudflare API contract."
+          grep -q 'TYPE_ALIASES' "$API"
+          grep -q 'modpack' "$API"
+          echo "Moon Catalog list, category aliases, uploads and download routes match the Cloudflare API contract."
 
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
