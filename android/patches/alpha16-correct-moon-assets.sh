@@ -229,17 +229,17 @@ if catalog_path.exists():
             "import android.widget.ImageView\nimport android.widget.LinearLayout\n",
             "Moon Catalog ImageView import"
         )
-    old_header = '''        header.addView(text("☾", 28f, 0xFFB9A5FF.toInt(), true).apply {
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(dp(42), dp(46)))'''
+    header_pattern = re.compile(
+        r'(?m)^        header\\.addView\\(text\\("[^"]*", 28f,.*?LinearLayout\\.LayoutParams\\(dp\\(42\\), dp\\(46\\)\\)\\)',
+        re.DOTALL
+    )
     new_header = '''        header.addView(ImageView(this).apply {
             setImageResource(R.drawable.moon_app_icon_round)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             contentDescription = "Moon Launcher"
         }, LinearLayout.LayoutParams(dp(42), dp(46)))'''
-    if old_header in catalog:
-        catalog = catalog.replace(old_header, new_header, 1)
-    elif "R.drawable.moon_app_icon_round" not in catalog:
+    catalog, header_count = header_pattern.subn(new_header, catalog, count=1)
+    if header_count != 1 and "R.drawable.moon_app_icon_round" not in catalog:
         raise SystemExit("Moon Catalog header logo insertion point is missing.")
 
     hero_anchor = '''        hero.addView(text("ТВОЯ СЛЕДУЮЩАЯ СБОРКА НАЧИНАЕТСЯ ЗДЕСЬ", 10f, 0xFFB9A5FF.toInt(), true))'''
