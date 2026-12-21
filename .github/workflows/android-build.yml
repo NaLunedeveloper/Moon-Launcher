@@ -1,10 +1,11 @@
 name: Moon Launcher Android
 # Alpha 16 integrates the verified Moon asset pack; Alpha 15 Modrinth-only search and public authenticated Catalog publishing are retained. Prior alpha tags are never overwritten.
+# Alpha 23 adds responsive Moon Catalog layouts for portrait phones and landscape tablets.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, feature/moon-account-roles-console, fix/dynamic-release-api-publish, fix/release-copy-args]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, feature/moon-account-roles-console, feature/alpha23-responsive-moon-catalog, fix/dynamic-release-api-publish, fix/release-copy-args]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -555,6 +556,27 @@ jobs:
         shell: bash
         run: bash android/patches/alpha22-moon-account-roles-console.sh
 
+      - name: Apply Alpha 23 responsive Moon Catalog
+        shell: bash
+        run: bash android/patches/alpha23-responsive-catalog.sh
+
+      - name: Verify Alpha 23 responsive Moon Catalog
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="$GITHUB_WORKSPACE/android/source/ZalithLauncher"
+          MANIFEST="$MODULE/src/main/AndroidManifest.xml"
+          CATALOG="$MODULE/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          grep -A8 -F 'ui.activity.MoonCatalogActivity' "$MANIFEST" | grep -Fq 'android:screenOrientation="unspecified"'
+          grep -q 'ImageView.ScaleType.FIT_CENTER' "$CATALOG"
+          grep -q 'adaptiveDp(54, 72)' "$CATALOG"
+          grep -q 'isHorizontalFadingEdgeEnabled = true' "$CATALOG"
+          grep -q 'ПУБЛИКАЦИИ ПОСЛЕ МОДЕРАЦИИ' "$CATALOG"
+          grep -q 'minimumHeight = dp(168)' "$CATALOG"
+          grep -Fxq 'launcher_version_code=1074' "$MODULE/gradle.properties"
+          grep -Fxq 'launcher_version_name=0.6.2' "$MODULE/gradle.properties"
+          echo "Moon Catalog 0.6.2 responsive layout checks passed."
+
       - name: Verify Moon Account roles and remote console
         shell: bash
         run: |
@@ -568,8 +590,8 @@ jobs:
           grep -q '/api/admin/console' "$SESSION"
           grep -q 'executeRemoteCommand(normalized)' "$ACTIVITY"
           grep -q 'catalogQueuePanel' "$ACTIVITY"
-          grep -Fxq 'launcher_version_code=1073' "$MODULE/gradle.properties"
-          grep -Fxq 'launcher_version_name=0.6.1' "$MODULE/gradle.properties"
+          grep -Fxq 'launcher_version_code=1074' "$MODULE/gradle.properties"
+          grep -Fxq 'launcher_version_name=0.6.2' "$MODULE/gradle.properties"
           grep -q 'moon_account_staff_roles' "$MOON_WEBSITE_SOURCE/migrations/0008_moon_account_staff_roles.sql"
           grep -q 'role_badge_label' "$MOON_WEBSITE_SOURCE/functions/_auth.js"
           echo "Moon Account roles, remote console, role verification and moderator queue are wired."
