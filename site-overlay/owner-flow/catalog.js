@@ -233,10 +233,10 @@ async function uploadItem(request, env, user) {
       });
     }
     await env.DB.prepare(
-      \`INSERT INTO moon_catalog_v2_items
-       (id, owner_id, title, description, item_type, version, minecraft_version, source_launcher,
-        tags_json, file_name, object_key, external_url, file_size, sha256, download_count, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)\`
+      "INSERT INTO moon_catalog_v2_items " +
+      "(id, owner_id, title, description, item_type, version, minecraft_version, source_launcher, " +
+      "tags_json, file_name, object_key, external_url, file_size, sha256, download_count, status, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)"
     ).bind(id, user.id, title, description, itemType, version, minecraftVersion, sourceLauncher,
       JSON.stringify(tags), filename, objectKey, externalUrl || "", file ? file.size : 0, sha256, now, now).run();
   } catch {
@@ -270,26 +270,6 @@ async function downloadItem(id, env) {
   }
 
   if (!env.CATALOG_FILES) return json({ error: "catalog_storage_unavailable" }, 503);
-  const object = await env.CATALOG_FILES.get(item.object_key);
-  if (!object) return json({ error: "file_missing" }, 404);
-  await env.DB.prepare("UPDATE moon_catalog_v2_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
-  const filename = cleanFileName(item.file_name);
-  return new Response(object.body, {
-    headers: {
-      "Content-Type": object.httpMetadata?.contentType || "application/octet-stream",
-      "Content-Length": String(object.size),
-      "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, max-age=0, no-store",
-      "ETag": object.httpEtag || ""
-    }
-  });
-}
-async function downloadItem(id, env) {
-  const item = await env.DB.prepare(
-    "SELECT id, object_key, file_name, sha256 FROM moon_catalog_v2_items WHERE id = ? AND status = 'approved' LIMIT 1"
-  ).bind(id).first();
-  if (!item || !env.CATALOG_FILES) return json({ error: "not_found" }, 404);
   const object = await env.CATALOG_FILES.get(item.object_key);
   if (!object) return json({ error: "file_missing" }, 404);
   await env.DB.prepare("UPDATE moon_catalog_v2_items SET download_count = download_count + 1 WHERE id = ?").bind(id).run();
