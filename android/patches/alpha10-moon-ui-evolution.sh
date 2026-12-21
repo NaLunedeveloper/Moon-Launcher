@@ -260,6 +260,7 @@ menu = menu.replace(
 )
 menu_path.write_text(menu, encoding="utf-8")
 
+# Load the home layout before applying the frosted-glass treatment.
 home = home_path.read_text(encoding="utf-8")
 
 # Apply a frosted-glass treatment to the player and statistics surfaces.

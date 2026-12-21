@@ -1,10 +1,10 @@
 name: Moon Launcher Android
-# Alpha 4 adds perspective 3D skin rendering and Ely.by skin discovery; prior alpha tags are never overwritten.
+# Alpha 11 Liquid Glass UI; prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha10/moon-ui-evolution]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -52,6 +52,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check site-overlay/owner-flow/yggdrasil.js
+          node --check site-overlay/owner-flow/catalog.js
           python3 - <<'PY'
           import sqlite3
           from pathlib import Path
@@ -194,13 +195,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 10 version
+      - name: Verify Moon Launcher Alpha 11 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1061' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha10' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha10."
+          grep -Fxq 'launcher_version_code=1062' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha11' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha11."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -266,7 +267,7 @@ jobs:
         shell: bash
         run: bash android/patches/alpha10-moon-ui-evolution.sh
 
-      - name: Verify Alpha 10 Moon UI evolution
+      - name: Verify Alpha 11 Moon UI evolution
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -302,6 +303,7 @@ jobs:
           grep -q 'moon_play_stats' "$HOME_LAYOUT"
           grep -q 'moon_total_play_time' "$HOME_LAYOUT"
           grep -q 'moon_last_played_at' "$HOME_LAYOUT"
+          grep -q 'layout_constraintVertical_bias="0.48"' "$HOME_LAYOUT"
           grep -q 'dd.MM.yyyy · HH:mm' "$STATS"
           grep -q 'MoonPlayStats.refresh(binding.getRoot())' "$MENU"
           grep -q 'MoonPlayStats.beginSession(this)' "$ACTIVITY"
@@ -324,13 +326,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 10 version
+      - name: Verify Moon Launcher Alpha 11 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1061' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha10' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha10."
+          grep -Fxq 'launcher_version_code=1062' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha11' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha11."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -468,6 +470,26 @@ jobs:
           grep -q 'AccountUtils.isNoLoginRequired(selected)' "$JAVA/ui/activity/MoonAccountActivity.kt"
           echo "Moon Account is in the Account section; server-gated Android admin console sources are present."
 
+      - name: Verify Moon Catalog API compatibility
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
+          CATALOG="$JAVA/ui/activity/MoonCatalogActivity.kt"
+          API="$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'data.has("ok")' "$CATALOG"
+          grep -q 'storage_available' "$CATALOG"
+          grep -q '&type=' "$CATALOG"
+          grep -Fq 'URL(BASE + "/api/catalog")' "$CATALOG"
+          grep -Fq '"/api/catalog/" + enc(id) + "/download"' "$CATALOG"
+          grep -q 'type, category' "$API"
+          grep -q 'minecraft_versions: minecraftVersion' "$API"
+          grep -q 'upload_enabled: storageAvailable' "$API"
+          grep -q 'form.get("type") || form.get("category")' "$API"
+          grep -q 'TYPE_ALIASES' "$API"
+          grep -q 'modpack' "$API"
+          echo "Moon Catalog list, category aliases, uploads and download routes match the Cloudflare API contract."
+
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
         run: |
@@ -546,24 +568,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 10 release
+      - name: Publish Moon Launcher Alpha 11 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha10"
+          TAG="v0.5.0-alpha11"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha10 — UI Evolution. The horizontal home screen gets a larger player column and stronger stats card. Moon live wallpaper now exposes independent switches for stars, glow and motion, in addition to the existing enable, style and intensity controls. The left-side 3D player, Moon navigation, native Catalog, Account, Settings, Ely.by skins and two-step version installer remain included. Debug prerelease for ARM64."
+          notes="Moon Launcher 0.5.0-alpha11 — Liquid Glass UI. The horizontal home screen gets a larger player column and stronger stats card. Moon live wallpaper now exposes independent switches for stars, glow and motion, in addition to the existing enable, style and intensity controls. The left-side 3D player, Moon navigation, native Catalog, Account, Settings, Ely.by skins and two-step version installer remain included. Debug prerelease for ARM64."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha10 — UI Evolution" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha11 — Liquid Glass UI" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha10 — UI Evolution" \
+              --title "Moon Launcher 0.5.0-alpha11 — Liquid Glass UI" \
               --prerelease \
               --notes "$notes"
           fi

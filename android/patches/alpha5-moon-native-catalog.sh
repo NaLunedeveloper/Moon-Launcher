@@ -274,7 +274,7 @@ class MoonCatalogActivity : AppCompatActivity() {
         io.execute {
             try {
                 val url = BASE + "/api/catalog?limit=60" +
-                    (if (requestedCategory.isNotEmpty()) "&category=" + enc(requestedCategory) else "") +
+                    (if (requestedCategory.isNotEmpty()) "&type=" + enc(requestedCategory) else "") +
                     (if (requestedQuery.isNotEmpty()) "&q=" + enc(requestedQuery) else "")
                 val connection = URL(url).openConnection() as HttpURLConnection
                 connection.requestMethod = "GET"
@@ -287,13 +287,14 @@ class MoonCatalogActivity : AppCompatActivity() {
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 connection.disconnect()
                 val data = JSONObject(body)
-                if (code !in 200..299 || !data.optBoolean("ok")) {
-                    throw IllegalStateException(data.optString("message", "Каталог временно недоступен."))
+                if (code !in 200..299 || (data.has("ok") && !data.optBoolean("ok"))) {
+                    val message = data.optString("message").ifBlank { data.optString("error") }
+                    throw IllegalStateException(message.ifBlank { "Каталог временно недоступен." })
                 }
                 val result = ArrayList<JSONObject>()
                 val array = data.optJSONArray("items") ?: org.json.JSONArray()
                 for (i in 0 until array.length()) array.optJSONObject(i)?.let(result::add)
-                val canUpload = data.optBoolean("upload_enabled", false)
+                val canUpload = data.optBoolean("upload_enabled", data.optBoolean("storage_available", false))
                 main.post {
                     uploadEnabled = canUpload
                     items.clear()
@@ -380,7 +381,7 @@ class MoonCatalogActivity : AppCompatActivity() {
         io.execute {
             try {
                 val boundary = "MoonCatalog" + System.currentTimeMillis()
-                val connection = URL(BASE + "/api/catalog/publish").openConnection() as HttpURLConnection
+                val connection = URL(BASE + "/api/catalog").openConnection() as HttpURLConnection
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15_000
                 connection.readTimeout = 60_000
@@ -421,8 +422,9 @@ class MoonCatalogActivity : AppCompatActivity() {
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 connection.disconnect()
                 val json = JSONObject(response)
-                if (code !in 200..299 || !json.optBoolean("ok")) {
-                    throw IllegalStateException(json.optString("message", "Публикация не принята сервером."))
+                if (code !in 200..299 || (json.has("ok") && !json.optBoolean("ok"))) {
+                    val message = json.optString("message").ifBlank { json.optString("error") }
+                    throw IllegalStateException(message.ifBlank { "Публикация не принята сервером." })
                 }
                 main.post {
                     setLoading(false)
@@ -444,7 +446,7 @@ class MoonCatalogActivity : AppCompatActivity() {
         if (id.isBlank()) return
         val filename = nameSafe(item.optString("file_name", item.optString("title", "moon-item.zip")))
         try {
-            val request = DownloadManager.Request(Uri.parse(BASE + "/api/catalog/download?id=" + enc(id)))
+            val request = DownloadManager.Request(Uri.parse(BASE + "/api/catalog/" + enc(id) + "/download"))
                 .setTitle(item.optString("title", filename))
                 .setDescription("Moon Catalog · загрузка материала")
                 .setMimeType(item.optString("mime_type", "application/octet-stream"))
