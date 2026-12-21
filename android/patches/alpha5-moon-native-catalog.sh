@@ -61,6 +61,7 @@ class MoonCatalogActivity : AppCompatActivity() {
     private data class CatalogSnapshot(
         val items: List<JSONObject>,
         val uploadEnabled: Boolean,
+        val linkPublishEnabled: Boolean,
         val uploadMessage: String,
         val savedAt: Long
     )
@@ -327,10 +328,11 @@ class MoonCatalogActivity : AppCompatActivity() {
                 val array = data.optJSONArray("items") ?: org.json.JSONArray()
                 for (i in 0 until array.length()) array.optJSONObject(i)?.let(result::add)
                 val canUpload = data.optBoolean("upload_enabled", data.optBoolean("storage_available", false))
+                val canPublishLink = data.optBoolean("link_publish_enabled", true)
                 val uploadMessage = data.optString("upload_message").ifBlank {
-                    "Публикация отключена: Cloudflare R2 не привязан. Для включения нужен доступ Account → R2 Storage → Edit у токена CLOUDFLARE_API_TOKEN в GitHub Actions."
+                    "Файловое хранилище R2 ещё не подключено. Пока можно публиковать ссылки на Modrinth, CurseForge, GitHub, MediaFire и Dropbox. Для прямой загрузки файлов нужен доступ Account → R2 Storage → Edit у CLOUDFLARE_API_TOKEN."
                 }
-                val snapshot = CatalogSnapshot(result, canUpload, uploadMessage, System.currentTimeMillis())
+                val snapshot = CatalogSnapshot(result, canUpload, canPublishLink, uploadMessage, System.currentTimeMillis())
 
                 synchronized(cacheLock) {
                     catalogCache[cacheKey] = snapshot
@@ -379,22 +381,127 @@ class MoonCatalogActivity : AppCompatActivity() {
         }
         uploadNotice.visibility = if (uploadEnabled) View.GONE else View.VISIBLE
         uploadNotice.text = if (uploadEnabled) "" else snapshot.uploadMessage
-        publishButton.isEnabled = uploadEnabled
-        publishButton.alpha = if (uploadEnabled) 1f else 0.48f
+        val canPublish = uploadEnabled || snapshot.linkPublishEnabled
+        publishButton.isEnabled = canPublish
+        publishButton.alpha = if (canPublish) 1f else 0.48f
+        if (!uploadEnabled && snapshot.linkPublishEnabled) {
+            uploadNotice.text = snapshot.uploadMessage + " Ссылки можно публиковать уже сейчас."
+        }
+        linkPublishEnabled = snapshot.linkPublishEnabled
     }
 
+    private var linkPublishEnabled = true
+
     private fun startPublish() {
-        if (!uploadEnabled) {
-            Toast.makeText(this, "Публикация временно отключена: хранилище R2 не подключено.", Toast.LENGTH_LONG).show()
-            return
-        }
         if (MoonAccountSession.token(this).isNullOrBlank()) {
             Toast.makeText(this, "Сначала войди в Moon Account.", Toast.LENGTH_LONG).show()
             startActivity(Intent(this, MoonAccountActivity::class.java)
                 .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_ACCOUNT))
             return
         }
-        chooseUploadFile.launch(arrayOf("*/*"))
+        when {
+            uploadEnabled -> chooseUploadFile.launch(arrayOf("*/*"))
+            linkPublishEnabled -> preparePublishLink()
+            else -> Toast.makeText(this, "Публикация пока недоступна.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun preparePublishLink() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), 0)
+        }
+        val title = EditText(this).apply {
+            hint = "Название материала"
+            setSingleLine(true)
+        }
+        val sourceUrl = EditText(this).apply {
+            hint = "HTTPS-ссылка на Modrinth / CurseForge / GitHub"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val description = EditText(this).apply {
+            hint = "Краткое описание"
+            minLines = 2
+            maxLines = 4
+        }
+        val category = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@MoonCatalogActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                categories.drop(1).map { it.title })
+        }
+        form.addView(title)
+        form.addView(sourceUrl)
+        form.addView(description)
+        form.addView(category)
+        AlertDialog.Builder(this)
+            .setTitle("Добавить ссылку в Moon Catalog")
+            .setMessage("Ссылка появится в общем каталоге после проверки администратором Moon.")
+            .setView(form)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Отправить на проверку") { _, _ ->
+                publishExternalLink(
+                    title.text.toString().trim(),
+                    sourceUrl.text.toString().trim(),
+                    description.text.toString().trim(),
+                    categories.drop(1).getOrNull(category.selectedItemPosition)?.id ?: "other"
+                )
+            }.show()
+    }
+
+    private fun publishExternalLink(title: String, sourceUrl: String, description: String, category: String) {
+        if (title.length < 3 || sourceUrl.isBlank()) {
+            Toast.makeText(this, "Укажи название и ссылку.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val token = MoonAccountSession.token(this) ?: run {
+            Toast.makeText(this, "Войди в Moon Account.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        setLoading(true)
+        io.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL(BASE + "/api/catalog").openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 12_000
+                connection.readTimeout = 20_000
+                connection.doOutput = true
+                connection.setRequestProperty("Authorization", "Bearer " + token)
+                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                connection.setRequestProperty("Accept", "application/json")
+                val fields = listOf(
+                    "title" to title,
+                    "type" to category,
+                    "description" to description,
+                    "source_launcher" to "moon",
+                    "download_url" to sourceUrl
+                )
+                val body = fields.joinToString("&") { enc(it.first) + "=" + enc(it.second) }
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val json = JSONObject(response)
+                if (code !in 200..299 || !json.optBoolean("ok")) {
+                    throw IllegalStateException(json.optString("message").ifBlank {
+                        json.optString("error").ifBlank { "Ссылка не принята каталогом." }
+                    })
+                }
+                main.post {
+                    setLoading(false)
+                    Toast.makeText(this, json.optString("message", "Ссылка отправлена на проверку."), Toast.LENGTH_LONG).show()
+                    loadCatalog()
+                }
+            } catch (error: Exception) {
+                main.post {
+                    setLoading(false)
+                    Toast.makeText(this, error.message ?: "Не удалось опубликовать ссылку.", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }
     }
 
     private fun preparePublish(uri: Uri) {
@@ -508,9 +615,18 @@ class MoonCatalogActivity : AppCompatActivity() {
     private fun downloadItem(item: JSONObject) {
         val id = item.optString("id")
         if (id.isBlank()) return
+        val downloadUri = Uri.parse(BASE + "/api/catalog/" + enc(id) + "/download")
+        if (item.optBoolean("external_link")) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, downloadUri))
+            } catch (error: Exception) {
+                Toast.makeText(this, error.message ?: "Не удалось открыть источник.", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         val filename = nameSafe(item.optString("file_name", item.optString("title", "moon-item.zip")))
         try {
-            val request = DownloadManager.Request(Uri.parse(BASE + "/api/catalog/" + enc(id) + "/download"))
+            val request = DownloadManager.Request(downloadUri)
                 .setTitle(item.optString("title", filename))
                 .setDescription("Moon Catalog · загрузка материала")
                 .setMimeType(item.optString("mime_type", "application/octet-stream"))
@@ -646,7 +762,7 @@ class MoonCatalogActivity : AppCompatActivity() {
                 ).filter { it.isNotBlank() }.joinToString("  ·  ")
                 card.addView(text(meta, 10f, 0xFF8F89AA.toInt(), false)
                     .apply { setPadding(0, dp(11), 0, dp(11)) })
-                val download = makeButton("↓  Скачать материал", false, onDownload)
+                val download = makeButton(if (item.optBoolean("external_link")) "↗  Открыть источник" else "↓  Скачать материал", false, onDownload)
                 card.addView(download, LinearLayout.LayoutParams(-1, dp(42)))
             }
         }
