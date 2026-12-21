@@ -64,10 +64,8 @@ catalog = replace_once(
 )
 catalog = replace_once(
     catalog,
-    '        root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(48)))\n',
-    '''        root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(48)))
-
-        val modeRow = LinearLayout(this).apply {
+    '        uploadNotice = text("", 11f, 0xFFC9C2E8.toInt(), false).apply {\n',
+    '''        val modeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(3), dp(12), dp(7))
@@ -82,6 +80,8 @@ catalog = replace_once(
         })
         root.addView(modeRow, LinearLayout.LayoutParams(-1, dp(50)))
         updateModeButtons()
+
+        uploadNotice = text("", 11f, 0xFFC9C2E8.toInt(), false).apply {
 ''',
     "catalog mode tabs"
 )
