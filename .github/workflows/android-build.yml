@@ -490,6 +490,33 @@ jobs:
           grep -q 'modpack' "$API"
           echo "Moon Catalog list, category aliases, uploads and download routes match the Cloudflare API contract."
 
+      - name: Verify separate Modrinth, CurseForge and Moon Community catalogs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SRC="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java"
+          JAVA="$SRC/com/movtery/zalithlauncher"
+          HOME="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_launcher.xml"
+          MENU="$SRC/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          ACTIVITY="$SRC/net/kdt/pojavlaunch/LauncherActivity.java"
+          test -s "$JAVA/ui/fragment/DownloadFragment.kt"
+          test -s "$JAVA/ui/fragment/download/resource/ModDownloadFragment.kt"
+          test -s "$JAVA/ui/fragment/download/resource/AbstractResourceDownloadFragment.kt"
+          test -s "$JAVA/feature/download/platform/modrinth/ModrinthModHelper.kt"
+          test -s "$JAVA/feature/download/platform/curseforge/CurseForgeModHelper.kt"
+          grep -q 'moon_mod_catalog_button' "$HOME"
+          grep -q 'moon_catalog_button' "$HOME"
+          grep -q 'DownloadFragment.class' "$MENU"
+          grep -q 'moonNavMods.setOnClickListener' "$ACTIVITY"
+          grep -q 'Platform.MODRINTH' "$JAVA/feature/download/platform/modrinth/ModrinthModHelper.kt"
+          grep -q 'Platform.CURSEFORGE' "$JAVA/feature/download/platform/curseforge/CurseForgeModHelper.kt"
+          grep -q 'linkPublishEnabled' "$JAVA/ui/activity/MoonCatalogActivity.kt"
+          grep -q 'preparePublishLink' "$JAVA/ui/activity/MoonCatalogActivity.kt"
+          grep -q 'link_publish_enabled' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'safeExternalUrl' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          test -s "$GITHUB_WORKSPACE/site-overlay/owner-flow/0007_moon_catalog_external_links.sql"
+          echo "Main Modrinth/CurseForge downloader and separate Moon community library are wired."
+          
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
         run: |
