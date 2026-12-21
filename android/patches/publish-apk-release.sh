@@ -18,7 +18,7 @@ NOTES="Moon Launcher ${VERSION_NAME} (build ${VERSION_CODE}). ${COMMIT_TITLE}. A
 API="https://api.github.com/repos/${GITHUB_REPOSITORY}"
 
 mkdir -p release-assets
-find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ +
+find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp -t release-assets/ {} +
 mapfile -t APK_FILES < <(find release-assets -maxdepth 1 -type f -name '*.apk' -print | sort)
 (( ${#APK_FILES[@]} > 0 ))
 
