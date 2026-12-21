@@ -129,8 +129,10 @@ async function listItems(url, env, user) {
     values.push(type);
   }
   if (search) {
-    sql += "AND (c.title LIKE ? OR c.description LIKE ? OR c.tags_json LIKE ?) ";
-    values.push("%" + search + "%", "%" + search + "%", "%" + search + "%");
+    sql += "AND (c.title LIKE ? OR c.description LIKE ? OR c.tags_json LIKE ? " +
+      "OR c.version LIKE ? OR c.minecraft_version LIKE ? OR c.source_launcher LIKE ? OR c.file_name LIKE ?) ";
+    const pattern = "%" + search + "%";
+    values.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
   }
   sql += "ORDER BY c.created_at DESC LIMIT ?";
   values.push(limit);
@@ -143,7 +145,7 @@ async function listItems(url, env, user) {
     storage_available: storageAvailable,
     upload_enabled: storageAvailable,
     link_publish_enabled: true,
-    upload_message: storageAvailable ? "" : "Файловое хранилище R2 ещё не подключено. Пока можно публиковать ссылки на проекты Modrinth, CurseForge, GitHub, MediaFire и Dropbox. Для прямой загрузки файлов нужен доступ Account → R2 Storage → Edit у CLOUDFLARE_API_TOKEN."
+    upload_message: storageAvailable ? "" : "Прямая загрузка файлов пока отключена. Но можно отправлять ссылки на проекты Modrinth, CurseForge, GitHub, MediaFire и Dropbox — они появятся в каталоге после проверки модератором."
   }, 200, publicList ? { "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=60" } : {});
 }
 async function uploadItem(request, env, user) {
