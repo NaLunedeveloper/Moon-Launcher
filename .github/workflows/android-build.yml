@@ -5,7 +5,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, feature/moon-account-roles-console, feature/alpha23-responsive-moon-catalog, feature/alpha24-home-owner-console, fix/dynamic-release-api-publish, fix/release-copy-args]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, feature/moon-account-roles-console, feature/alpha23-responsive-moon-catalog, feature/alpha24-home-owner-console, feature/alpha25-catalog-layout-fix, fix/dynamic-release-api-publish, fix/release-copy-args]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -563,6 +563,25 @@ jobs:
       - name: Apply Alpha 24 responsive home, verified roles and Console shortcut
         shell: bash
         run: bash android/patches/alpha24-home-owner-console.sh
+
+      - name: Apply Alpha 25 Moon Catalog layout fix
+        shell: bash
+        run: bash android/patches/alpha25-catalog-layout-fix.sh
+
+      - name: Verify Alpha 25 Moon Catalog content layout
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="$GITHUB_WORKSPACE/android/source/ZalithLauncher"
+          CATALOG="$MODULE/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          grep -q 'val contentFrame = android.widget.FrameLayout(this)' "$CATALOG"
+          grep -q 'contentFrame.addView(emptyState' "$CATALOG"
+          grep -q 'contentFrame.addView(grid' "$CATALOG"
+          grep -q 'root.addView(contentFrame, LinearLayout.LayoutParams(-1, 0, 1f)' "$CATALOG"
+          grep -q 'adaptiveText(17f, 20f)' "$CATALOG"
+          grep -Fxq 'launcher_version_code=1076' "$MODULE/gradle.properties"
+          grep -Fxq 'launcher_version_name=0.6.4' "$MODULE/gradle.properties"
+          echo "Alpha 25: empty state and catalog grid share a single responsive content frame."
 
       - name: Verify Alpha 24 home, owner badge and Console shortcut
         shell: bash
