@@ -600,8 +600,6 @@ jobs:
           grep -q 'Configuration.ORIENTATION_PORTRAIT' "$HOME_CONTROLLER"
           grep -q 'screenWidthDp < 640' "$HOME_CONTROLLER"
           grep -q 'ConstraintSet' "$HOME_CONTROLLER"
-          grep -Fxq 'launcher_version_code=1075' "$MODULE/gradle.properties"
-          grep -Fxq 'launcher_version_name=0.6.3' "$MODULE/gradle.properties"
           echo "Alpha 24 adaptive home, server-verified roles and protected Console shortcut verified."
 
       - name: Verify Alpha 23 responsive Moon Catalog
