@@ -77,11 +77,13 @@ catalog = replace_once(
 # Category pills remain horizontally scrollable, with visible edge affordances
 # and no clipped content. Portrait mode uses compact typography.
 catalog = replace_once(
+    catalog,
     "isHorizontalScrollBarEnabled = false\n            clipToPadding = false",
     "isHorizontalScrollBarEnabled = false\n            isFillViewport = true\n            isHorizontalFadingEdgeEnabled = true\n            setFadingEdgeLength(dp(18))\n            overScrollMode = View.OVER_SCROLL_NEVER\n            clipToPadding = false",
     "category scroller behaviour"
 )
 catalog = replace_once(
+    catalog,
     "chip.compoundDrawablePadding = dp(6)\n            chip.tag = category.id",
     "chip.compoundDrawablePadding = dp(6)\n            chip.textSize = adaptiveText(10f, 11f)\n            chip.minHeight = adaptiveDp(32, 38)\n            chip.tag = category.id",
     "responsive category chip typography"
