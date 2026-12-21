@@ -47,12 +47,37 @@ source = replace_once(
     """    private var mCurrentPlatform: Platform = recommendedPlatform
     private val mFilters: Filters = Filters()
     private val searchHandler = Handler(Looper.getMainLooper())
+    private var searchGeneration = 0
     private var suppressFilterSearch = false
     private val searchDebounce = Runnable {
         if (!suppressFilterSearch && isAdded && view != null) search()
     }
 """,
     "search state"
+)
+source = replace_once(
+    source,
+    """            override fun loadMoreResult() {
+                mTaskInProgress?.let { return }
+                mTaskInProgress = SelfReferencingFuture(SearchApiTask(mCurrentResult))
+                    .startOnExecutor(TaskExecutors.getDefault())
+            }""",
+    """            override fun loadMoreResult() {
+                mTaskInProgress?.let { return }
+                mTaskInProgress = SelfReferencingFuture(SearchApiTask(mCurrentResult, searchGeneration))
+                    .startOnExecutor(TaskExecutors.getDefault())
+            }""",
+    "load more generation"
+)
+source = replace_once(
+    source,
+    """                if (mCurrentPlatform == it) return@setSpinnerListener
+                mCurrentPlatform = it
+                search()""",
+    """                if (mCurrentPlatform == it) return@setSpinnerListener
+                mCurrentPlatform = it
+                if (!suppressFilterSearch) search()""",
+    "platform spinner suppression"
 )
 source = replace_once(
     source,
@@ -211,12 +236,14 @@ source = replace_once(
         setLoadingLayout(true)
         binding.recyclerView.scrollToPosition(0)
 
+        searchGeneration += 1
+        val generation = searchGeneration
         mTaskInProgress?.cancel(true)
         mTaskInProgress = null
         mCurrentResult = null
         mLastPage = false
         mInfoAdapter.setItems(MOD_ITEMS_EMPTY)
-        mTaskInProgress = SelfReferencingFuture(SearchApiTask(null))
+        mTaskInProgress = SelfReferencingFuture(SearchApiTask(null, generation))
             .startOnExecutor(TaskExecutors.getDefault())
     }""",
     "fresh search lifecycle"
@@ -237,6 +264,7 @@ source = replace_once(
 
     override fun onDestroyView() {
         searchHandler.removeCallbacks(searchDebounce)
+        searchGeneration += 1
         mTaskInProgress?.cancel(true)
         mTaskInProgress = null
         super.onDestroyView()
@@ -245,7 +273,30 @@ source = replace_once(
 )
 source = replace_once(
     source,
-    """                    mInfoAdapter.setItems(MOD_ITEMS_EMPTY)
+    """    private inner class SearchApiTask(
+        private val mPreviousResult: SearchResult?
+    ) : SelfReferencingFuture.FutureInterface {""",
+    """    private inner class SearchApiTask(
+        private val mPreviousResult: SearchResult?,
+        private val generation: Int
+    ) : SelfReferencingFuture.FutureInterface {""",
+    "search task generation argument"
+)
+source = replace_once(
+    source,
+    """                    if (myFuture.isCancelled) return@runInUIThread
+                    mTaskInProgress = null""",
+    """                    if (myFuture.isCancelled || generation != searchGeneration || !isAdded || view == null) return@runInUIThread
+                    mTaskInProgress = null""",
+    "success stale result guard"
+)
+source = replace_once(
+    source,
+    """                    if (generation != searchGeneration || !isAdded || view == null) return@runInUIThread
+                    mTaskInProgress = null
+                    mCurrentResult = null
+                    mLastPage = true
+                    mInfoAdapter.setItems(MOD_ITEMS_EMPTY)
                     Logging.e("SearchTask", Tools.printToString(e))
                     if (e is PlatformNotSupportedException) {
                         onSearchError(ERROR_PLATFORM_NOT_SUPPORTED)
