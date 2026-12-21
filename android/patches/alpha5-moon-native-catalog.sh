@@ -42,6 +42,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Fully native Moon community library. Catalog data comes from the Moon API,
@@ -53,9 +54,16 @@ class MoonCatalogActivity : AppCompatActivity() {
         private const val BASE = "https://moon-launcher.pages.dev"
         private const val PREFS = "moon_catalog_ui"
         private const val PREF_CATEGORY = "last_category"
+        private const val CACHE_TTL_MS = 45_000L
     }
 
     private data class Category(val id: String, val title: String, val icon: String)
+    private data class CatalogSnapshot(
+        val items: List<JSONObject>,
+        val uploadEnabled: Boolean,
+        val uploadMessage: String,
+        val savedAt: Long
+    )
 
     private val categories = listOf(
         Category("", "Все", "✦"),
@@ -69,7 +77,10 @@ class MoonCatalogActivity : AppCompatActivity() {
         Category("customization", "Темы", "✧")
     )
 
-    private val io = Executors.newSingleThreadExecutor()
+    private val io = Executors.newFixedThreadPool(2)
+    private val requestSequence = AtomicInteger(0)
+    private val cacheLock = Any()
+    private val catalogCache = LinkedHashMap<String, CatalogSnapshot>()
     private val main = Handler(Looper.getMainLooper())
     private var selectedCategory = ""
     private var query = ""
@@ -234,6 +245,8 @@ class MoonCatalogActivity : AppCompatActivity() {
             layoutManager = GridLayoutManager(this@MoonCatalogActivity,
                 if (resources.configuration.screenWidthDp >= 720) 2 else 1)
             itemAnimator = null
+            setHasFixedSize(true)
+            setItemViewCacheSize(8)
         }
         adapter = CatalogAdapter { item -> downloadItem(item) }
         grid.adapter = adapter
@@ -268,55 +281,106 @@ class MoonCatalogActivity : AppCompatActivity() {
     }
 
     private fun loadCatalog() {
-        setLoading(true)
+        val requestId = requestSequence.incrementAndGet()
         val requestedCategory = selectedCategory
         val requestedQuery = query
+        val cacheKey = requestedCategory + "|" + requestedQuery
+        val cached = synchronized(cacheLock) {
+            catalogCache[cacheKey]?.takeIf {
+                System.currentTimeMillis() - it.savedAt <= CACHE_TTL_MS
+            }
+        }
+        setLoading(true)
+
+        // Show a recent result immediately while the network refresh runs.
+        if (cached != null) {
+            main.post {
+                if (requestId != requestSequence.get() || isFinishing || isDestroyed) return@post
+                applyCatalogSnapshot(cached, refreshing = true)
+            }
+        }
+
         io.execute {
+            if (requestId != requestSequence.get()) return@execute
+            var connection: HttpURLConnection? = null
             try {
                 val url = BASE + "/api/catalog?limit=60" +
                     (if (requestedCategory.isNotEmpty()) "&type=" + enc(requestedCategory) else "") +
                     (if (requestedQuery.isNotEmpty()) "&q=" + enc(requestedQuery) else "")
-                val connection = URL(url).openConnection() as HttpURLConnection
-                connection.requestMethod = "GET"
-                connection.connectTimeout = 12_000
-                connection.readTimeout = 18_000
-                connection.setRequestProperty("Accept", "application/json")
-                connection.setRequestProperty("Cache-Control", "no-store")
-                val code = connection.responseCode
-                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                val activeConnection = URL(url).openConnection() as HttpURLConnection
+                connection = activeConnection
+                activeConnection.requestMethod = "GET"
+                activeConnection.connectTimeout = 10_000
+                activeConnection.readTimeout = 15_000
+                activeConnection.setRequestProperty("Accept", "application/json")
+                activeConnection.setRequestProperty("Cache-Control", "no-store")
+                val code = activeConnection.responseCode
+                val body = (if (code in 200..299) activeConnection.inputStream else activeConnection.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                connection.disconnect()
                 val data = JSONObject(body)
                 if (code !in 200..299 || (data.has("ok") && !data.optBoolean("ok"))) {
                     val message = data.optString("message").ifBlank { data.optString("error") }
                     throw IllegalStateException(message.ifBlank { "Каталог временно недоступен." })
                 }
+
                 val result = ArrayList<JSONObject>()
                 val array = data.optJSONArray("items") ?: org.json.JSONArray()
                 for (i in 0 until array.length()) array.optJSONObject(i)?.let(result::add)
                 val canUpload = data.optBoolean("upload_enabled", data.optBoolean("storage_available", false))
+                val uploadMessage = data.optString("upload_message").ifBlank {
+                    "Публикация отключена: Cloudflare R2 не привязан. Для включения нужен доступ Account → R2 Storage → Edit у токена CLOUDFLARE_API_TOKEN в GitHub Actions."
+                }
+                val snapshot = CatalogSnapshot(result, canUpload, uploadMessage, System.currentTimeMillis())
+
+                synchronized(cacheLock) {
+                    catalogCache[cacheKey] = snapshot
+                    while (catalogCache.size > 12) {
+                        val iterator = catalogCache.entries.iterator()
+                        if (iterator.hasNext()) {
+                            iterator.next()
+                            iterator.remove()
+                        } else break
+                    }
+                }
+
                 main.post {
-                    uploadEnabled = canUpload
-                    items.clear()
-                    items.addAll(result)
-                    adapter.submit(items)
+                    if (requestId != requestSequence.get() || isFinishing || isDestroyed) return@post
+                    applyCatalogSnapshot(snapshot)
                     setLoading(false)
-                    status.text = if (items.isEmpty()) "Пока нет материалов в этой категории. Попробуй другую категорию." else
-                        items.size.toString() + " материалов в библиотеке Moon"
-                    uploadNotice.visibility = if (uploadEnabled) View.GONE else View.VISIBLE
-                    uploadNotice.text = "Публикация временно отключена: файловое хранилище Moon ещё не подключено. Просмотр и скачивание доступны."
-                    publishButton.isEnabled = uploadEnabled
-                    publishButton.alpha = if (uploadEnabled) 1f else 0.48f
                 }
             } catch (error: Exception) {
                 main.post {
+                    if (requestId != requestSequence.get() || isFinishing || isDestroyed) return@post
                     setLoading(false)
-                    status.text = error.message ?: "Не удалось загрузить каталог."
-                    uploadNotice.visibility = View.VISIBLE
-                    uploadNotice.text = "Не удалось связаться с каталогом Moon. Проверь подключение и нажми обновить."
+                    if (cached != null) {
+                        applyCatalogSnapshot(cached)
+                        status.text = "Показан сохранённый список · сервер временно недоступен"
+                    } else {
+                        status.text = error.message ?: "Не удалось загрузить каталог."
+                        uploadNotice.visibility = View.VISIBLE
+                        uploadNotice.text = "Не удалось связаться с каталогом Moon. Проверь подключение и нажми обновить."
+                    }
                 }
+            } finally {
+                connection?.disconnect()
             }
         }
+    }
+
+    private fun applyCatalogSnapshot(snapshot: CatalogSnapshot, refreshing: Boolean = false) {
+        uploadEnabled = snapshot.uploadEnabled
+        items.clear()
+        items.addAll(snapshot.items)
+        adapter.submit(snapshot.items)
+        status.text = when {
+            snapshot.items.isEmpty() -> "Пока нет материалов в этой категории. Попробуй другую категорию."
+            refreshing -> snapshot.items.size.toString() + " материалов · обновляем…"
+            else -> snapshot.items.size.toString() + " материалов в библиотеке Moon"
+        }
+        uploadNotice.visibility = if (uploadEnabled) View.GONE else View.VISIBLE
+        uploadNotice.text = if (uploadEnabled) "" else snapshot.uploadMessage
+        publishButton.isEnabled = uploadEnabled
+        publishButton.alpha = if (uploadEnabled) 1f else 0.48f
     }
 
     private fun startPublish() {
@@ -605,6 +669,7 @@ class MoonCatalogActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         main.removeCallbacks(searchRunnable)
+        requestSequence.incrementAndGet()
         io.shutdownNow()
         super.onDestroy()
     }
