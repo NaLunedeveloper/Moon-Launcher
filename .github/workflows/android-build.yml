@@ -1,5 +1,6 @@
 name: Moon Launcher Android
 # Alpha 16 integrates the verified Moon asset pack; Alpha 15 Modrinth-only search and public authenticated Catalog publishing are retained. Prior alpha tags are never overwritten.
+# Alpha 23 adds responsive Moon Catalog layouts for portrait phones and landscape tablets.
 
 on:
   workflow_dispatch:
