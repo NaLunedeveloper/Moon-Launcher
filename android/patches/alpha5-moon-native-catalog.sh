@@ -212,10 +212,10 @@ class MoonCatalogActivity : AppCompatActivity() {
         categoryScroll.addView(categoryRow)
         root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(48)))
 
-        uploadNotice = text("", 11f, 0xFFFFD49A.toInt(), false).apply {
+        uploadNotice = text("", 11f, 0xFFC9C2E8.toInt(), false).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             visibility = View.GONE
-            background = gradient(0xFF302316.toInt(), 0xFF251B20.toInt(), 10)
+            background = gradient(0xFF201D37.toInt(), 0xFF171A30.toInt(), 10)
         }
         root.addView(uploadNotice, LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(12), dp(3), dp(12), dp(4))
