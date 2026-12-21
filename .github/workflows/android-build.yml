@@ -642,7 +642,7 @@ jobs:
           grep -q 'linkPublishEnabled' "$JAVA/ui/activity/MoonCatalogActivity.kt"
           grep -q 'preparePublishLink' "$JAVA/ui/activity/MoonCatalogActivity.kt"
           grep -q 'link_publish_enabled' $MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js
-          grep -q 'safeExternalUrl' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'safeExternalUrl' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
           test -s $MOON_WEBSITE_SOURCE/site-overlay/owner-flow/0007_moon_catalog_external_links.sql
           RESOURCE="$JAVA/ui/fragment/download/resource/AbstractResourceDownloadFragment.kt"
           MOD="$JAVA/ui/fragment/download/resource/ModDownloadFragment.kt"
@@ -659,15 +659,15 @@ jobs:
           ! grep -q 'CURSEFORGE_API_KEY_MISSING' "$RESOURCE"
           grep -q 'getCFApiKey = { "DUMMY" }' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/build.gradle.kts"
           grep -q 'NaLunedeveloper/Moon-Launcher' "$URLS"
-          grep -q 'a.username LIKE ?' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
-          grep -q 'c.minecraft_version LIKE ?' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'a.username LIKE ?' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
+          grep -q 'c.minecraft_version LIKE ?' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
           grep -q 'AbortController' $MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.html
-          grep -q 'loadSequence' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
-          grep -q 'async function sessionIsValid' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
-          grep -q 'await sessionIsValid()' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
-          grep -q 'Any authenticated Moon Account user can submit' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
-          ! grep -qi 'curseforge' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
-          ! grep -q 'CLOUDFLARE_API_TOKEN' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'loadSequence' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.html"
+          grep -q 'async function sessionIsValid' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.html"
+          grep -q 'await sessionIsValid()' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.html"
+          grep -q 'Any authenticated Moon Account user can submit' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
+          ! grep -qi 'curseforge' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
+          ! grep -q 'CLOUDFLARE_API_TOKEN' "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
           echo "Modrinth-only search and hidden provider selector are wired."
           echo "Moon Catalog publishing works with authenticated bearer-token or cookie sessions; admin moderation stays protected."
           
