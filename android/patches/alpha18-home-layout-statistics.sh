@@ -10,6 +10,7 @@ ACTIVITY_LAYOUT="$RES/layout/activity_launcher.xml"
 LAUNCHER_ACTIVITY="$JAVA/net/kdt/pojavlaunch/LauncherActivity.java"
 STATS_KT="$JAVA/com/movtery/zalithlauncher/ui/subassembly/account/MoonPlayStats.kt"
 GRADLE="$MODULE/build.gradle.kts"
+PROPERTIES="$MODULE/gradle.properties"
 
 for file in "$HOME_LAYOUT" "$ACTIVITY_LAYOUT" "$LAUNCHER_ACTIVITY" "$STATS_KT" "$GRADLE"; do
   test -s "$file" || { echo "Required Alpha 18 source is missing: $file" >&2; exit 1; }
@@ -665,6 +666,43 @@ if dependency not in gradle:
         raise SystemExit("Cannot locate the end of the Android dependencies block.")
     gradle = gradle[:block_end] + "\n" + dependency + gradle[block_end:]
 gradle_path.write_text(gradle, encoding="utf-8")
+
+# Bump Alpha 17 to Alpha 18 after the original Alpha 17 patch has run.
+properties_path = Path(sys.argv[1]).parent / "gradle.properties"
+properties = properties_path.read_text(encoding="utf-8")
+def set_property(text: str, key: str, value: str) -> str:
+    pattern = re.compile(rf'(?m)^{re.escape(key)}=.*
+# right-hand stage above the existing bottom play dock.
+home = home_path.read_text(encoding="utf-8")
+_, _, stats_tag = find_tag(home, "moon_play_stats")
+_, _, brand_tag = find_tag(home, "moon_home_brand")
+for token in (
+    'app:layout_constraintTop_toTopOf="parent"',
+    'app:layout_constraintBottom_toTopOf="@id/moon_home_brand"'
+):
+    if token not in stats_tag:
+        raise SystemExit("StatsCard is missing its non-overlapping top/banner constraints.")
+for token in (
+    'app:layout_constraintTop_toBottomOf="@id/moon_play_stats"',
+    'app:layout_constraintBottom_toTopOf="@id/moon_play_dock"'
+):
+    if token not in brand_tag:
+        raise SystemExit("Moon banner is not constrained below StatsCard and above the play dock.")
+
+print("Alpha 18 home screen: top toolbar catalogs, separated stats card, and banner row applied.")
+print("Preferences DataStore playtime: total, today, Monday-to-today week, last launch, and crash recovery heartbeat.")
+PY
+
+echo "Moon Launcher Alpha 18 home layout and statistics patch applied."
+)
+    updated, count = pattern.subn(f"{key}={value}", text)
+    if count != 1:
+        raise SystemExit(f"Expected one {key} in gradle.properties, found {count}.")
+    return updated
+
+properties = set_property(properties, "launcher_version_code", "1069")
+properties = set_property(properties, "launcher_version_name", "0.5.0-alpha18")
+properties_path.write_text(properties, encoding="utf-8")
 
 # Check that the generated layout points the banner below stats and into the free
 # right-hand stage above the existing bottom play dock.
