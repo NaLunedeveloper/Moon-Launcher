@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -345,6 +345,44 @@ jobs:
           grep -Fxq 'launcher_version_name=0.5.0-alpha17' android/source/ZalithLauncher/gradle.properties
           echo "The Russian play button is visible, and the original LaunchGameEvent click handler is preserved."
 
+      - name: Apply Alpha 18 responsive home layout and DataStore play statistics
+        shell: bash
+        run: bash android/patches/alpha18-home-layout-statistics.sh
+
+      - name: Verify Alpha 18 catalogs, StatsCard and DataStore tracking
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          RES="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res"
+          HOME="$RES/layout/fragment_launcher.xml"
+          TOP="$RES/layout/activity_launcher.xml"
+          STATS="$RES/layout/moon_stats_card.xml"
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java"
+          ACTIVITY="$JAVA/net/kdt/pojavlaunch/LauncherActivity.java"
+          REPO="$JAVA/com/movtery/zalithlauncher/ui/subassembly/account/MoonPlayStats.kt"
+          test -s "$RES/drawable/moon_top_catalog_button.xml"
+          test -s "$STATS"
+          grep -q 'moon_top_mod_catalog_button' "$TOP"
+          grep -q 'moon_top_catalog_button' "$TOP"
+          grep -q 'moon_top_mod_catalog_label' "$TOP"
+          grep -q 'moon_top_catalog_label' "$TOP"
+          grep -q 'layout="@layout/moon_stats_card"' "$HOME"
+          grep -q 'moon_today_play_time' "$STATS"
+          grep -q 'moon_week_play_time' "$STATS"
+          grep -q 'layout_constraintBottom_toTopOf="@id/moon_home_brand"' "$HOME"
+          grep -q 'layout_constraintTop_toBottomOf="@id/moon_play_stats"' "$HOME"
+          grep -q 'moonTopModCatalogButton.setOnClickListener' "$ACTIVITY"
+          grep -q 'moonTopCatalogButton.setOnClickListener' "$ACTIVITY"
+          grep -q 'screenWidthDp < 760' "$ACTIVITY"
+          grep -q 'preferencesDataStore' "$REPO"
+          grep -q 'active_heartbeat_ms' "$REPO"
+          grep -q 'recordSegment' "$REPO"
+          grep -q 'mondayWeekTotal' "$REPO"
+          grep -q 'androidx.datastore:datastore-preferences:1.1.1' android/source/ZalithLauncher/build.gradle.kts
+          grep -Fxq 'launcher_version_code=1069' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha18' android/source/ZalithLauncher/gradle.properties
+          echo "Top-bar catalog actions, non-overlapping StatsCard, localized daily/weekly statistics and crash-recovery DataStore verified."
+
       - name: Verify Alpha 11 Moon UI evolution
         shell: bash
         run: |
@@ -404,13 +442,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 17 version
+      - name: Verify Moon Launcher Alpha 18 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1068' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha17' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha17 with the restored Moon play button."
+          grep -Fxq 'launcher_version_code=1069' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha18' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha18 with responsive catalogs and DataStore playtime statistics."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -696,24 +734,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 17 release
+      - name: Publish Moon Launcher Alpha 18 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha17"
+          TAG="v0.5.0-alpha18"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha17 — restores a clear, large purple-gradient PLAY button on the home screen with a white play icon, ripple feedback and the Russian label ИГРАТЬ. Keeps the original play_button view and its existing LaunchGameEvent action, so tapping it launches the selected Minecraft version directly. Includes the Alpha 16 Moon asset pack. ARM64 debug prerelease."
+          notes="Moon Launcher 0.5.0-alpha18 — home screen layout update: moves Mods and Moon Catalog shortcuts into the top bar beside the account/settings controls, collapses them to icon-only buttons on narrow landscape windows, removes the oversized lower catalog shortcuts, and places the playtime StatsCard in its own row above the Moon banner. Adds Preferences DataStore-backed total, today, Monday-to-date weekly playtime and last-launch values. Game sessions are recorded at the existing preLaunch handoff, finalized on launcher resume, and checkpointed every 10 seconds for crash/process-death recovery. Includes the Alpha 16 art pack and Alpha 17 play button. ARM64 debug prerelease."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha17 — Play Button Fix" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha18 — Home Layout & Playtime" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha17 — Play Button Fix" \
+              --title "Moon Launcher 0.5.0-alpha18 — Home Layout & Playtime" \
               --prerelease \
               --notes "$notes"
           fi
