@@ -295,15 +295,16 @@ else:
 
 # Use the new owner portrait on the About page while keeping app branding in the actual launcher icon.
 about_path = res.parents[1] / "java" / "com" / "movtery" / "zalithlauncher" / "ui" / "fragment" / "about" / "AboutInfoPageFragment.kt"
-if about_path.exists():
-    about = about_path.read_text(encoding="utf-8")
-    old_creator = 'resources.getDrawable(R.mipmap.ic_launcher, requireContext().theme),\n                "NaLune",'
-    new_creator = 'resources.getDrawable(R.drawable.moon_avatar_nalune, requireContext().theme),\n                "NaLune",'
-    if old_creator in about:
-        about = about.replace(old_creator, new_creator, 1)
-    elif 'R.drawable.moon_avatar_nalune' not in about:
-        raise SystemExit("NaLune creator entry was not found in About page.")
-    about_path.write_text(about, encoding="utf-8")
+if not about_path.exists():
+    raise SystemExit(f"Moon About source was not generated: {about_path}")
+about = about_path.read_text(encoding="utf-8")
+old_creator = 'resources.getDrawable(R.mipmap.ic_launcher, requireContext().theme),\n                "NaLune",'
+new_creator = 'resources.getDrawable(R.drawable.moon_avatar_nalune, requireContext().theme),\n                "NaLune",'
+if old_creator in about:
+    about = about.replace(old_creator, new_creator, 1)
+elif 'R.drawable.moon_avatar_nalune' not in about:
+    raise SystemExit("NaLune creator entry was not found in About page.")
+about_path.write_text(about, encoding="utf-8")
 
 # Use the supplied installer button artwork and retain its existing click handler.
 install_path = res / "layout" / "fragment_install_game.xml"
@@ -329,16 +330,6 @@ props = re.sub(r"(?m)^launcher_version_code=.*$", "launcher_version_code=1067", 
 props = re.sub(r"(?m)^launcher_version_name=.*$", "launcher_version_name=0.5.0-alpha16", props)
 properties.write_text(props, encoding="utf-8")
 
-# Verify the app manifest requests the replacement density/adaptive launcher icons.
-manifest_path = res / "xml" / "_moon_asset_manifest_placeholder.xml"
-manifest_path.parent.mkdir(parents=True, exist_ok=True)
-manifest_path.write_text(
-    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-    "<resources>\n"
-    "    <string name=\"moon_asset_pack_version\">alpha16</string>\n"
-    "</resources>\n",
-    encoding="utf-8"
-)
 print("Replaced launcher logo, app icons, top profile badge, navigation/category icons, hero art, catalog banner, creator portrait and installer/play buttons.")
 PY
 
