@@ -668,7 +668,7 @@ if dependency not in gradle:
 gradle_path.write_text(gradle, encoding="utf-8")
 
 # Bump Alpha 17 to Alpha 18 after the original Alpha 17 patch has run.
-properties_path = Path(sys.argv[1]).parent / "gradle.properties"
+properties_path = gradle_path.parent / "gradle.properties"
 properties = properties_path.read_text(encoding="utf-8")
 def set_property(text: str, key: str, value: str) -> str:
     pattern = re.compile(rf'(?m)^{re.escape(key)}=.*
