@@ -205,7 +205,6 @@ def add_string(path: Path, name: str, value: str) -> None:
 
 add_string(ru_path, "moon_admin_console", "Защищённая консоль Moon")
 add_string(ru_path, "moon_admin_console_short", "КОНСОЛЬ")
-add_string(ru_path, "ru_unused_placeholder", "") if False else None
 add_string(ru_path, "moon_verified_role", "Подтверждённая роль Moon Account")
 add_string(en_path, "moon_admin_console", "Protected Moon Admin Console")
 add_string(en_path, "moon_admin_console_short", "CONSOLE")
