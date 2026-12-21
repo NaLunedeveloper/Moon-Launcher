@@ -412,20 +412,26 @@ jobs:
         run: |
           set -Eeuo pipefail
           HOME_LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/fragment_launcher.xml"
+          STATS_LAYOUT="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/moon_stats_card.xml"
           JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java"
           STATS="$JAVA/com/movtery/zalithlauncher/ui/subassembly/account/MoonPlayStats.kt"
           MENU="$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
           ACTIVITY="$JAVA/net/kdt/pojavlaunch/LauncherActivity.java"
           grep -q 'moon_play_stats' "$HOME_LAYOUT"
-          grep -q 'moon_total_play_time' "$HOME_LAYOUT"
-          grep -q 'moon_last_played_at' "$HOME_LAYOUT"
-          grep -q 'layout_constraintVertical_bias="0.48"' "$HOME_LAYOUT"
+          grep -q 'moon_total_play_time' "$STATS_LAYOUT"
+          grep -q 'moon_today_play_time' "$STATS_LAYOUT"
+          grep -q 'moon_week_play_time' "$STATS_LAYOUT"
+          grep -q 'moon_last_played_at' "$STATS_LAYOUT"
+          grep -q 'preferencesDataStore' "$STATS"
+          grep -q 'active_heartbeat_ms' "$STATS"
+          grep -q 'recordSegment' "$STATS"
+          grep -q 'mondayWeekTotal' "$STATS"
           grep -q 'dd.MM.yyyy · HH:mm' "$STATS"
           grep -q 'MoonPlayStats.refresh(binding.getRoot())' "$MENU"
           grep -q 'MoonPlayStats.beginSession(this)' "$ACTIVITY"
           grep -q 'MoonPlayStats.finishSession(this)' "$ACTIVITY"
           grep -q 'launchTrackedGame(version)' "$ACTIVITY"
-          echo "Compact right-side playtime and local date/time stats are wired to the game launch lifecycle."
+          echo "DataStore-backed total, today, weekly and last-launch stats are wired to the Minecraft session lifecycle."
 
       - name: Verify Moon landscape screens and responsive catalogue
         shell: bash
