@@ -330,7 +330,7 @@ class MoonCatalogActivity : AppCompatActivity() {
                 val canUpload = data.optBoolean("upload_enabled", data.optBoolean("storage_available", false))
                 val canPublishLink = data.optBoolean("link_publish_enabled", true)
                 val uploadMessage = data.optString("upload_message").ifBlank {
-                    "Файловое хранилище R2 ещё не подключено. Пока можно публиковать ссылки на Modrinth, CurseForge, GitHub, MediaFire и Dropbox. Для прямой загрузки файлов нужен доступ Account → R2 Storage → Edit у CLOUDFLARE_API_TOKEN."
+                    "Прямая загрузка файлов пока отключена. Но можно отправлять ссылки на проекты Modrinth, CurseForge, GitHub, MediaFire и Dropbox — они появятся в каталоге после проверки модератором."
                 }
                 val snapshot = CatalogSnapshot(result, canUpload, canPublishLink, uploadMessage, System.currentTimeMillis())
 
@@ -375,7 +375,7 @@ class MoonCatalogActivity : AppCompatActivity() {
         items.addAll(snapshot.items)
         adapter.submit(snapshot.items)
         status.text = when {
-            snapshot.items.isEmpty() -> "Пока нет одобренных материалов. Добавь ссылку или выбери другую категорию."
+            snapshot.items.isEmpty() -> if (query.isNotBlank()) "По запросу «$query» ничего не найдено. Попробуй другое название, версию или категорию." else "Пока нет одобренных материалов. Опубликуй ссылку — после проверки она появится здесь."
             refreshing -> snapshot.items.size.toString() + " материалов · обновляем…"
             else -> snapshot.items.size.toString() + " материалов в библиотеке Moon"
         }
