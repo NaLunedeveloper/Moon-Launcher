@@ -130,9 +130,9 @@ async function listItems(url, env, user) {
   }
   if (search) {
     sql += "AND (c.title LIKE ? OR c.description LIKE ? OR c.tags_json LIKE ? " +
-      "OR c.version LIKE ? OR c.minecraft_version LIKE ? OR c.source_launcher LIKE ? OR c.file_name LIKE ?) ";
+      "OR c.version LIKE ? OR c.minecraft_version LIKE ? OR c.source_launcher LIKE ? OR c.file_name LIKE ? OR a.username LIKE ?) ";
     const pattern = "%" + search + "%";
-    values.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+    values.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern, pattern);
   }
   sql += "ORDER BY c.created_at DESC LIMIT ?";
   values.push(limit);
