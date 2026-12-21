@@ -67,6 +67,32 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   let loadSequence = 0, activeLoad = null;
   const token = () => sessionStorage.getItem('moonAccessToken') || '';
   const headers = () => token() ? {Authorization:'Bearer '+token()} : {};
+  async function sessionIsValid() {
+    const readSession = async useBearer => {
+      const requestHeaders = useBearer ? headers() : {};
+      const response = await fetch('/api/auth/me', {
+        headers:requestHeaders, credentials:'same-origin', cache:'no-store'
+      });
+      const data = await response.json();
+      return {response, data};
+    };
+    try {
+      let result = await readSession(Boolean(token()));
+      // A stale local bearer token must not mask a valid HttpOnly Moon Account cookie.
+      if ((!result.response.ok || result.data.authenticated !== true) && token()) {
+        result = await readSession(false);
+        if (result.response.ok && result.data.authenticated === true) {
+          sessionStorage.removeItem('moonAccessToken');
+        }
+      }
+      isModerator = Boolean(result.data.authenticated && result.data.user && result.data.user.permissions && result.data.user.permissions.admin_console);
+      document.getElementById('moderationTab').hidden = !isModerator;
+      return result.response.ok && result.data.authenticated === true && Boolean(result.data.user);
+    } catch {
+      document.getElementById('moderationTab').hidden = true;
+      return false;
+    }
+  }
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const size = value => value < 1024*1024 ? (value/1024).toFixed(0)+' КБ' : (value/1024/1024).toFixed(1)+' МБ';
   function card(item) {
@@ -119,8 +145,8 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
       if (requestId === loadSequence && activeLoad === controller) activeLoad = null;
     }
   }
-  document.getElementById('publish').addEventListener('click',() => {
-    if (!token()) { location.href='/account/'; return; }
+  document.getElementById('publish').addEventListener('click',async () => {
+    if (!(await sessionIsValid())) { location.href='/account/'; return; }
     panel.classList.toggle('open');
     if (panel.classList.contains('open')) panel.scrollIntoView({behavior:'smooth',block:'start'});
   });
@@ -132,7 +158,7 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   }));
   items.addEventListener('click', async event => {
     const button = event.target.closest('[data-review]');
-    if (!button || !token()) return;
+    if (!button || !(await sessionIsValid()) || !isModerator) return;
     button.disabled = true;
     try {
       const response = await fetch('/api/catalog/'+encodeURIComponent(button.dataset.id)+'/moderate', {
@@ -162,15 +188,12 @@ main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}.top{
   }
   typeInput.addEventListener('change', updateFileAccept);
   updateFileAccept();
-  fetch('/api/auth/me',{headers:headers(),credentials:'same-origin'}).then(r=>r.json()).then(data=>{
-    isModerator = Boolean(data.authenticated && data.user && data.user.permissions && data.user.permissions.admin_console);
-    document.getElementById('moderationTab').hidden = !isModerator;
-  }).catch(()=>{});
+  sessionIsValid();
   search.addEventListener('input',() => {clearTimeout(timer);timer=setTimeout(load,250);});
   sortType.addEventListener('change',load);
   form.addEventListener('submit',async event => {
     event.preventDefault();
-    if (!token()) {location.href='/account/';return;}
+    if (!(await sessionIsValid())) {location.href='/account/';return;}
     const button=form.querySelector('button[type=submit]');
     button.disabled=true; status.textContent='Загружаем файл и отправляем на модерацию…';
     const data=new FormData(form);

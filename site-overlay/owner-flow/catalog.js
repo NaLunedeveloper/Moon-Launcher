@@ -38,7 +38,7 @@ const normalizeType = value => TYPE_ALIASES.get(value) || value;
 const ALLOWED_EXTERNAL_HOST = hostname => {
   const host = String(hostname || "").toLowerCase();
   return [
-    "modrinth.com", "curseforge.com", "forgecdn.net", "github.com",
+    "modrinth.com", "github.com",
     "githubusercontent.com", "mediafire.com", "dropbox.com"
   ].some(root => host === root || host.endsWith("." + root)) || host === "drive.google.com";
 };
@@ -145,9 +145,10 @@ async function listItems(url, env, user) {
     storage_available: storageAvailable,
     upload_enabled: storageAvailable,
     link_publish_enabled: true,
-    upload_message: storageAvailable ? "" : "Прямая загрузка файлов пока отключена. Но можно отправлять ссылки на проекты Modrinth, CurseForge, GitHub, MediaFire и Dropbox — они появятся в каталоге после проверки модератором."
+    upload_message: storageAvailable ? "" : "Прямая загрузка файлов пока отключена. Но можно отправлять ссылки на проекты Modrinth, GitHub, MediaFire и Dropbox — они появятся в каталоге после проверки модератором."
   }, 200, publicList ? { "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=60" } : {});
 }
+// Any authenticated Moon Account user can submit; only catalog moderation is restricted to owner/admin.
 async function uploadItem(request, env, user) {
   if (!user) return json({ error: "auth_required", message: "Войди в Moon Account, чтобы публиковать материалы." }, 401);
   const length = Number(request.headers.get("Content-Length") || 0);
@@ -169,7 +170,7 @@ async function uploadItem(request, env, user) {
     return json({ error: "missing_source", message: "Выбери файл или добавь HTTPS-ссылку на проект/файл с поддерживаемой платформы." }, 400);
   }
   if (file && !env.CATALOG_FILES) {
-    return json({ error: "catalog_storage_unavailable", message: "Прямая загрузка файлов пока недоступна: Cloudflare R2 не привязан. Сейчас можно опубликовать ссылку на Modrinth, CurseForge, GitHub, MediaFire или Dropbox." }, 503);
+    return json({ error: "catalog_storage_unavailable", message: "Прямая загрузка файлов пока недоступна: Cloudflare R2 не привязан. Сейчас можно опубликовать ссылку на Modrinth, GitHub, MediaFire или Dropbox." }, 503);
   }
   if (file && file.size > MAX_FILE_BYTES) {
     return json({ error: "file_too_large", message: "Максимальный размер файла — 100 МБ." }, 413);

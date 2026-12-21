@@ -1,10 +1,10 @@
 name: Moon Launcher Android
-# Alpha 14 search reliability and Moon Catalog fixes; prior alpha tags are never overwritten.
+# Alpha 15 removes CurseForge and fixes Moon Catalog publishing for all signed-in users; prior alpha tags are never overwritten.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -27,7 +27,6 @@ jobs:
       ZALITH2_COMMIT: 51ad6fb6981445d9af6f782fcb96cae70f48bc89
       FCL_COMMIT: 599cf8df6e7e23f029e9d038fded0d25765aca42
       OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
-      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
 
     steps:
       - name: Checkout Moon Launcher
@@ -213,13 +212,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 14 version
+      - name: Verify Moon Launcher Alpha 15 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1065' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha14' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha14."
+          grep -Fxq 'launcher_version_code=1066' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha15' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha15."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -285,9 +284,13 @@ jobs:
         shell: bash
         run: bash android/patches/alpha10-moon-ui-evolution.sh
 
-      - name: Fix Modrinth and CurseForge mod search reliability
+      - name: Fix Modrinth mod search reliability
         shell: bash
         run: bash android/patches/alpha14-search-reliability.sh
+
+      - name: Remove CurseForge from Moon Launcher
+        shell: bash
+        run: bash android/patches/alpha15-no-curseforge.sh
 
       - name: Verify Alpha 11 Moon UI evolution
         shell: bash
@@ -348,13 +351,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 14 version
+      - name: Verify Moon Launcher Alpha 15 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1065' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha14' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha14."
+          grep -Fxq 'launcher_version_code=1066' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha15' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha15."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -512,7 +515,7 @@ jobs:
           grep -q 'modpack' "$API"
           echo "Moon Catalog list, category aliases, uploads and download routes match the Cloudflare API contract."
 
-      - name: Verify separate Modrinth, CurseForge and Moon Community catalogs
+      - name: Verify Modrinth-only search and Moon Community publishing
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -525,13 +528,11 @@ jobs:
           test -s "$JAVA/ui/fragment/download/resource/ModDownloadFragment.kt"
           test -s "$JAVA/ui/fragment/download/resource/AbstractResourceDownloadFragment.kt"
           test -s "$JAVA/feature/download/platform/modrinth/ModrinthModHelper.kt"
-          test -s "$JAVA/feature/download/platform/curseforge/CurseForgeModHelper.kt"
           grep -q 'moon_mod_catalog_button' "$HOME"
           grep -q 'moon_catalog_button' "$HOME"
           grep -q 'DownloadFragment.class' "$MENU"
           grep -q 'moonNavMods.setOnClickListener' "$ACTIVITY"
           grep -q 'Platform.MODRINTH' "$JAVA/feature/download/platform/modrinth/ModrinthModHelper.kt"
-          grep -q 'Platform.CURSEFORGE' "$JAVA/feature/download/platform/curseforge/CurseForgeModHelper.kt"
           grep -q 'linkPublishEnabled' "$JAVA/ui/activity/MoonCatalogActivity.kt"
           grep -q 'preparePublishLink' "$JAVA/ui/activity/MoonCatalogActivity.kt"
           grep -q 'link_publish_enabled' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
@@ -539,7 +540,6 @@ jobs:
           test -s "$GITHUB_WORKSPACE/site-overlay/owner-flow/0007_moon_catalog_external_links.sql"
           RESOURCE="$JAVA/ui/fragment/download/resource/AbstractResourceDownloadFragment.kt"
           MOD="$JAVA/ui/fragment/download/resource/ModDownloadFragment.kt"
-          CURSE="$JAVA/feature/download/platform/curseforge/CurseForgeHelper.kt"
           URLS="$JAVA/utils/path/UrlManager.kt"
           grep -q 'searchDebounce' "$RESOURCE"
           grep -q 'searchGeneration' "$RESOURCE"
@@ -548,15 +548,22 @@ jobs:
           grep -q 'mFilters.category != it' "$RESOURCE"
           grep -q 'mFilters.modloader != selected' "$RESOURCE"
           grep -q 'Platform.MODRINTH' "$MOD"
-          grep -q 'CURSEFORGE_API_KEY_MISSING' "$CURSE"
+          grep -q 'mPlatformAdapter.setItems(listOf(Platform.MODRINTH))' "$RESOURCE"
+          grep -q 'platformLayout.visibility = View.GONE' "$RESOURCE"
+          ! grep -q 'CURSEFORGE_API_KEY_MISSING' "$RESOURCE"
+          grep -q 'getCFApiKey = { "DUMMY" }' "$GITHUB_WORKSPACE/android/source/ZalithLauncher/build.gradle.kts"
           grep -q 'NaLunedeveloper/Moon-Launcher' "$URLS"
           grep -q 'a.username LIKE ?' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
           grep -q 'c.minecraft_version LIKE ?' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
           grep -q 'AbortController' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
           grep -q 'loadSequence' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
+          grep -q 'async function sessionIsValid' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
+          grep -q 'await sessionIsValid()' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
+          grep -q 'Any authenticated Moon Account user can submit' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          ! grep -qi 'curseforge' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
           ! grep -q 'CLOUDFLARE_API_TOKEN' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
-          echo "Search filters, Modrinth default, CurseForge key diagnostics and Moon Catalog search are wired."
-          echo "Main Modrinth/CurseForge downloader and separate Moon community library are wired."
+          echo "Modrinth-only search and hidden provider selector are wired."
+          echo "Moon Catalog publishing works with authenticated bearer-token or cookie sessions; admin moderation stays protected."
           
       - name: Verify all built-in renderers and ARM64 libraries
         shell: bash
@@ -636,24 +643,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 14 release
+      - name: Publish Moon Launcher Alpha 15 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha14"
+          TAG="v0.5.0-alpha15"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha14 — Search Fixes. The native mod browser opens on Modrinth by default, where search works without a CurseForge key. Search-as-you-type is debounced; Minecraft version, mod loader, category, sort and provider changes run fresh searches, and stale responses cannot overwrite current results. CurseForge now reports a clear message when its required API key is missing. Moon Catalog search covers title, description, tags, Minecraft/game version, release version, source, filename and author; old responses are cancelled and empty results are explained. The R2 notice is now informational, not an error warning. Direct file uploads still need R2 permission; approved external links remain supported. ARM64 debug prerelease."
+          notes="Moon Launcher 0.5.0-alpha15 — Modrinth & Moon Catalog. CurseForge has been removed from the launcher search UI and no CurseForge API secret is needed. Mod searches use Modrinth only. All signed-in Moon Account users can submit Moon Catalog links; each submission goes to moderation and only owners/admins can approve it. Catalog web publishing now accepts valid Moon Account cookie sessions as well as bearer sessions. Direct file uploads remain unavailable until the R2 bucket is connected; external links are supported. ARM64 debug prerelease."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha14 — Search Fixes" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha15 — Modrinth & Moon Catalog" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha14 — Search Fixes" \
+              --title "Moon Launcher 0.5.0-alpha15 — Modrinth & Moon Catalog" \
               --prerelease \
               --notes "$notes"
           fi
