@@ -539,7 +539,7 @@ jobs:
           grep -q 'private var showMine = false' "$CATALOG"
           grep -q 'mine=1' "$CATALOG"
           grep -q 'Authorization", "Bearer "' "$CATALOG"
-          grep -q 'Твои публикации пока нет' "$CATALOG"
+          grep -q 'Твоих публикаций пока нет' "$CATALOG"
           grep -q 'На проверке у модератора Moon' "$CATALOG"
           grep -q 'setCatalogMode(true)' "$CATALOG"
           grep -q 'Раскладки' "$CATALOG"
