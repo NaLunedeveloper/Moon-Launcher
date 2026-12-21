@@ -47,6 +47,14 @@ def replace_attr(tag: str, prefix: str, name: str, value: str) -> str:
         return attr.sub(replacement, tag, count=1)
     return tag[:-2] + replacement + " />"
 
+def remove_attr(tag: str, prefix: str, name: str) -> str:
+    return re.sub(
+        rf'\\s+{re.escape(prefix)}:{re.escape(name)}="[^"]*"',
+        "",
+        tag,
+        count=1
+    )
+
 def find_tag(text: str, view_id: str) -> tuple[int, int, str]:
     pattern = re.compile(
         r'<[A-Za-z0-9_:.]+\b(?=[^>]*\bandroid:id="@\+id/' +
@@ -72,6 +80,7 @@ ru_entries = {
     "moon_stats_last_launch": "ПОСЛЕДНИЙ ЗАПУСК",
     "moon_stats_never": "Ещё не запускалась",
     "moon_stats_time_format": "%1$d ч %2$02d м",
+    "moon_stats_zero_time": "0 ч 00 м",
 }
 en_entries = {
     "moon_top_mod_catalog": "Mods",
@@ -83,6 +92,7 @@ en_entries = {
     "moon_stats_last_launch": "LAST LAUNCH",
     "moon_stats_never": "Not launched yet",
     "moon_stats_time_format": "%1$d h %2$02d m",
+    "moon_stats_zero_time": "0 h 00 m",
 }
 
 def add_strings(path: Path, entries: dict[str, str]) -> None:
@@ -150,7 +160,7 @@ stats_layout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_1sdp"
-                android:text="@string/moon_stats_time_format"
+                android:text="@string/moon_stats_zero_time"
                 android:textColor="#F4F0FF"
                 android:textSize="@dimen/_11ssp"
                 android:textStyle="bold" />
@@ -175,7 +185,7 @@ stats_layout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_1sdp"
-                android:text="@string/moon_stats_time_format"
+                android:text="@string/moon_stats_zero_time"
                 android:textColor="#F4F0FF"
                 android:textSize="@dimen/_9ssp"
                 android:textStyle="bold" />
@@ -200,7 +210,7 @@ stats_layout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_1sdp"
-                android:text="@string/moon_stats_time_format"
+                android:text="@string/moon_stats_zero_time"
                 android:textColor="#F4F0FF"
                 android:textSize="@dimen/_9ssp"
                 android:textStyle="bold" />
@@ -273,7 +283,7 @@ home = home[:stats_start] + stats_include + home[stats_end:]
 brand_start, brand_end, brand_tag = find_tag(home, "moon_home_brand")
 brand_tag = replace_attr(brand_tag, "android", "layout_height", "@dimen/_88sdp")
 brand_tag = replace_attr(brand_tag, "android", "scaleType", "centerCrop")
-brand_tag = replace_attr(brand_tag, "app", "layout_constraintTop_toTopOf", "parent") if 'app:layout_constraintTop_toTopOf="parent"' in brand_tag else brand_tag
+brand_tag = remove_attr(brand_tag, "app", "layout_constraintTop_toTopOf")
 brand_tag = replace_attr(brand_tag, "app", "layout_constraintTop_toBottomOf", "@id/moon_play_stats")
 brand_tag = replace_attr(brand_tag, "app", "layout_constraintBottom_toTopOf", "@id/moon_play_dock")
 brand_tag = replace_attr(brand_tag, "app", "layout_constraintVertical_bias", "0.0")
