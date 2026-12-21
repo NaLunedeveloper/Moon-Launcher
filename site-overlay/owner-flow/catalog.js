@@ -1,20 +1,39 @@
 import { getSessionUser, sameOrigin } from "../../_auth.js";
 
-const TYPES = new Set(["build", "resourcepack", "shaderpack", "mod", "layout", "customization"]);
+const TYPES = new Set(["build", "resourcepack", "shaderpack", "mod", "modpack", "layout", "skin", "customization", "other"]);
+const TYPE_ALIASES = new Map([
+  ["builds", "build"],
+  ["resource-packs", "resourcepack"],
+  ["shaders", "shaderpack"],
+  ["mods", "mod"],
+  ["modpacks", "modpack"],
+  ["layouts", "layout"],
+  ["skins", "skin"]
+]);
+const PUBLIC_CATEGORIES = {
+  build: "builds", resourcepack: "resource-packs", shaderpack: "shaders",
+  mod: "mods", modpack: "modpacks", layout: "layouts", skin: "skins",
+  customization: "customization", other: "other"
+};
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_JSON_BYTES = 1024 * 1024;
 const SAFE_EXTENSIONS = {
   build: new Set(["zip", "mrpack"]),
   resourcepack: new Set(["zip", "mcpack"]),
   shaderpack: new Set(["zip"]),
-  mod: new Set(["jar"]),
-  layout: new Set(["json"]),
-  customization: new Set(["json"])
+  mod: new Set(["jar", "zip"]),
+  modpack: new Set(["zip", "mrpack"]),
+  layout: new Set(["json", "zip"]),
+  skin: new Set(["png"]),
+  customization: new Set(["json", "zip"]),
+  other: new Set(["zip", "json", "png", "jpg", "webp"])
 };
 const MIME = {
   zip: "application/zip", mrpack: "application/octet-stream", mcpack: "application/zip",
-  jar: "application/java-archive", json: "application/json"
+  jar: "application/java-archive", json: "application/json", png: "image/png",
+  jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp"
 };
+const normalizeType = value => TYPE_ALIASES.get(value) || value;
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -39,11 +58,19 @@ function publicItem(row) {
   if (!row) return null;
   let tags = [];
   try { tags = JSON.parse(row.tags_json || "[]"); } catch { tags = []; }
+  const type = row.item_type;
+  const category = PUBLIC_CATEGORIES[type] || type;
+  const minecraftVersion = row.minecraft_version || "";
+  const extension = ext(row.file_name);
   return {
-    id: row.id, title: row.title, description: row.description, type: row.item_type,
-    version: row.version, minecraft_version: row.minecraft_version,
+    id: row.id, title: row.title, description: row.description,
+    type, category,
+    version: row.version, minecraft_version: minecraftVersion,
+    minecraft_versions: minecraftVersion,
     source_launcher: row.source_launcher, tags,
-    file_name: row.file_name, file_size: row.file_size, sha256: row.sha256,
+    file_name: row.file_name, file_size: row.file_size,
+    mime_type: MIME[extension] || "application/octet-stream",
+    sha256: row.sha256,
     downloads: row.download_count, created_at: row.created_at,
     author: row.author_name || "Moon user",
     status: row.status,
@@ -55,7 +82,8 @@ async function account(request, env) {
   return getSessionUser(request, env);
 }
 async function listItems(url, env, user) {
-  const type = url.searchParams.get("type") || "";
+  const requestedType = url.searchParams.get("type") || url.searchParams.get("category") || "";
+  const type = normalizeType(requestedType);
   const search = text(url.searchParams.get("q"), 80);
   const own = url.searchParams.get("mine") === "1";
   const pending = url.searchParams.get("pending") === "1";
@@ -73,7 +101,8 @@ async function listItems(url, env, user) {
   } else {
     sql += "c.status = 'approved' ";
   }
-  if (type && TYPES.has(type)) {
+  if (type && !TYPES.has(type)) return json({ ok: false, error: "invalid_type", message: "Категория каталога не распознана." }, 400);
+  if (type) {
     sql += "AND c.item_type = ? ";
     values.push(type);
   }
@@ -83,7 +112,13 @@ async function listItems(url, env, user) {
   }
   sql += "ORDER BY c.created_at DESC LIMIT 60";
   const result = await env.DB.prepare(sql).bind(...values).all();
-  return json({ items: (result.results || []).map(publicItem), storage_available: Boolean(env.CATALOG_FILES) });
+  const storageAvailable = Boolean(env.CATALOG_FILES);
+  return json({
+    ok: true,
+    items: (result.results || []).map(publicItem),
+    storage_available: storageAvailable,
+    upload_enabled: storageAvailable
+  });
 }
 async function uploadItem(request, env, user) {
   if (!user) return json({ error: "auth_required", message: "Войди в Moon Account, чтобы публиковать материалы." }, 401);
@@ -97,7 +132,7 @@ async function uploadItem(request, env, user) {
   if (!(file instanceof File) || file.size < 1 || file.size > MAX_FILE_BYTES) {
     return json({ error: "invalid_file", message: "Выбери файл размером до 100 МБ." }, 400);
   }
-  const itemType = text(form.get("type"), 24);
+  const itemType = normalizeType(text(form.get("type") || form.get("category"), 24));
   if (!TYPES.has(itemType)) return json({ error: "invalid_type" }, 400);
   const extension = ext(file.name);
   if (!SAFE_EXTENSIONS[itemType].has(extension)) {
@@ -110,7 +145,7 @@ async function uploadItem(request, env, user) {
   const description = text(form.get("description"), 1500);
   if (title.length < 3) return json({ error: "invalid_title", message: "Название должно содержать не менее 3 символов." }, 400);
   const version = text(form.get("version"), 32);
-  const minecraftVersion = text(form.get("minecraft_version"), 32);
+  const minecraftVersion = text(form.get("minecraft_version") || form.get("minecraft_versions"), 32);
   const sourceLauncher = text(form.get("source_launcher"), 32);
   let tags = [];
   try {
