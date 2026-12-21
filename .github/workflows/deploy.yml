@@ -96,6 +96,16 @@ jobs:
           cp site-overlay/owner-flow/moon-settings.html Moon-Launcher-Site/public/moon-settings/index.html
           cp site-overlay/owner-flow/account.js Moon-Launcher-Site/public/account/account.js
           echo "Creator role is granted only after Minecraft Services confirms the NaLune profile."
+          test -s site-overlay/assets/moon-space-background.webp.b64
+          mkdir -p Moon-Launcher-Site/public/assets
+          base64 --decode site-overlay/assets/moon-space-background.webp.b64 > Moon-Launcher-Site/public/assets/moon-space-background.webp
+          test "$(wc -c < Moon-Launcher-Site/public/assets/moon-space-background.webp)" -eq 28296
+          python3 - <<'PY'
+          from pathlib import Path
+          asset = Path("Moon-Launcher-Site/public/assets/moon-space-background.webp").read_bytes()
+          if asset[:4] != b"RIFF" or asset[8:12] != b"WEBP":
+              raise SystemExit("Moon website background is not a valid WebP file")
+          PY
           test -s Moon-Launcher-Site/public/index.html
           test -s Moon-Launcher-Site/migrations/0001_init.sql
           test -s Moon-Launcher-Site/functions/api/health.js
