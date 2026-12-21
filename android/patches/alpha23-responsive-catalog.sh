@@ -69,6 +69,7 @@ catalog = replace_once(
     "Moon Catalog hero image scale type"
 )
 catalog = replace_once(
+    catalog,
     "LinearLayout.LayoutParams(-1, dp(68)).apply {\n            bottomMargin = dp(8)",
     "LinearLayout.LayoutParams(-1, adaptiveDp(54, 72)).apply {\n            bottomMargin = adaptiveDp(5, 8)",
     "Moon Catalog responsive hero image height"
