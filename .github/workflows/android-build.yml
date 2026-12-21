@@ -195,13 +195,13 @@ jobs:
         shell: bash
         run: bash android/patches/prepare-moon-build.sh
 
-      - name: Verify Moon Launcher Alpha 11 version
+      - name: Verify Moon Launcher Alpha 12 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1062' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha11' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha11."
+          grep -Fxq 'launcher_version_code=1063' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha12' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha12."
 
       - name: Apply Alpha 2 version cache and UI performance improvements
         shell: bash
@@ -326,13 +326,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 11 version
+      - name: Verify Moon Launcher Alpha 12 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1062' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha11' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha11."
+          grep -Fxq 'launcher_version_code=1063' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha12' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha12."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -568,24 +568,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 11 release
+      - name: Publish Moon Launcher Alpha 12 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha11"
+          TAG="v0.5.0-alpha12"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha11 — Liquid Glass UI. The horizontal home screen gets a larger player column and stronger stats card. Moon live wallpaper now exposes independent switches for stars, glow and motion, in addition to the existing enable, style and intensity controls. The left-side 3D player, Moon navigation, native Catalog, Account, Settings, Ely.by skins and two-step version installer remain included. Debug prerelease for ARM64."
+          notes="Moon Launcher 0.5.0-alpha12 — Catalog Fixes and Performance. Fixes the exact /api/catalog route so the native library uses the current API and R2 binding. Catalog search and category changes now use a short-lived in-memory cache, ignore stale responses and render cached results while refreshing. RecyclerView sizing and reuse are tuned for smoother scrolling. Existing Liquid Glass UI, live wallpaper controls, 3D player, Moon Account, Ely.by skins and version installer remain included. Debug prerelease for ARM64. R2 uploads still require Account → R2 Storage → Edit on the Cloudflare token used by GitHub Actions."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha11 — Liquid Glass UI" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha12 — Catalog Fixes and Performance" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha11 — Liquid Glass UI" \
+              --title "Moon Launcher 0.5.0-alpha12 — Catalog Fixes and Performance" \
               --prerelease \
               --notes "$notes"
           fi
