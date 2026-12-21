@@ -156,7 +156,7 @@ activity = replace_once(
     '        appendOutput("Moon Admin Console готова. Введи /help для списка команд.")',
     '''        MoonAccountSession.fetchProfile(this) { user ->
             val role = user?.optString("role_label").orEmpty().ifBlank { "сотрудник Moon" }
-            appendOutput("Moon Admin Console готова.\nАккаунт: " +
+            appendOutput("Moon Admin Console готова.\\nАккаунт: " +
                 user?.optString("username").orEmpty() + "\\nРоль: " + role +
                 "\\nВведи /help для списка команд сервера.")
         }''',
