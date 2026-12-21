@@ -381,7 +381,7 @@ class MoonCatalogActivity : AppCompatActivity() {
         io.execute {
             try {
                 val boundary = "MoonCatalog" + System.currentTimeMillis()
-                val connection = URL(BASE + "/api/catalog/publish").openConnection() as HttpURLConnection
+                val connection = URL(BASE + "/api/catalog").openConnection() as HttpURLConnection
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15_000
                 connection.readTimeout = 60_000
