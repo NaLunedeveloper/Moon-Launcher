@@ -62,6 +62,11 @@ catalog = replace_once(
     'Category("layouts", "Раскладки", "⌘")',
     "layout category label"
 )
+# Alpha 15 changed this hint while removing CurseForge; Dropbox is supported by the API too.
+source_hint_old = 'hint = "HTTPS-ссылка на Modrinth / GitHub / MediaFire"'
+source_hint_new = 'hint = "HTTPS-ссылка на Modrinth / GitHub / MediaFire / Dropbox"'
+if source_hint_old in catalog:
+    catalog = catalog.replace(source_hint_old, source_hint_new, 1)
 catalog = replace_once(
     catalog,
     '        val statusRow = LinearLayout(this).apply {\n',
@@ -118,8 +123,6 @@ catalog = replace_once(
         grid = RecyclerView(this).apply {
             visibility = View.GONE
 ''',
-    "catalog empty state"
-)''',
     "catalog empty state"
 )
 
