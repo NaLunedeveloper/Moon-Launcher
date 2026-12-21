@@ -307,14 +307,15 @@ class MoonCatalogActivity : AppCompatActivity() {
                 val url = BASE + "/api/catalog?limit=60" +
                     (if (requestedCategory.isNotEmpty()) "&type=" + enc(requestedCategory) else "") +
                     (if (requestedQuery.isNotEmpty()) "&q=" + enc(requestedQuery) else "")
-                connection = URL(url).openConnection() as HttpURLConnection
-                connection.requestMethod = "GET"
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 15_000
-                connection.setRequestProperty("Accept", "application/json")
-                connection.setRequestProperty("Cache-Control", "no-store")
-                val code = connection.responseCode
-                val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                val activeConnection = URL(url).openConnection() as HttpURLConnection
+                connection = activeConnection
+                activeConnection.requestMethod = "GET"
+                activeConnection.connectTimeout = 10_000
+                activeConnection.readTimeout = 15_000
+                activeConnection.setRequestProperty("Accept", "application/json")
+                activeConnection.setRequestProperty("Cache-Control", "no-store")
+                val code = activeConnection.responseCode
+                val body = (if (code in 200..299) activeConnection.inputStream else activeConnection.errorStream)
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val data = JSONObject(body)
                 if (code !in 200..299 || (data.has("ok") && !data.optBoolean("ok"))) {
