@@ -188,7 +188,7 @@ replace_once(
     "upload warning font size"
 )
 replace_once(
-    '''uploadNotice = text("", adaptiveText(10f, 11f), 0xFFFFD49A.toInt(), false).apply {
+    '''uploadNotice = text("", adaptiveText(10f, 11f), 0xFFC9C2E8.toInt(), false).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8))''',
     '''uploadNotice = text("", adaptiveText(10f, 11f), 0xFFFFD49A.toInt(), false).apply {
             setPadding(adaptiveDp(8, 12), adaptiveDp(5, 8), adaptiveDp(8, 12), adaptiveDp(5, 8))''',
