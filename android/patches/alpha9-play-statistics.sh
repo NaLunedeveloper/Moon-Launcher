@@ -72,7 +72,7 @@ if "moon_play_stats" not in home:
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toTopOf="@id/moon_catalog_button"
-                    app:layout_constraintVertical_bias="0.52">
+                    app:layout_constraintVertical_bias="0.48">
 
                     <TextView
                         android:layout_width="match_parent"
