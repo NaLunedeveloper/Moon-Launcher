@@ -658,13 +658,13 @@ stats_kt_path.write_text(stats_source, encoding="utf-8")
 gradle = gradle_path.read_text(encoding="utf-8")
 dependency = '    implementation("androidx.datastore:datastore-preferences:1.1.1")'
 if dependency not in gradle:
-    block_start = gradle.find("\\ndependencies {")
+    block_start = gradle.find("\ndependencies {")
     if block_start < 0:
         raise SystemExit("Cannot locate the Android module dependencies block.")
-    block_end = gradle.find("\\n}", block_start)
+    block_end = gradle.find("\n}", block_start)
     if block_end < 0:
         raise SystemExit("Cannot locate the end of the Android dependencies block.")
-    gradle = gradle[:block_end] + "\\n" + dependency + gradle[block_end:]
+    gradle = gradle[:block_end] + "\n" + dependency + gradle[block_end:]
 gradle_path.write_text(gradle, encoding="utf-8")
 
 # Bump Alpha 17 to Alpha 18 after the original Alpha 17 patch has run.
