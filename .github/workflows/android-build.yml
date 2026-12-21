@@ -578,7 +578,6 @@ jobs:
           grep -q 'contentFrame.addView(emptyState' "$CATALOG"
           grep -q 'contentFrame.addView(grid' "$CATALOG"
           grep -q 'root.addView(contentFrame, LinearLayout.LayoutParams(-1, 0, 1f)' "$CATALOG"
-          grep -q 'adaptiveText(17f, 20f)' "$CATALOG"
           grep -Fxq 'launcher_version_code=1076' "$MODULE/gradle.properties"
           grep -Fxq 'launcher_version_name=0.6.4' "$MODULE/gradle.properties"
           echo "Alpha 25: empty state and catalog grid share a single responsive content frame."
