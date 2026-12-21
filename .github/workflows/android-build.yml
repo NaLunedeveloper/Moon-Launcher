@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, fix/dynamic-release-api-publish, fix/release-copy-args]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, fix/dynamic-release-api-publish, fix/release-copy-args]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -524,6 +524,32 @@ jobs:
           grep -Fxq 'launcher_version_code=1071' "$MODULE/gradle.properties"
           grep -Fxq 'launcher_version_name=0.5.0-alpha20' "$MODULE/gradle.properties"
           echo "Moon Launcher 0.5.0-alpha20: website button in catalog group, vector icons and notification system verified."
+
+      - name: Apply Moon Launcher 0.6.0 catalog and home improvements
+        shell: bash
+        run: bash android/patches/alpha21-catalog-home-060.sh
+
+      - name: Verify Moon Launcher 0.6.0 catalog and home improvements
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="$GITHUB_WORKSPACE/android/source/ZalithLauncher"
+          CATALOG="$MODULE/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          HOME="$MODULE/src/main/res/layout/fragment_launcher.xml"
+          grep -q 'private var showMine = false' "$CATALOG"
+          grep -q 'mine=1' "$CATALOG"
+          grep -q 'Authorization", "Bearer "' "$CATALOG"
+          grep -q 'Твоих публикаций пока нет' "$CATALOG"
+          grep -q 'На проверке у модератора Moon' "$CATALOG"
+          grep -q 'setCatalogMode(true)' "$CATALOG"
+          grep -q 'Раскладки' "$CATALOG"
+          grep -q 'Modrinth / GitHub / MediaFire / Dropbox' "$CATALOG"
+          grep -q 'moon_play_stats' "$HOME"
+          grep -q 'layout_constraintVertical_bias="1.0"' "$HOME"
+          grep -q 'layout_height="@dimen/_100sdp"' "$HOME"
+          grep -Fxq 'launcher_version_code=1072' "$MODULE/gradle.properties"
+          grep -Fxq 'launcher_version_name=0.6.0' "$MODULE/gradle.properties"
+          echo "Alpha 0.6.0 personal catalog, moderation states, upload links, responsive home and version verified."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
