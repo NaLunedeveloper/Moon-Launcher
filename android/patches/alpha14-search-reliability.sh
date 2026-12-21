@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 JAVA="$ROOT/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
 
 python3 - \
@@ -335,8 +335,8 @@ curse_path.write_text(curse, encoding="utf-8")
 url_source = url_path.read_text(encoding="utf-8")
 url_source = replace_once(
     url_source,
-    'private const val URL_USER_AGENT: String = "\${InfoDistributor.LAUNCHER_NAME}/\${BuildConfig.VERSION_NAME}"',
-    'private const val URL_USER_AGENT: String = "NaLunedeveloper/Moon-Launcher/\${BuildConfig.VERSION_NAME} (https://moon-launcher.pages.dev)"',
+    'private const val URL_USER_AGENT: String = "${InfoDistributor.LAUNCHER_NAME}/${BuildConfig.VERSION_NAME}"',
+    'private const val URL_USER_AGENT: String = "NaLunedeveloper/Moon-Launcher/${BuildConfig.VERSION_NAME} (https://moon-launcher.pages.dev)"',
     "identifying Modrinth User-Agent"
 )
 url_path.write_text(url_source, encoding="utf-8")
