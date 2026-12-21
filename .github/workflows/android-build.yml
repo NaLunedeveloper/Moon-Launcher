@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -292,6 +292,37 @@ jobs:
         shell: bash
         run: bash android/patches/alpha15-no-curseforge.sh
 
+      - name: Integrate the exact Moon asset pack
+        shell: bash
+        run: bash android/patches/alpha16-correct-moon-assets.sh
+
+      - name: Verify Moon Alpha 16 artwork and resources
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          RES="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res"
+          HOME="$RES/layout/fragment_launcher.xml"
+          ACTIVITY="$RES/layout/activity_launcher.xml"
+          CATALOG="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          test -s "$RES/drawable-nodpi/moon_hero_with_title.png"
+          test -s "$RES/drawable-nodpi/moon_community_dragon.png"
+          test -s "$RES/drawable-nodpi/moon_avatar_nalune.png"
+          test -s "$RES/drawable-nodpi/btn_play.png"
+          test -s "$RES/drawable-nodpi/btn_install.png"
+          test -s "$RES/mipmap-mdpi/ic_launcher.png"
+          test -s "$RES/mipmap-xxxhdpi/ic_launcher_round.png"
+          test -s "$RES/mipmap-anydpi-v26/ic_launcher.xml"
+          grep -q 'moon_hero_with_title' "$HOME"
+          grep -q 'moon_block_crystal' "$HOME"
+          grep -q 'btn_play' "$HOME"
+          grep -q 'moon_app_icon_round' "$ACTIVITY"
+          grep -q 'moon_ui_puzzle' "$ACTIVITY"
+          grep -q 'moon_community_dragon' "$CATALOG"
+          grep -q 'cat_resourcepacks' "$CATALOG"
+          grep -Fxq 'launcher_version_code=1067' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha16' android/source/ZalithLauncher/gradle.properties
+          echo "Alpha 16 Moon images, icon variants, launcher/catalog art and app version verified."
+
       - name: Verify Alpha 11 Moon UI evolution
         shell: bash
         run: |
@@ -351,13 +382,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 15 version
+      - name: Verify Moon Launcher Alpha 16 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1066' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha15' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha15."
+          grep -Fxq 'launcher_version_code=1067' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha16' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha16 with the new Moon asset pack."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -643,24 +674,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 15 release
+      - name: Publish Moon Launcher Alpha 16 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha15"
+          TAG="v0.5.0-alpha16"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha15 — Modrinth & Moon Catalog. CurseForge has been removed from the launcher search UI and no CurseForge API secret is needed. Mod searches use Modrinth only. All signed-in Moon Account users can submit Moon Catalog links; each submission goes to moderation and only owners/admins can approve it. Catalog web publishing now accepts valid Moon Account cookie sessions as well as bearer sessions. Direct file uploads remain unavailable until the R2 bucket is connected; external links are supported. ARM64 debug prerelease."
+          notes="Moon Launcher 0.5.0-alpha16 — official Moon asset pack refresh. Replaced launcher and adaptive app icons, home hero art, profile badge, navigation/category icons, Moon Catalog banner, creator portrait, and play/install buttons using the verified moon-assets.zip bundle. Preserves Alpha 15: CurseForge removed, Modrinth-only mod search, and authenticated Moon Account publishing to moderation. Direct Catalog file uploads still require the R2 bucket; external links remain supported. ARM64 debug prerelease."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha15 — Modrinth & Moon Catalog" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha16 — Moon Asset Refresh" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha15 — Modrinth & Moon Catalog" \
+              --title "Moon Launcher 0.5.0-alpha16 — Moon Asset Refresh" \
               --prerelease \
               --notes "$notes"
           fi
