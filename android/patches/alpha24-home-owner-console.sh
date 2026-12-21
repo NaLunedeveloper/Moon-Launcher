@@ -96,14 +96,17 @@ if 'android:id="@+id/moon_console_button"' not in layout:
     if 'android:id="@+id/setting_button"' not in layout:
         raise SystemExit("The launcher settings control is missing.")
     group_start, group_end, group_tag = find_tag(layout, "moon_top_catalog_group")
-    if 'app:layout_constraintEnd_toStartOf="@id/moon_website_button"' in group_tag:
-        new_group_tag = group_tag.replace(
-            'app:layout_constraintEnd_toStartOf="@id/moon_website_button"',
+    end_constraint = re.compile(r'app:layout_constraintEnd_to(?:StartOf|EndOf)="[^"]*"')
+    if end_constraint.search(group_tag):
+        new_group_tag, count = end_constraint.subn(
             'app:layout_constraintEnd_toStartOf="@id/moon_console_button"',
-            1
+            group_tag,
+            count=1
         )
+        if count != 1:
+            raise SystemExit("Could not move Moon Catalog toolbar group before Console.")
     else:
-        raise SystemExit("The Moon catalog toolbar group is not anchored before Website.")
+        raise SystemExit("The Moon catalog toolbar group has no horizontal end constraint.")
 
     console_button = '''        <LinearLayout
             android:id="@+id/moon_console_button"
