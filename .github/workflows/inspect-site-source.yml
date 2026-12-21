@@ -78,3 +78,5 @@ jobs:
           name: moon-launcher-site-source-inspection
           path: moon-launcher-site-source.zip
           retention-days: 2
+
+# Temporary source extraction run for separating the website from the Android launcher repository.
