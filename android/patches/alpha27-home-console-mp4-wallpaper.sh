@@ -499,16 +499,17 @@ if "private val pickMoonWallpaperVideo" not in settings:
 listener_marker = "        val context = requireContext()\n"
 if "binding.moonWallpaperVideoButton.setOnClickListener" not in settings:
     listeners = '''
-        val savedVideoUri = moonWallpaperPrefs.getString("video_uri", null)
+        val moonVideoWallpaperPrefs = context.getSharedPreferences("moon_live_wallpaper", android.content.Context.MODE_PRIVATE)
+        val savedVideoUri = moonVideoWallpaperPrefs.getString("video_uri", null)
         binding.moonWallpaperVideoLabel.text = if (
-            moonWallpaperPrefs.getBoolean("use_video", false) && !savedVideoUri.isNullOrBlank()
+            moonVideoWallpaperPrefs.getBoolean("use_video", false) && !savedVideoUri.isNullOrBlank()
         ) "MP4 выбран · видео воспроизводится без звука" else "Видео не выбрано"
 
         binding.moonWallpaperVideoButton.setOnClickListener {
             pickMoonWallpaperVideo.launch(arrayOf("video/mp4"))
         }
         binding.moonWallpaperVideoResetButton.setOnClickListener {
-            moonWallpaperPrefs.edit()
+            moonVideoWallpaperPrefs.edit()
                 .remove("video_uri")
                 .putBoolean("use_video", false)
                 .apply()
