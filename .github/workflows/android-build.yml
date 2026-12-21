@@ -57,9 +57,27 @@ jobs:
           import sqlite3
           from pathlib import Path
           db = sqlite3.connect(":memory:")
-          db.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY)")
+          db.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '')")
+          db.executescript(Path("site-overlay/owner-flow/0004_moon_catalog.sql").read_text())
           db.executescript(Path("site-overlay/owner-flow/0005_moon_skins.sql").read_text())
-          print("Moon skins D1 migration SQL syntax verified.")
+          db.executescript(Path("site-overlay/owner-flow/0007_moon_catalog_external_links.sql").read_text())
+          db.execute("INSERT INTO accounts (id, username) VALUES (1, 'SearchAuthor')")
+          db.execute(
+              "INSERT INTO moon_catalog_v2_items "
+              "(id, owner_id, title, description, item_type, version, minecraft_version, source_launcher, tags_json, file_name, object_key, external_url, file_size, sha256, download_count, status, created_at, updated_at) "
+              "VALUES ('test-1', 1, 'Test Mod', 'Fast search fixture', 'mod', '2.0.0', '1.20.1', 'Moon', '[]', 'test-mod.jar', '', 'https://modrinth.com/mod/test', 0, '', 0, 'approved', '2026-01-01', '2026-01-01')"
+          )
+          term = '%SearchAuthor%'
+          rows = db.execute(
+              "SELECT c.id FROM moon_catalog_v2_items c JOIN accounts a ON a.id = c.owner_id "
+              "WHERE c.status = 'approved' AND (c.title LIKE ? OR c.description LIKE ? OR c.tags_json LIKE ? "
+              "OR c.version LIKE ? OR c.minecraft_version LIKE ? OR c.source_launcher LIKE ? OR c.file_name LIKE ? OR a.username LIKE ?) "
+              "ORDER BY c.created_at DESC LIMIT ?",
+              ('%SearchAuthor%',) * 8 + (60,)
+          ).fetchall()
+          if rows != [('test-1',)]:
+              raise SystemExit(f"Moon Catalog author search failed: {rows!r}")
+          print("Moon Catalog D1 migrations and full-text field search verified.")
           PY
 
       - name: Install Android SDK packages
