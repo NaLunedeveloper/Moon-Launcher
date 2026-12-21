@@ -66,9 +66,9 @@ jobs:
           owner_flow = Path(os.environ["MOON_WEBSITE_SOURCE"]) / "site-overlay" / "owner-flow"
           db = sqlite3.connect(":memory:")
           db.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '')")
-          db.executescript(owner_flow / "0004_moon_catalog.sql".read_text())
-          db.executescript(owner_flow / "0005_moon_skins.sql".read_text())
-          db.executescript(owner_flow / "0007_moon_catalog_external_links.sql".read_text())
+          db.executescript((owner_flow / "0004_moon_catalog.sql").read_text())
+          db.executescript((owner_flow / "0005_moon_skins.sql").read_text())
+          db.executescript((owner_flow / "0007_moon_catalog_external_links.sql").read_text())
           db.execute("INSERT INTO accounts (id, username) VALUES (1, 'SearchAuthor')")
           db.execute(
               "INSERT INTO moon_catalog_v2_items "
