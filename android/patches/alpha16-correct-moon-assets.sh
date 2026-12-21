@@ -219,7 +219,7 @@ for old, new in nav_icons.items():
 activity_path.write_text(activity, encoding="utf-8")
 
 # The native Moon Catalog receives the supplied dragon banner and image category markers.
-catalog_path = res.parents[1] / "java" / "com" / "movtery" / "zalithlauncher" / "ui" / "activity" / "MoonCatalogActivity.kt"
+catalog_path = res.parents[0] / "java" / "com" / "movtery" / "zalithlauncher" / "ui" / "activity" / "MoonCatalogActivity.kt"
 if catalog_path.exists():
     catalog = catalog_path.read_text(encoding="utf-8")
     if "import android.widget.ImageView" not in catalog:
@@ -294,7 +294,7 @@ else:
     raise SystemExit(f"Moon Catalog Kotlin source was not generated: {catalog_path}")
 
 # Use the new owner portrait on the About page while keeping app branding in the actual launcher icon.
-about_path = res.parents[1] / "java" / "com" / "movtery" / "zalithlauncher" / "ui" / "fragment" / "about" / "AboutInfoPageFragment.kt"
+about_path = res.parents[0] / "java" / "com" / "movtery" / "zalithlauncher" / "ui" / "fragment" / "about" / "AboutInfoPageFragment.kt"
 if not about_path.exists():
     raise SystemExit(f"Moon About source was not generated: {about_path}")
 about = about_path.read_text(encoding="utf-8")
