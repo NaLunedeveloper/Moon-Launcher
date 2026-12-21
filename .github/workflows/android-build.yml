@@ -32,6 +32,13 @@ jobs:
       - name: Checkout Moon Launcher
         uses: actions/checkout@v4
 
+      - name: Checkout Moon Launcher website API contracts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git clone --depth 1 https://github.com/NaLunedeveloper/Moon-launcher-website.git "$RUNNER_TEMP/moon-launcher-website"
+          echo "MOON_WEBSITE_SOURCE=$RUNNER_TEMP/moon-launcher-website" >> "$GITHUB_ENV"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -50,16 +57,18 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          node --check site-overlay/owner-flow/yggdrasil.js
-          node --check site-overlay/owner-flow/catalog.js
+          node --check "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/yggdrasil.js"
+          node --check "$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
           python3 - <<'PY'
+          import os
           import sqlite3
           from pathlib import Path
+          owner_flow = Path(os.environ["MOON_WEBSITE_SOURCE"]) / "site-overlay" / "owner-flow"
           db = sqlite3.connect(":memory:")
           db.execute("CREATE TABLE accounts (id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '')")
-          db.executescript(Path("site-overlay/owner-flow/0004_moon_catalog.sql").read_text())
-          db.executescript(Path("site-overlay/owner-flow/0005_moon_skins.sql").read_text())
-          db.executescript(Path("site-overlay/owner-flow/0007_moon_catalog_external_links.sql").read_text())
+          db.executescript(owner_flow / "0004_moon_catalog.sql".read_text())
+          db.executescript(owner_flow / "0005_moon_skins.sql".read_text())
+          db.executescript(owner_flow / "0007_moon_catalog_external_links.sql".read_text())
           db.execute("INSERT INTO accounts (id, username) VALUES (1, 'SearchAuthor')")
           db.execute(
               "INSERT INTO moon_catalog_v2_items "
@@ -598,7 +607,7 @@ jobs:
           set -Eeuo pipefail
           JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
           CATALOG="$JAVA/ui/activity/MoonCatalogActivity.kt"
-          API="$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          API="$MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js"
           grep -q 'data.has("ok")' "$CATALOG"
           grep -q 'storage_available' "$CATALOG"
           grep -q '&type=' "$CATALOG"
@@ -632,9 +641,9 @@ jobs:
           grep -q 'Platform.MODRINTH' "$JAVA/feature/download/platform/modrinth/ModrinthModHelper.kt"
           grep -q 'linkPublishEnabled' "$JAVA/ui/activity/MoonCatalogActivity.kt"
           grep -q 'preparePublishLink' "$JAVA/ui/activity/MoonCatalogActivity.kt"
-          grep -q 'link_publish_enabled' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
+          grep -q 'link_publish_enabled' $MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.js
           grep -q 'safeExternalUrl' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
-          test -s "$GITHUB_WORKSPACE/site-overlay/owner-flow/0007_moon_catalog_external_links.sql"
+          test -s $MOON_WEBSITE_SOURCE/site-overlay/owner-flow/0007_moon_catalog_external_links.sql
           RESOURCE="$JAVA/ui/fragment/download/resource/AbstractResourceDownloadFragment.kt"
           MOD="$JAVA/ui/fragment/download/resource/ModDownloadFragment.kt"
           URLS="$JAVA/utils/path/UrlManager.kt"
@@ -652,7 +661,7 @@ jobs:
           grep -q 'NaLunedeveloper/Moon-Launcher' "$URLS"
           grep -q 'a.username LIKE ?' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
           grep -q 'c.minecraft_version LIKE ?' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.js"
-          grep -q 'AbortController' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
+          grep -q 'AbortController' $MOON_WEBSITE_SOURCE/site-overlay/owner-flow/catalog.html
           grep -q 'loadSequence' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
           grep -q 'async function sessionIsValid' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
           grep -q 'await sessionIsValid()' "$GITHUB_WORKSPACE/site-overlay/owner-flow/catalog.html"
