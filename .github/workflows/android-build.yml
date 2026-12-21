@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -465,6 +465,27 @@ jobs:
           grep -Fxq 'launcher_version_name=0.5.0-alpha18' android/source/ZalithLauncher/gradle.properties
           echo "Building Moon Launcher 0.5.0-alpha18 with responsive catalogs and DataStore playtime statistics."
 
+      - name: Restore official Moon website access and dynamic release versioning
+        shell: bash
+        run: bash android/patches/alpha19-restore-website-releases.sh
+
+      - name: Verify Alpha 19 website access and version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          TOP="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res/layout/activity_launcher.xml"
+          JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java"
+          test -s android/source/ZalithLauncher/src/main/res/drawable/moon_website_globe_alpha19.xml
+          grep -q 'moon_website_button' "$TOP"
+          grep -q 'moon_website_label' "$TOP"
+          grep -q 'moonWebsiteButton.setOnClickListener' "$JAVA"
+          grep -q 'Intent.ACTION_VIEW' "$JAVA"
+          grep -q 'https://moon-launcher.pages.dev/' "$JAVA"
+          grep -q 'moonWebsiteLabel.setVisibility' "$JAVA"
+          grep -Fxq 'launcher_version_code=1070' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha19' android/source/ZalithLauncher/gradle.properties
+          echo "Official Moon website is reachable from the launcher toolbar; Alpha 19 version verified."
+
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
         run: |
@@ -749,25 +770,35 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 18 release
+      - name: Publish Moon Launcher APK release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha18"
+          PROPERTIES="android/source/ZalithLauncher/gradle.properties"
+          VERSION_NAME="$(sed -n 's/^launcher_version_name=//p' "$PROPERTIES")"
+          VERSION_CODE="$(sed -n 's/^launcher_version_code=//p' "$PROPERTIES")"
+          [[ -n "$VERSION_NAME" && -n "$VERSION_CODE" ]]
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          TAG="v${VERSION_NAME}"
+          TITLE="Moon Launcher ${VERSION_NAME} — Android APK"
+          COMMIT_TITLE="$(git log -1 --pretty=%s)"
+          NOTES="Moon Launcher ${VERSION_NAME} (build ${VERSION_CODE}). ${COMMIT_TITLE}. Android APK for ARM64 devices. Every APK is attached to this GitHub Release and appears automatically in the official Moon Launcher website release archive."
           mkdir -p release-assets
-          find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
+          find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \\;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha18 — home screen layout update: moves Mods and Moon Catalog shortcuts into the top bar beside the account/settings controls, collapses them to icon-only buttons on narrow landscape windows, removes the oversized lower catalog shortcuts, and places the playtime StatsCard in its own row above the Moon banner. Adds Preferences DataStore-backed total, today, Monday-to-date weekly playtime and last-launch values. Game sessions are recorded at the existing preLaunch handoff, finalized on launcher resume, and checkpointed every 10 seconds for crash/process-death recovery. Includes the Alpha 16 art pack and Alpha 17 play button. ARM64 debug prerelease."
+          RELEASE_FLAGS=()
+          if [[ "$VERSION_NAME" =~ (alpha|beta|rc) ]]; then
+            RELEASE_FLAGS+=(--prerelease)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha18 — Home Layout & Playtime" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" "${RELEASE_FLAGS[@]}"
           else
-            gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha18 — Home Layout & Playtime" \
-              --prerelease \
-              --notes "$notes"
+            gh release create "$TAG" release-assets/*.apk \\
+              --title "$TITLE" \\
+              --notes "$NOTES" \\
+              "${RELEASE_FLAGS[@]}"
           fi
-
