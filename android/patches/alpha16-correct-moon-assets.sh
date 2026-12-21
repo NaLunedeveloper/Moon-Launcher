@@ -232,8 +232,8 @@ if catalog_path.exists():
     if "import com.movtery.zalithlauncher.R" not in catalog:
         catalog = replace_once(
             catalog,
-            "import com.movtery.zalithlauncher.account.MoonAccountSession\\n",
-            "import com.movtery.zalithlauncher.R\\nimport com.movtery.zalithlauncher.account.MoonAccountSession\\n",
+            "import com.movtery.zalithlauncher.account.MoonAccountSession\n",
+            "import com.movtery.zalithlauncher.R\nimport com.movtery.zalithlauncher.account.MoonAccountSession\n",
             "Moon Catalog Android resource import"
         )
     logo_marker = '        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }'
