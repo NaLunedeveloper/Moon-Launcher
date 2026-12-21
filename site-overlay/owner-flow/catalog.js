@@ -87,6 +87,8 @@ async function listItems(url, env, user) {
   const search = text(url.searchParams.get("q"), 80);
   const own = url.searchParams.get("mine") === "1";
   const pending = url.searchParams.get("pending") === "1";
+  const requestedLimit = Number(url.searchParams.get("limit") || 60);
+  const limit = Number.isFinite(requestedLimit) ? Math.min(60, Math.max(1, Math.trunc(requestedLimit))) : 60;
   if (own && !user) return json({ error: "auth_required" }, 401);
   if (pending && (!user || !["owner", "admin"].includes(user.role))) return json({ error: "forbidden" }, 403);
   if (own && pending) return json({ error: "invalid_filter" }, 400);
@@ -110,19 +112,22 @@ async function listItems(url, env, user) {
     sql += "AND (c.title LIKE ? OR c.description LIKE ? OR c.tags_json LIKE ?) ";
     values.push("%" + search + "%", "%" + search + "%", "%" + search + "%");
   }
-  sql += "ORDER BY c.created_at DESC LIMIT 60";
+  sql += "ORDER BY c.created_at DESC LIMIT ?";
+  values.push(limit);
   const result = await env.DB.prepare(sql).bind(...values).all();
   const storageAvailable = Boolean(env.CATALOG_FILES);
+  const publicList = !own && !pending;
   return json({
     ok: true,
     items: (result.results || []).map(publicItem),
     storage_available: storageAvailable,
-    upload_enabled: storageAvailable
-  });
+    upload_enabled: storageAvailable,
+    upload_message: storageAvailable ? "" : "Публикация отключена: Cloudflare R2 не привязан. Для автоматического подключения включи Account → R2 Storage → Edit у токена CLOUDFLARE_API_TOKEN в GitHub Actions."
+  }, 200, publicList ? { "Cache-Control": "public, max-age=10, s-maxage=30, stale-while-revalidate=60" } : {});
 }
 async function uploadItem(request, env, user) {
   if (!user) return json({ error: "auth_required", message: "Войди в Moon Account, чтобы публиковать материалы." }, 401);
-  if (!env.CATALOG_FILES) return json({ error: "catalog_storage_unavailable" }, 503);
+  if (!env.CATALOG_FILES) return json({ error: "catalog_storage_unavailable", message: "Публикация отключена: Cloudflare R2 не привязан. Нужен доступ Account → R2 Storage → Edit для токена CLOUDFLARE_API_TOKEN." }, 503);
   const length = Number(request.headers.get("Content-Length") || 0);
   if (length && length > MAX_FILE_BYTES + 32_000) {
     return json({ error: "file_too_large", message: "Максимальный размер файла — 100 МБ." }, 413);
