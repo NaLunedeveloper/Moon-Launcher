@@ -49,7 +49,7 @@ def replace_attr(tag: str, prefix: str, name: str, value: str) -> str:
 
 def remove_attr(tag: str, prefix: str, name: str) -> str:
     return re.sub(
-        rf'\\s+{re.escape(prefix)}:{re.escape(name)}="[^"]*"',
+        rf'\s+{re.escape(prefix)}:{re.escape(name)}="[^"]*"',
         "",
         tag,
         count=1
