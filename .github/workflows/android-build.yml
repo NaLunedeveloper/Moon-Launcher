@@ -4,7 +4,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -323,6 +323,28 @@ jobs:
           grep -Fxq 'launcher_version_name=0.5.0-alpha16' android/source/ZalithLauncher/gradle.properties
           echo "Alpha 16 Moon images, icon variants, launcher/catalog art and app version verified."
 
+      - name: Restore the visible Moon play button
+        shell: bash
+        run: bash android/patches/alpha17-beautiful-play-button.sh
+
+      - name: Verify Moon Alpha 17 play button and launch action
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          RES="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/res"
+          HOME="$RES/layout/fragment_launcher.xml"
+          MENU="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          test -s "$RES/drawable/moon_play_button_alpha17.xml"
+          test -s "$RES/drawable/moon_play_triangle_alpha17.xml"
+          grep -q 'android:id="@+id/play_button"' "$HOME"
+          grep -q 'android:text="ИГРАТЬ"' "$HOME"
+          grep -q 'android:background="@drawable/moon_play_button_alpha17"' "$HOME"
+          grep -q 'android:drawableStart="@drawable/moon_play_triangle_alpha17"' "$HOME"
+          grep -Fq 'binding.playButton.setOnClickListener(v -> EventBus.getDefault().post(new LaunchGameEvent()))' "$MENU"
+          grep -Fxq 'launcher_version_code=1068' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha17' android/source/ZalithLauncher/gradle.properties
+          echo "The Russian play button is visible, and the original LaunchGameEvent click handler is preserved."
+
       - name: Verify Alpha 11 Moon UI evolution
         shell: bash
         run: |
@@ -382,13 +404,13 @@ jobs:
           echo "Moon Catalog, Moon Account and Moon Settings are locked to landscape."
           echo "Catalog spacing, controls and 1/2/3-column cards adapt to the available landscape size."
 
-      - name: Verify Moon Launcher Alpha 16 version
+      - name: Verify Moon Launcher Alpha 17 version
         shell: bash
         run: |
           set -Eeuo pipefail
-          grep -Fxq 'launcher_version_code=1067' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.5.0-alpha16' android/source/ZalithLauncher/gradle.properties
-          echo "Building Moon Launcher 0.5.0-alpha16 with the new Moon asset pack."
+          grep -Fxq 'launcher_version_code=1068' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.5.0-alpha17' android/source/ZalithLauncher/gradle.properties
+          echo "Building Moon Launcher 0.5.0-alpha17 with the restored Moon play button."
 
       - name: Verify Moon wordmark, live wallpaper and rotatable skin
         shell: bash
@@ -674,24 +696,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Moon Launcher Alpha 16 release
+      - name: Publish Moon Launcher Alpha 17 release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          TAG="v0.5.0-alpha16"
+          TAG="v0.5.0-alpha17"
           mkdir -p release-assets
           find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          notes="Moon Launcher 0.5.0-alpha16 — official Moon asset pack refresh. Replaced launcher and adaptive app icons, home hero art, profile badge, navigation/category icons, Moon Catalog banner, creator portrait, and play/install buttons using the verified moon-assets.zip bundle. Preserves Alpha 15: CurseForge removed, Modrinth-only mod search, and authenticated Moon Account publishing to moderation. Direct Catalog file uploads still require the R2 bucket; external links remain supported. ARM64 debug prerelease."
+          notes="Moon Launcher 0.5.0-alpha17 — restores a clear, large purple-gradient PLAY button on the home screen with a white play icon, ripple feedback and the Russian label ИГРАТЬ. Keeps the original play_button view and its existing LaunchGameEvent action, so tapping it launches the selected Minecraft version directly. Includes the Alpha 16 Moon asset pack. ARM64 debug prerelease."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/*.apk --clobber
-            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha16 — Moon Asset Refresh" --prerelease --notes "$notes"
+            gh release edit "$TAG" --title "Moon Launcher 0.5.0-alpha17 — Play Button Fix" --prerelease --notes "$notes"
           else
             gh release create "$TAG" release-assets/*.apk \
-              --title "Moon Launcher 0.5.0-alpha16 — Moon Asset Refresh" \
+              --title "Moon Launcher 0.5.0-alpha17 — Play Button Fix" \
               --prerelease \
               --notes "$notes"
           fi
