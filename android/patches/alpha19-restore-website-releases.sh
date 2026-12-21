@@ -40,7 +40,7 @@ layout_path, java_path, ru_path, en_path, properties_path = map(Path, sys.argv[1
 # Add the official site shortcut between the catalog group and the settings gear.
 layout = layout_path.read_text(encoding="utf-8")
 setting_pattern = re.compile(
-    r'<[A-Za-z0-9_:.]+\\b(?=[^>]*\\bandroid:id="@\\+id/setting_button")[^>]*>',
+    r'<[A-Za-z0-9_:.]+\b(?=[^>]*\bandroid:id="@\+id/setting_button")[^>]*>',
     re.DOTALL
 )
 matches = list(setting_pattern.finditer(layout))
@@ -107,13 +107,13 @@ def add_string(path: Path, name: str, value: str) -> None:
         content = path.read_text(encoding="utf-8")
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
-        content = '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n'
-    if re.search(rf'<string\\s+name="{re.escape(name)}">', content):
+        content = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
+    if re.search(rf'<string\s+name="{re.escape(name)}">', content):
         return
     escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     if "</resources>" not in content:
         raise SystemExit(f"Missing resources closing tag in {path}")
-    content = content.replace("</resources>", f'    <string name="{name}">{escaped}</string>\\n</resources>')
+    content = content.replace("</resources>", f'    <string name="{name}">{escaped}</string>\n</resources>')
     path.write_text(content, encoding="utf-8")
 
 add_string(ru_path, "moon_official_site", "Официальный сайт Moon Launcher")
@@ -134,7 +134,7 @@ listener = '''        binding.moonWebsiteButton.setOnClickListener(v -> {
         });
 '''
 if "binding.moonWebsiteButton.setOnClickListener" not in java:
-    java = java.replace(setup + "\\n", setup + "\\n" + listener, 1)
+    java = java.replace(setup + "\n", setup + "\n" + listener, 1)
 
 # Existing responsive toolbar hides catalog labels on narrow screens. Apply the
 # same rule to the website shortcut and make its width icon-only below 760dp.
