@@ -23,20 +23,17 @@ properties = properties_path.read_text(encoding="utf-8")
 # Previously the two views were separate weighted children of a vertical
 # LinearLayout, which could collapse the empty state to a narrow strip.
 if "val contentFrame = android.widget.FrameLayout(this)" not in catalog:
-    empty_pattern = re.compile(
-        r'        root\\.addView\\(emptyState, LinearLayout\\.LayoutParams\\(-1, 0, 1f\\)\\.apply \\{'
-        r'\\s*setMargins\\(adaptiveDp\\(8, 12\\), dp\\(5\\), adaptiveDp\\(8, 12\\), dp\\(8\\)\\)'
-        r'\\s*\\}\\)'
-    )
-    match = empty_pattern.search(catalog)
-    if not match:
+    empty_old = '''        root.addView(emptyState, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            setMargins(adaptiveDp(8, 12), dp(5), adaptiveDp(8, 12), dp(8))
+        })'''
+    if catalog.count(empty_old) != 1:
         raise SystemExit("Could not locate Alpha 23 empty-state container.")
-    empty_replacement = '''        val contentFrame = android.widget.FrameLayout(this).apply {
+    empty_new = '''        val contentFrame = android.widget.FrameLayout(this).apply {
             clipToPadding = false
             clipChildren = false
         }
         contentFrame.addView(emptyState, android.widget.FrameLayout.LayoutParams(-1, -1))'''
-    catalog = catalog[:match.start()] + empty_replacement + catalog[match.end():]
+    catalog = catalog.replace(empty_old, empty_new, 1)
 
 if "contentFrame.addView(grid" not in catalog:
     grid_old = "        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))"
