@@ -787,7 +787,7 @@ jobs:
           COMMIT_TITLE="$(git log -1 --pretty=%s)"
           NOTES="Moon Launcher ${VERSION_NAME} (build ${VERSION_CODE}). ${COMMIT_TITLE}. Android APK for ARM64 devices. Every APK is attached to this GitHub Release and appears automatically in the official Moon Launcher website release archive."
           mkdir -p release-assets
-          find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ \\;
+          find android/source/ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -exec cp {} release-assets/ +
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
           RELEASE_FLAGS=()
           if [[ "$VERSION_NAME" =~ (alpha|beta|rc) ]]; then
@@ -797,8 +797,5 @@ jobs:
             gh release upload "$TAG" release-assets/*.apk --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" "${RELEASE_FLAGS[@]}"
           else
-            gh release create "$TAG" release-assets/*.apk \\
-              --title "$TITLE" \\
-              --notes "$NOTES" \\
-              "${RELEASE_FLAGS[@]}"
+            gh release create "$TAG" release-assets/*.apk --title "$TITLE" --notes "$NOTES" "${RELEASE_FLAGS[@]}"
           fi
