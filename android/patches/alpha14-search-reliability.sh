@@ -292,18 +292,15 @@ source = replace_once(
 )
 source = replace_once(
     source,
-    """                    if (generation != searchGeneration || !isAdded || view == null) return@runInUIThread
-                    mTaskInProgress = null
-                    mCurrentResult = null
-                    mLastPage = true
-                    mInfoAdapter.setItems(MOD_ITEMS_EMPTY)
+    """                    mInfoAdapter.setItems(MOD_ITEMS_EMPTY)
                     Logging.e("SearchTask", Tools.printToString(e))
                     if (e is PlatformNotSupportedException) {
                         onSearchError(ERROR_PLATFORM_NOT_SUPPORTED)
                     } else {
                         onSearchError(ERROR_NO_RESULTS)
                     }""",
-    """                    mTaskInProgress = null
+    """                    if (generation != searchGeneration || !isAdded || view == null) return@runInUIThread
+                    mTaskInProgress = null
                     mCurrentResult = null
                     mLastPage = true
                     mInfoAdapter.setItems(MOD_ITEMS_EMPTY)
