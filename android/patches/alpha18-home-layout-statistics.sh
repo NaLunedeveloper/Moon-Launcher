@@ -658,43 +658,20 @@ stats_kt_path.write_text(stats_source, encoding="utf-8")
 gradle = gradle_path.read_text(encoding="utf-8")
 dependency = '    implementation("androidx.datastore:datastore-preferences:1.1.1")'
 if dependency not in gradle:
-    block_start = gradle.find("\ndependencies {")
+    block_start = gradle.find("\\ndependencies {")
     if block_start < 0:
         raise SystemExit("Cannot locate the Android module dependencies block.")
-    block_end = gradle.find("\n}", block_start)
+    block_end = gradle.find("\\n}", block_start)
     if block_end < 0:
         raise SystemExit("Cannot locate the end of the Android dependencies block.")
-    gradle = gradle[:block_end] + "\n" + dependency + gradle[block_end:]
+    gradle = gradle[:block_end] + "\\n" + dependency + gradle[block_end:]
 gradle_path.write_text(gradle, encoding="utf-8")
 
 # Bump Alpha 17 to Alpha 18 after the original Alpha 17 patch has run.
 properties_path = gradle_path.parent / "gradle.properties"
 properties = properties_path.read_text(encoding="utf-8")
 def set_property(text: str, key: str, value: str) -> str:
-    pattern = re.compile(rf'(?m)^{re.escape(key)}=.*
-# right-hand stage above the existing bottom play dock.
-home = home_path.read_text(encoding="utf-8")
-_, _, stats_tag = find_tag(home, "moon_play_stats")
-_, _, brand_tag = find_tag(home, "moon_home_brand")
-for token in (
-    'app:layout_constraintTop_toTopOf="parent"',
-    'app:layout_constraintBottom_toTopOf="@id/moon_home_brand"'
-):
-    if token not in stats_tag:
-        raise SystemExit("StatsCard is missing its non-overlapping top/banner constraints.")
-for token in (
-    'app:layout_constraintTop_toBottomOf="@id/moon_play_stats"',
-    'app:layout_constraintBottom_toTopOf="@id/moon_play_dock"'
-):
-    if token not in brand_tag:
-        raise SystemExit("Moon banner is not constrained below StatsCard and above the play dock.")
-
-print("Alpha 18 home screen: top toolbar catalogs, separated stats card, and banner row applied.")
-print("Preferences DataStore playtime: total, today, Monday-to-today week, last launch, and crash recovery heartbeat.")
-PY
-
-echo "Moon Launcher Alpha 18 home layout and statistics patch applied."
-)
+    pattern = re.compile(rf'(?m)^{re.escape(key)}=.*$')
     updated, count = pattern.subn(f"{key}={value}", text)
     if count != 1:
         raise SystemExit(f"Expected one {key} in gradle.properties, found {count}.")
