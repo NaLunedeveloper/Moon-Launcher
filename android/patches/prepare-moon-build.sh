@@ -56,8 +56,8 @@ PY
 cat > "$MODULE/gradle.properties" <<'EOF'
 launcher_name=MoonLauncher
 launcher_app_name=Moon Launcher
-launcher_version_code=1065
-launcher_version_name=0.5.0-alpha14
+launcher_version_code=1066
+launcher_version_name=0.5.0-alpha15
 EOF
 
 python3 - "$MODULE/src/main/res/values/colors.xml" "$MODULE/src/main/res/values-night/colors_night.xml" <<'PY'
