@@ -61,7 +61,7 @@ if 'android:id="@+id/moon_website_button"' not in layout:
         # Move that end constraint to the new site shortcut without changing its
         # start/top/bottom anchors.
         group_pattern = re.compile(
-            r'<LinearLayout\\b(?=[^>]*android:id="@\\+id/moon_top_catalog_group")[^>]*>',
+            r'<LinearLayout\b(?=[^>]*android:id="@\+id/moon_top_catalog_group")[^>]*>',
             re.DOTALL
         )
         group_match = group_pattern.search(layout)
