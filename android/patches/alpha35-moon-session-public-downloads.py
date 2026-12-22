@@ -153,8 +153,10 @@ def main() -> None:
     if publish_start < 0 or publish_end < 0:
         raise AssertionError("Could not isolate the native publish action for validation")
     publish_method = check_catalog[publish_start:publish_end]
-    if "MoonAccountSession.token(this).isNullOrBlank()" in publish_method:
-        raise AssertionError("Old direct token-only publish gate remains")
+    if "MoonAccountSession.token(this).isNullOrBlank()" not in publish_method:
+        raise AssertionError("Publish action must check the reused native/WebView session")
+    if "MoonAccountSession.fetchProfile(this)" in publish_method:
+        raise AssertionError("Publish action must not run a redundant network login check")
     if "launcher_version_code=1088" not in properties:
         raise AssertionError("Incorrect Alpha 35 build code")
     if "launcher_version_name=0.6.16-alpha" not in properties:
