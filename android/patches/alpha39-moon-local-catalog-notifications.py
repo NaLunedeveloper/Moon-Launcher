@@ -126,6 +126,11 @@ def main() -> None:
 
     source = source.replace("COMMUNITY LIBRARY  ·  MOON LAUNCHER", "LOCAL LIBRARY  ·  THIS DEVICE")
     source = source.replace("MOON COMMUNITY  ·  НОВЫЕ МАТЕРИАЛЫ ПРОХОДЯТ ПРОВЕРКУ", "MOON LOCAL  ·  РАСКЛАДКИ ЭТОГО УСТРОЙСТВА")
+    source = source.replace("MOON COMMUNITY  ·  ПУБЛИКАЦИИ ПОСЛЕ МОДЕРАЦИИ", "MOON LOCAL  ·  РАСКЛАДКИ ЭТОГО УСТРОЙСТВА")
+    source = source.replace(
+        "Публикация доступна после входа в Moon Account. Скачивание открыто всем.",
+        "Публикация раскладок доступна без аккаунта. Данные хранятся только на устройстве."
+    )
     source = source.replace('mineModeButton = makeButton("Мои публикации", true)', 'mineModeButton = makeButton("Мои раскладки", true)')
 
     local_mode_body = '''    private fun setCatalogMode(mine: Boolean) {
