@@ -151,7 +151,7 @@ if setup not in java:
 listener = '''        binding.moonWebsiteButton.setOnClickListener(v -> {
             android.content.Intent siteIntent = new android.content.Intent(
                     android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://moon-launcher.pages.dev/"));
+                    android.net.Uri.parse("https://moon-launcher-website.layero.app/"));
             startActivity(siteIntent);
         });
 '''
@@ -205,7 +205,7 @@ PY
 test -s "$RES/drawable/moon_website_globe_alpha19.xml"
 grep -q 'moon_website_button' "$ACTIVITY_LAYOUT"
 grep -q 'moonWebsiteButton.setOnClickListener' "$ACTIVITY_JAVA"
-grep -q 'https://moon-launcher.pages.dev/' "$ACTIVITY_JAVA"
+grep -q 'https://moon-launcher-website.layero.app/' "$ACTIVITY_JAVA"
 grep -Fxq 'launcher_version_code=1070' "$PROPERTIES"
 grep -Fxq 'launcher_version_name=0.5.0-alpha19' "$PROPERTIES"
 echo "Moon Launcher Alpha 19 website link and version verified."
