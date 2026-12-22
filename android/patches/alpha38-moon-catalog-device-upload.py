@@ -45,7 +45,7 @@ def main() -> None:
     source = once(
         source,
         "import android.widget.HorizontalScrollView\n",
-        "import android.widget.HorizontalScrollView\nimport android.graphics.BitmapFactory\nimport android.widget.ImageView\n",
+        "import android.widget.HorizontalScrollView\nimport android.graphics.BitmapFactory\n",
         "image preview imports"
     )
 
@@ -335,6 +335,10 @@ def main() -> None:
     for token in checks:
         if token not in source:
             raise AssertionError(f"Alpha 38 check failed: {token}")
+    if source.count("import android.widget.ImageView") != 1:
+        raise AssertionError("ImageView must be imported exactly once.")
+    if source.count("import android.graphics.BitmapFactory") != 1:
+        raise AssertionError("BitmapFactory must be imported exactly once.")
     if "MAX_SCREENSHOT_BYTES" in source:
         raise AssertionError("Server-only upload limits must not leak into Android source.")
 
