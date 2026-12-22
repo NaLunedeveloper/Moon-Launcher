@@ -974,6 +974,9 @@ jobs:
       - name: Apply Alpha 32 transparent runtime toolbar and Rust UI bridge
         run: python android/patches/alpha32-transparent-rust-toolbar.py
 
+      - name: Apply Alpha 33 absolute right-side toolbar positioning
+        run: python android/patches/alpha33-toolbar-fixed-right.py
+
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
         with:
