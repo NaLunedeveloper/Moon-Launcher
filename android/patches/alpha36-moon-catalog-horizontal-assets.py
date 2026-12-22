@@ -291,14 +291,14 @@ def main() -> None:
         raise FileNotFoundError("MoonCatalogActivity.kt or gradle.properties missing")
 
     required_assets = (
-        "moon_catalog_moon.webp",
-        "moon_catalog_character.webp",
-        "moon_catalog_crystal.webp",
-        "moon_catalog_mods.webp",
-        "moon_catalog_modpacks.webp",
-        "moon_catalog_resources.webp",
-        "moon_catalog_shaders.webp",
-        "moon_catalog_builds.webp",
+        "moon_catalog_moon.xml",
+        "moon_catalog_character.xml",
+        "moon_catalog_crystal.xml",
+        "moon_catalog_mods.xml",
+        "moon_catalog_modpacks.xml",
+        "moon_catalog_resources.xml",
+        "moon_catalog_shaders.xml",
+        "moon_catalog_builds.xml",
     )
     ASSET_TARGET.mkdir(parents=True, exist_ok=True)
     for name in required_assets:
