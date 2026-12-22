@@ -34,6 +34,14 @@ def main() -> None:
 
     # The Android document picker is the system file browser and works with
     # internal storage, Downloads, SD cards and supported cloud document providers.
+    # Point the native catalog at the active Layero API, not the retired Pages host.
+    source = once(
+        source,
+        'private const val BASE = "https://moon-launcher.pages.dev"',
+        'private const val BASE = "https://moon-launcher-website-main.layero.app"',
+        "Moon Catalog API host"
+    )
+
     source = once(
         source,
         "import android.widget.HorizontalScrollView\n",
@@ -315,6 +323,7 @@ def main() -> None:
 
     # Fail the build early if any of the intended publishing controls were not inserted.
     checks = (
+        'private const val BASE = "https://moon-launcher-website-main.layero.app"',
         "private val chooseScreenshotFile = registerForActivityResult(",
         "Файл из памяти телефона",
         "Описание (необязательно)",
