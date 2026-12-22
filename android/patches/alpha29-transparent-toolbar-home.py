@@ -83,7 +83,12 @@ def set_root_attr(source: str, view_id: str, namespace: str, name: str, value: s
     return update_opening(source, view_id, lambda tag: set_attribute(tag, namespace, name, value))
 
 
+CURRENT_STAGE = "startup"
+
+
 def main() -> None:
+    global CURRENT_STAGE
+    CURRENT_STAGE = "startup"
     for path in (ACTIVITY, HOME, PROPERTIES):
         if not path.is_file():
             raise FileNotFoundError(f"Required Android source is missing: {path}")
@@ -92,12 +97,16 @@ def main() -> None:
     # Ensure all controls exist before changing any source text.
     for view_id in ("top_layout", "setting_button", "moon_website_button",
                     "moon_top_catalog_group", "moon_console_button"):
+        CURRENT_STAGE = f"precheck {view_id}"
+        print(f"Alpha29 diagnostic: {CURRENT_STAGE}", flush=True)
         element_bounds(activity, view_id)
 
     if 'android:id="@+id/moon_navigation_cluster"' not in activity:
         moved = {}
         # Remove from rightmost to leftmost so source offsets remain valid.
         for view_id in ("moon_console_button", "moon_top_catalog_group", "moon_website_button"):
+            CURRENT_STAGE = f"extract {view_id}"
+            print(f"Alpha29 diagnostic: {CURRENT_STAGE}", flush=True)
             activity, moved[view_id] = extract_element(activity, view_id)
 
         cluster = '''        <LinearLayout
