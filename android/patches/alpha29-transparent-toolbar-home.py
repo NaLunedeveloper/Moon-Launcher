@@ -24,9 +24,27 @@ def load_xml(path: Path) -> ET.ElementTree:
     return ET.parse(path)
 
 
+def android_attr(node: ET.Element, name: str) -> str | None:
+    for key, value in node.attrib.items():
+        local_name = key.rsplit("}", 1)[-1]
+        if local_name == name:
+            return value
+    return None
+
+
+def set_android_attr(node: ET.Element, name: str, value: str) -> None:
+    for key in list(node.attrib):
+        if key.rsplit("}", 1)[-1] == name:
+            node.set(key, value)
+            return
+    node.set(ANDROID + name, value)
+
+
 def find_by_id(root: ET.Element, view_id: str) -> ET.Element:
-    target = f"@+id/{view_id}"
-    matches = [node for node in root.iter() if node.attrib.get(ANDROID + "id") == target]
+    matches = [
+        node for node in root.iter()
+        if (android_attr(node, "id") or "").rsplit("/", 1)[-1] == view_id
+    ]
     if len(matches) != 1:
         raise ValueError(f"{view_id}: expected exactly one view, found {len(matches)}")
     return matches[0]
@@ -46,7 +64,7 @@ def set_transparent(root: ET.Element, view_id: str, required: bool = True) -> No
         if required:
             raise
         return
-    node.set(ANDROID + "background", "@android:color/transparent")
+    set_android_attr(node, "background", "@android:color/transparent")
 
 
 def save_xml(tree: ET.ElementTree, path: Path) -> None:
@@ -101,7 +119,7 @@ def main() -> None:
             cluster.append(node)
 
     # Right-align the cluster immediately before the Settings gear.
-    top.set(ANDROID + "background", "@android:color/transparent")
+    set_android_attr(top, "background", "@android:color/transparent")
     save_xml(activity_tree, ACTIVITY)
 
     home_tree = load_xml(HOME)
@@ -138,7 +156,7 @@ def main() -> None:
     final_activity = load_xml(ACTIVITY).getroot()
     final_home = load_xml(HOME).getroot()
     final_cluster = find_by_id(final_activity, "moon_navigation_cluster")
-    child_ids = [child.attrib.get(ANDROID + "id") for child in list(final_cluster)]
+    child_ids = [android_attr(child, "id") for child in list(final_cluster)]
     expected = [
         "@+id/moon_website_button",
         "@+id/moon_top_catalog_group",
@@ -146,17 +164,17 @@ def main() -> None:
     ]
     if child_ids != expected:
         raise AssertionError(f"Toolbar order mismatch: {child_ids!r}")
-    if find_by_id(final_home, "moon_home_brand").attrib.get(ANDROID + "visibility") != "gone":
+    if android_attr(find_by_id(final_home, "moon_home_brand"), "visibility") != "gone":
         raise AssertionError("Moon hero/banner remains visible")
     for view_id in ("top_layout",):
-        if find_by_id(final_activity, view_id).attrib.get(ANDROID + "background") != "@android:color/transparent":
+        if android_attr(find_by_id(final_activity, view_id), "background") != "@android:color/transparent":
             raise AssertionError(f"{view_id} is not transparent")
     for view_id in ("play_main_layout", "play_buttons_layout", "version"):
         try:
             node = find_by_id(final_home, view_id)
         except ValueError:
             continue
-        if node.attrib.get(ANDROID + "background") != "@android:color/transparent":
+        if android_attr(node, "background") != "@android:color/transparent":
             raise AssertionError(f"{view_id} is not transparent")
 
     print("Alpha 29 applied: right-side toolbar cluster, hero banner hidden, marked rails transparent.")
