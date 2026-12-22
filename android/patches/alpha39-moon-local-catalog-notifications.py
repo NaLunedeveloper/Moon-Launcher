@@ -128,6 +128,21 @@ def main() -> None:
     source = source.replace("MOON COMMUNITY  ·  НОВЫЕ МАТЕРИАЛЫ ПРОХОДЯТ ПРОВЕРКУ", "MOON LOCAL  ·  РАСКЛАДКИ ЭТОГО УСТРОЙСТВА")
     source = source.replace('mineModeButton = makeButton("Мои публикации", true)', 'mineModeButton = makeButton("Мои раскладки", true)')
 
+    local_mode_body = '''    private fun setCatalogMode(mine: Boolean) {
+        showMine = mine
+        updateModeButtons()
+        loadCatalog()
+    }
+
+'''
+    source = replace_method(
+        source,
+        "    private fun setCatalogMode(mine: Boolean) {",
+        "    private fun updateModeButtons() {",
+        local_mode_body,
+        "remove Moon Account requirement from local catalog tabs"
+    )
+
     load_body = '''    private fun loadCatalog() {
         val requestId = requestSequence.incrementAndGet()
         setLoading(true)
