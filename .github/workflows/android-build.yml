@@ -1006,6 +1006,17 @@ jobs:
           grep -Fxq 'launcher_version_name=0.6.18-alpha' android/source/ZalithLauncher/gradle.properties
           echo "Alpha 37 account IME and Layero-host checks passed."
 
+      - name: Set new Moon Launcher release version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PROPERTIES="android/source/ZalithLauncher/gradle.properties"
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1091/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.19-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1091' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.19-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.19-alpha (1091)."
+
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
         with:
