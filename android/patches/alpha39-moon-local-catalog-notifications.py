@@ -365,9 +365,12 @@ def main() -> None:
     }
 
 '''
-    source = replace_method(source, "    private fun addCatalogScreenshot(item: JSONObject, card: LinearLayout) {",
-                            "    private fun downloadItem(item: JSONObject) {",
-                            screenshot_body, "make catalog screenshots local file previews")
+    source = once(
+        source,
+        "    private fun downloadItem(item: JSONObject) {",
+        screenshot_body + "    private fun downloadItem(item: JSONObject) {",
+        "insert local catalog screenshot preview loader"
+    )
 
     download_body = '''    private fun downloadItem(item: JSONObject) {
         val path = item.optString("local_path")
