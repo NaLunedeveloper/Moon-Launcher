@@ -164,4 +164,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        # Emit the exact failure as a GitHub check annotation so the diagnosis
+        # remains visible even when the runner log archive is unavailable.
+        message = f"{type(error).__name__}: {error}".replace("%", "%25").replace("\\r", "%0D").replace("\\n", "%0A")
+        print(f"::error title=Alpha 29 layout patch::{message}", flush=True)
+        raise
