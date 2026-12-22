@@ -983,6 +983,9 @@ jobs:
       - name: Apply Alpha 35 Moon Account session reuse and public downloads
         run: python android/patches/alpha35-moon-session-public-downloads.py
 
+      - name: Apply Alpha 36 horizontal Moon Catalog and original vector art
+        run: python android/patches/alpha36-moon-catalog-horizontal-assets.py
+
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
         with:
