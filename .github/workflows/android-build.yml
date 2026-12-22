@@ -980,6 +980,9 @@ jobs:
       - name: Apply Alpha 34 Moon Catalog live publishing and UI polish
         run: python android/patches/alpha34-moon-catalog-live-publish.py
 
+      - name: Apply Alpha 35 Moon Account session reuse and public downloads
+        run: python android/patches/alpha35-moon-session-public-downloads.py
+
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
         with:
