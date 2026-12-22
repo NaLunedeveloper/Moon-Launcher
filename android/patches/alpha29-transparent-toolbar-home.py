@@ -37,6 +37,10 @@ def set_attr(tag: str, namespace: str, name: str, value: str) -> str:
         if count != 1:
             raise ValueError(f"Cannot update {namespace}:{name}")
         return result
+    # Preserve Android self-closing tags such as <ImageView ... />.
+    if tag.rstrip().endswith("/>"):
+        trimmed = tag.rstrip()[:-2].rstrip()
+        return trimmed + f'\n            {namespace}:{name}="{value}" />'
     return tag[:-1] + f'\n            {namespace}:{name}="{value}">'
 
 
