@@ -50,7 +50,7 @@ def main() -> None:
         Category("resource-packs", "Ресурсы", "▧"),
         Category("shaders", "Шейдеры", "◉"),
         Category("builds", "Сборки", "▣"),
-        Category("layouts", "Управление", "⌘"),
+        Category("layouts", "Раскладки", "⌘"),
         Category("skins", "Скины", "◈"),
         Category("customization", "Темы", "✧")
     )'''
@@ -68,6 +68,10 @@ def main() -> None:
         "local export state"
     )
 
+    source = source.replace("import java.net.HttpURLConnection\\n", "")
+    source = source.replace("import java.net.URL\\n", "")
+    source = source.replace("import java.io.DataOutputStream\\n", "")
+    
     export_launcher = '''    private val createExportFile = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
@@ -236,12 +240,13 @@ def main() -> None:
                 }
 
                 val safeName = nameSafe(originalName)
-                storedFile = java.io.File(directory, "$id-$safeName")
+                val outputFile = java.io.File(directory, "$id-$safeName")
+                storedFile = outputFile
                 contentResolver.openInputStream(uri).use { input ->
                     if (input == null) throw IllegalStateException("Не удалось открыть выбранный файл.")
-                    storedFile.outputStream().use { output -> input.copyTo(output) }
+                    outputFile.outputStream().use { output -> input.copyTo(output) }
                 }
-                if (storedFile.length() > 40L * 1024L * 1024L) {
+                if (outputFile.length() > 40L * 1024L * 1024L) {
                     throw IllegalStateException("Размер раскладки не должен превышать 40 МБ.")
                 }
 
@@ -255,12 +260,13 @@ def main() -> None:
                     if (!previews.exists() && !previews.mkdirs()) {
                         throw IllegalStateException("Не удалось создать папку скриншотов.")
                     }
-                    storedScreenshot = java.io.File(previews, "$id-$screenshotName")
+                    val previewFile = java.io.File(previews, "$id-$screenshotName")
+                    storedScreenshot = previewFile
                     contentResolver.openInputStream(screenshotUri).use { input ->
                         if (input == null) throw IllegalStateException("Не удалось открыть скриншот.")
-                        storedScreenshot.outputStream().use { output -> input.copyTo(output) }
+                        previewFile.outputStream().use { output -> input.copyTo(output) }
                     }
-                    if (storedScreenshot.length() > 4L * 1024L * 1024L) {
+                    if (previewFile.length() > 4L * 1024L * 1024L) {
                         throw IllegalStateException("Скриншот не должен превышать 4 МБ.")
                     }
                 }
@@ -271,8 +277,8 @@ def main() -> None:
                     title,
                     description,
                     safeName,
-                    storedFile.absolutePath,
-                    storedFile.length(),
+                    outputFile.absolutePath,
+                    outputFile.length(),
                     storedScreenshot?.absolutePath.orEmpty()
                 )
 
@@ -596,17 +602,28 @@ object MoonLocalNotifications {
     )
     installer = once(
         installer,
-        '''                    }.onThrowable { e ->
+        '''                    }.ended ended@{ taskPair ->
+                        taskPair?.let { pair ->
+                            pair.first?.let {
+                                pair.second.endTask?.endTask(activity, it)
+                            }
+                        }
+                    }.onThrowable { e ->
                         Tools.showErrorRemote(e)
                     }.execute()
 ''',
-        '''                    }.onThrowable { e ->
-                        Tools.showErrorRemote(e)
-                    }.finallyTask {
+        '''                    }.ended ended@{ taskPair ->
+                        taskPair?.let { pair ->
+                            pair.first?.let {
+                                pair.second.endTask?.endTask(activity, it)
+                            }
+                        }
                         MoonLocalNotifications.versionDownloaded(activity, customVersionName, taskMap.isNotEmpty())
+                    }.onThrowable { e ->
+                        Tools.showErrorRemote(e)
                     }.execute()
 ''',
-        "notify after successful local version installation task"
+        "notify only after a successful version download"
     )
     installer = once(
         installer,
