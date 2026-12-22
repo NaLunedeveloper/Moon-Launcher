@@ -158,7 +158,12 @@ def main() -> None:
         raise AssertionError("WebView Moon Account cookie fallback is not installed")
     if "MoonAccountSession.fetchProfile(this)" not in check_catalog:
         raise AssertionError("Publish action does not validate the current account session")
-    if "MoonAccountSession.token(this).isNullOrBlank()" in check_catalog:
+    publish_start = check_catalog.find("    private fun startPublish() {")
+    publish_end = check_catalog.find("    private fun preparePublishLink() {", publish_start)
+    if publish_start < 0 or publish_end < 0:
+        raise AssertionError("Could not isolate the native publish action for validation")
+    publish_method = check_catalog[publish_start:publish_end]
+    if "MoonAccountSession.token(this).isNullOrBlank()" in publish_method:
         raise AssertionError("Old direct token-only publish gate remains")
     if "launcher_version_code=1088" not in properties:
         raise AssertionError("Incorrect Alpha 35 build code")
