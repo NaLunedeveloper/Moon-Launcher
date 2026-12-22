@@ -481,7 +481,7 @@ jobs:
           grep -q 'moon_website_label' "$TOP"
           grep -q 'moonWebsiteButton.setOnClickListener' "$JAVA"
           grep -q 'Intent.ACTION_VIEW' "$JAVA"
-          grep -q 'https://moon-launcher-website.layero.app/' "$JAVA"
+          grep -q 'https://moon-launcher-website-main.layero.app/' "$JAVA"
           grep -q 'moonWebsiteLabel.setVisibility' "$JAVA"
           grep -Fxq 'launcher_version_code=1070' android/source/ZalithLauncher/gradle.properties
           grep -Fxq 'launcher_version_name=0.5.0-alpha19' android/source/ZalithLauncher/gradle.properties
@@ -996,7 +996,7 @@ jobs:
           ACCOUNT="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonAccountActivity.kt"
           SESSION="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/account/MoonAccountSession.kt"
           MANIFEST="android/source/ZalithLauncher/src/main/AndroidManifest.xml"
-          grep -Fq 'https://moon-launcher-website.layero.app' "$SESSION"
+          grep -Fq 'https://moon-launcher-website-main.layero.app' "$SESSION"
           grep -q 'SOFT_INPUT_ADJUST_RESIZE' "$ACCOUNT"
           grep -q 'WindowInsetsCompat.Type.ime()' "$ACCOUNT"
           grep -q 'window.__moonScrollFocusedInput' "$ACCOUNT"
