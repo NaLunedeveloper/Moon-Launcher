@@ -737,7 +737,7 @@ jobs:
           set -Eeuo pipefail
           JAVA="$GITHUB_WORKSPACE/android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher"
           grep -q 'ensureMoonYggdrasilServer()' "$JAVA/ui/fragment/AccountFragment.kt"
-          grep -q 'https://moon-launcher.pages.dev/api/yggdrasil/' "$JAVA/ui/fragment/AccountFragment.kt"
+          grep -q 'https://moon-launcher-website-main.layero.app/api/yggdrasil/' "$JAVA/ui/fragment/AccountFragment.kt"
           grep -q 'serverName == "Moon Account"' "$JAVA/feature/accounts/OtherLoginHelper.kt"
           grep -q 'OtherLoginApi.refresh(context, account, true' "$JAVA/feature/accounts/AccountUtils.kt"
           grep -q 'PAGE_CATALOG' "$JAVA/ui/activity/MoonAccountActivity.kt"
