@@ -572,7 +572,7 @@ object MoonLocalNotifications {
             openLauncher,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(app, net.kdt.pojavlaunch.Tools.NOTIFICATION_CHANNEL_DEFAULT)
+        val notification = NotificationCompat.Builder(app, "channel_id")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(message)
