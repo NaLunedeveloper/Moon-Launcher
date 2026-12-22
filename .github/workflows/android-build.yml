@@ -1027,16 +1027,43 @@ jobs:
           grep -Fq 'screenshot_url' "$CATALOG"
           echo "Alpha 38: phone storage picker, optional description and screenshot preview verified."
 
+      - name: Apply Alpha 39 local Moon Catalog and Android notifications
+        run: python android/patches/alpha39-moon-local-catalog-notifications.py
+
+      - name: Verify Alpha 39 offline catalog, layout-only publishing and notifications
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          CATALOG="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          STORE="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/catalog/MoonLocalCatalogStore.kt"
+          NOTIFICATIONS="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/notifications/MoonLocalNotifications.kt"
+          INSTALLER="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/feature/version/install/GameInstaller.kt"
+          test -s "$STORE"
+          test -s "$NOTIFICATIONS"
+          grep -Fq 'MoonLocalCatalogStore.list(this)' "$CATALOG"
+          grep -Fq 'MoonLocalCatalogStore.insert(' "$CATALOG"
+          grep -Fq 'CreateDocument' "$CATALOG"
+          grep -Fq 'Category("layouts", "Раскладки", "⌘")' "$CATALOG"
+          grep -Fq 'Сохранить локально' "$CATALOG"
+          grep -Fq 'screenshot_path' "$CATALOG"
+          ! grep -Fq 'https://moon-launcher-website-main.layero.app' "$CATALOG"
+          ! grep -Fq '/api/catalog' "$CATALOG"
+          ! grep -Fq 'HttpURLConnection' "$CATALOG"
+          grep -Fq 'MoonLocalNotifications.versionDownloaded' "$INSTALLER"
+          grep -Fq 'MoonLocalNotifications.versionDownloadFailed' "$INSTALLER"
+          grep -Fq 'Ваша версия скачалась' "$NOTIFICATIONS"
+          echo "Alpha 39: Moon Catalog is local-only; layout publishing and notifications verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1092/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.20-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1092' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.20-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.20-alpha (1092)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1093/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.21-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1093' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.21-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.21-alpha (1093)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
