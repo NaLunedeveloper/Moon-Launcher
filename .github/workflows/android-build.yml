@@ -986,6 +986,26 @@ jobs:
       - name: Apply Alpha 36 horizontal Moon Catalog and original vector art
         run: python android/patches/alpha36-moon-catalog-horizontal-assets.py
 
+      - name: Apply Alpha 37 Moon Account IME and Layero host fix
+        run: python android/patches/alpha37-moon-account-ime-layero.py
+
+      - name: Verify Alpha 37 Moon Account keyboard, Layero host and version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ACCOUNT="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonAccountActivity.kt"
+          SESSION="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/account/MoonAccountSession.kt"
+          MANIFEST="android/source/ZalithLauncher/src/main/AndroidManifest.xml"
+          grep -Fq 'https://moon-launcher-website.layero.app' "$SESSION"
+          grep -q 'SOFT_INPUT_ADJUST_RESIZE' "$ACCOUNT"
+          grep -q 'WindowInsetsCompat.Type.ime()' "$ACCOUNT"
+          grep -q 'window.__moonScrollFocusedInput' "$ACCOUNT"
+          ! grep -q 'window.location.reload();' "$ACCOUNT"
+          grep -q 'android:windowSoftInputMode="adjustResize|stateAlwaysHidden"' "$MANIFEST"
+          grep -Fxq 'launcher_version_code=1090' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.6.18-alpha' android/source/ZalithLauncher/gradle.properties
+          echo "Alpha 37 account IME and Layero-host checks passed."
+
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
         with:
