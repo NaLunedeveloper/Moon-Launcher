@@ -68,9 +68,9 @@ def main() -> None:
         "local export state"
     )
 
-    source = source.replace("import java.net.HttpURLConnection\\n", "")
-    source = source.replace("import java.net.URL\\n", "")
-    source = source.replace("import java.io.DataOutputStream\\n", "")
+    source = source.replace("import java.net.HttpURLConnection" + chr(10), "")
+    source = source.replace("import java.net.URL" + chr(10), "")
+    source = source.replace("import java.io.DataOutputStream" + chr(10), "")
     
     export_launcher = '''    private val createExportFile = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
