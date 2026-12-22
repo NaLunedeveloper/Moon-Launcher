@@ -30,8 +30,9 @@ def set_end_anchor(source, view_id, target_id):
     tag = matches[0].group(0)
     anchor = re.compile(r'\s+app:layout_constraintEnd_to(?:StartOf|EndOf)="[^"]*"')
     tag2, count = anchor.subn('', tag, count=1)
-    if count != 1:
-        raise SystemExit(f"{view_id}: expected one end constraint, found {count}")
+    if count > 1:
+        raise SystemExit(f"{view_id}: expected at most one end constraint, found {count}")
+    # Some upstream toolbar variants omit the end constraint entirely.
     tag2 = tag2[:-1] + f'\n            app:layout_constraintEnd_toStartOf="@id/{target_id}">'
     return source[:matches[0].start()] + tag2 + source[matches[0].end():]
 
