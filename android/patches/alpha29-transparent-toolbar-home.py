@@ -14,39 +14,40 @@ PROPERTIES = MODULE / "gradle.properties"
 
 
 def element_bounds(source: str, view_id: str) -> tuple[int, int, str, str]:
-    # Match the exact pattern already used by the passing Alpha 28 patch.
-    pattern = re.compile(
-        r'<[A-Za-z0-9_:.]+\b(?=[^>]*\bandroid:id="@\+id/' +
-        re.escape(view_id) + r'")[^>]*>',
-        re.DOTALL,
-    )
-    matches = list(pattern.finditer(source))
-    if len(matches) != 1:
-        # Fallback: accept an already-referenced @id form as well as @+id.
-        alt = re.compile(
-            r'<[A-Za-z0-9_:.]+\b(?=[^>]*\bandroid:id="@(?:\+)?id/' +
-            re.escape(view_id) + r'")[^>]*>',
-            re.DOTALL,
-        )
-        matches = list(alt.finditer(source))
-    if len(matches) != 1:
-        raise ValueError(f"{view_id}: expected exactly one view, found {len(matches)}")
-    match = matches[0]
-    tag_name = re.match(r'<([A-Za-z0-9_:.]+)', match.group(0)).group(1)
-    opening = match.group(0)
-    if opening.rstrip().endswith("/>"):
-        return match.start(), match.end(), tag_name, opening
+    # Alpha 28 already verifies these literal android:id values using a regex.
+    # Locate the exact literal directly to avoid regex namespace/format drift.
+    target = f'android:id="@+id/{view_id}"'
+    first = source.find(target)
+    if first < 0:
+        raise ValueError(f"{view_id}: literal Android id not found")
+    if source.find(target, first + len(target)) >= 0:
+        raise ValueError(f"{view_id}: duplicate literal Android id found")
 
-    token = re.compile(r'</?' + re.escape(tag_name) + r'\b[^>]*>', re.DOTALL)
+    start = source.rfind("<", 0, first)
+    if start < 0:
+        raise ValueError(f"{view_id}: opening tag start not found")
+    tag_end = source.find(">", first)
+    if tag_end < 0:
+        raise ValueError(f"{view_id}: opening tag end not found")
+    opening = source[start:tag_end + 1]
+    name_match = re.match(r'<([A-Za-z0-9_:.]+)', opening)
+    if name_match is None:
+        raise ValueError(f"{view_id}: invalid opening tag")
+    tag_name = name_match.group(1)
+
+    if opening.rstrip().endswith("/>"):
+        return start, tag_end + 1, tag_name, opening
+
+    token = re.compile(r'</?' + re.escape(tag_name) + r'\\b[^>]*>', re.DOTALL)
     depth = 1
-    for item in token.finditer(source, match.end()):
-        text = item.group(0)
-        if text.startswith("</"):
+    for item in token.finditer(source, tag_end + 1):
+        token_text = item.group(0)
+        if token_text.startswith("</"):
             depth -= 1
-        elif not text.rstrip().endswith("/>"):
+        elif not token_text.rstrip().endswith("/>"):
             depth += 1
         if depth == 0:
-            return match.start(), item.end(), tag_name, opening
+            return start, item.end(), tag_name, opening
     raise ValueError(f"{view_id}: matching closing tag was not found")
 
 
