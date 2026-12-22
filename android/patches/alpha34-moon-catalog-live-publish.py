@@ -43,18 +43,7 @@ def main() -> None:
     catalog = replace_once(catalog, old_empty_frame, new_empty_frame, "centered empty-state card")
 
     # Tighten spacing without hiding controls or changing the horizontal category scroller.
-    catalog = replace_once(
-        catalog,
-        'root.addView(header, LinearLayout.LayoutParams(-1, dp(68)).apply {',
-        'root.addView(header, LinearLayout.LayoutParams(-1, dp(62)).apply {',
-        "catalog header height"
-    )
-    catalog = replace_once(
-        catalog,
-        'setMargins(dp(12), dp(12), dp(12), dp(10))',
-        'setMargins(dp(10), dp(8), dp(10), dp(7))',
-        "catalog header margins"
-    )
+    # Keep the header height/margins already selected by the upstream responsive layout.
     catalog = replace_once(
         catalog,
         'root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {',
