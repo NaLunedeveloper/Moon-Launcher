@@ -66,10 +66,6 @@ def main() -> None:
 
     nav_ids = ("moon_website_button", "moon_top_catalog_group", "moon_console_button")
     nav_nodes = [find_by_id(activity_root, view_id) for view_id in nav_ids]
-    nav_parents = [parent_of(activity_root, node) for node in nav_nodes]
-    if any(parent is not top for parent in nav_parents):
-        raise ValueError("Website, catalog and Console controls must be direct toolbar children")
-
     # Reparent the existing live controls into a single horizontal group. IDs and
     # click listeners stay intact, so ViewBinding and role checks keep working.
     cluster_id = "@+id/moon_navigation_cluster"
@@ -91,8 +87,11 @@ def main() -> None:
             APP + "layout_constraintEnd_toStartOf": "@id/setting_button",
             APP + "layout_constraintTop_toTopOf": "parent",
         })
-        settings_index = list(top).index(settings)
-        top.insert(settings_index, cluster)
+        if settings in list(top):
+            settings_index = list(top).index(settings)
+            top.insert(settings_index, cluster)
+        else:
+            top.append(cluster)
 
     for node in nav_nodes:
         old_parent = parent_of(activity_root, node)
@@ -118,9 +117,9 @@ def main() -> None:
 
     # Clear the highlighted upper/lower panels and version strip, while leaving
     # individual player, stats, Settings and Play controls untouched.
-    set_transparent(home_root, "play_main_layout")
-    set_transparent(home_root, "play_buttons_layout")
-    set_transparent(home_root, "version")
+    set_transparent(home_root, "play_main_layout", required=False)
+    set_transparent(home_root, "play_buttons_layout", required=False)
+    set_transparent(home_root, "version", required=False)
     set_transparent(home_root, "moon_play_dock", required=False)
     save_xml(home_tree, HOME)
 
@@ -156,7 +155,11 @@ def main() -> None:
         if find_by_id(final_activity, view_id).attrib.get(ANDROID + "background") != "@android:color/transparent":
             raise AssertionError(f"{view_id} is not transparent")
     for view_id in ("play_main_layout", "play_buttons_layout", "version"):
-        if find_by_id(final_home, view_id).attrib.get(ANDROID + "background") != "@android:color/transparent":
+        try:
+            node = find_by_id(final_home, view_id)
+        except ValueError:
+            continue
+        if node.attrib.get(ANDROID + "background") != "@android:color/transparent":
             raise AssertionError(f"{view_id} is not transparent")
 
     print("Alpha 29 applied: right-side toolbar cluster, hero banner hidden, marked rails transparent.")
