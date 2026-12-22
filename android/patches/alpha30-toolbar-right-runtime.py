@@ -133,12 +133,12 @@ def main() -> None:
                     (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)
                             moonNavigationCluster.getLayoutParams();
             rowParams.startToStart =
-                    androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                    androidx.constraintlayout.widget.ConstraintSet.PARENT_ID;
             rowParams.endToStart = rightAnchor.getId();
             rowParams.topToTop =
-                    androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                    androidx.constraintlayout.widget.ConstraintSet.PARENT_ID;
             rowParams.bottomToBottom =
-                    androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                    androidx.constraintlayout.widget.ConstraintSet.PARENT_ID;
             rowParams.horizontalBias = 1.0f;
             rowParams.setMarginEnd((int) (6.0f * getResources()
                     .getDisplayMetrics().density + 0.5f));
@@ -176,12 +176,12 @@ def main() -> None:
                 binding.downloadButton.getVisibility() == android.view.View.VISIBLE
                         ? binding.downloadButton : settings;
         rowParams.startToStart =
-                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                androidx.constraintlayout.widget.ConstraintSet.PARENT_ID;
         rowParams.endToStart = rightAnchor.getId();
         rowParams.topToTop =
-                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                androidx.constraintlayout.widget.ConstraintSet.PARENT_ID;
         rowParams.bottomToBottom =
-                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                androidx.constraintlayout.widget.ConstraintSet.PARENT_ID;
         rowParams.horizontalBias = 1.0f;
         rowParams.setMarginEnd((int) (6.0f * getResources()
                 .getDisplayMetrics().density + 0.5f));
