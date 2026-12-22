@@ -70,6 +70,10 @@ jobs:
           db.executescript((owner_flow / "0004_moon_catalog.sql").read_text())
           db.executescript((owner_flow / "0005_moon_skins.sql").read_text())
           db.executescript((owner_flow / "0007_moon_catalog_external_links.sql").read_text())
+          db.executescript((owner_flow / "0009_moon_catalog_screenshots.sql").read_text())
+          screenshot_columns = {row[1] for row in db.execute("PRAGMA table_info(moon_catalog_v2_items)")}
+          if not {"screenshot_key", "screenshot_size"}.issubset(screenshot_columns):
+              raise SystemExit("Moon Catalog optional screenshot migration failed.")
           db.execute("INSERT INTO accounts (id, username) VALUES (1, 'SearchAuthor')")
           db.execute(
               "INSERT INTO moon_catalog_v2_items "
@@ -1006,16 +1010,33 @@ jobs:
           grep -Fxq 'launcher_version_name=0.6.18-alpha' android/source/ZalithLauncher/gradle.properties
           echo "Alpha 37 account IME and Layero-host checks passed."
 
+      - name: Apply Alpha 38 Moon Catalog device upload and optional previews
+        run: python android/patches/alpha38-moon-catalog-device-upload.py
+
+      - name: Verify Alpha 38 Moon Catalog file picker and optional screenshot
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          CATALOG="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activity/MoonCatalogActivity.kt"
+          grep -Fq 'https://moon-launcher-website-main.layero.app' "$CATALOG"
+          grep -Fq 'chooseScreenshotFile = registerForActivityResult' "$CATALOG"
+          grep -Fq 'Файл из памяти телефона' "$CATALOG"
+          grep -Fq 'Описание (необязательно)' "$CATALOG"
+          grep -Fq 'Добавить скриншот (необязательно)' "$CATALOG"
+          grep -Fq 'addCatalogScreenshot(item, card)' "$CATALOG"
+          grep -Fq 'screenshot_url' "$CATALOG"
+          echo "Alpha 38: phone storage picker, optional description and screenshot preview verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1091/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.19-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1091' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.19-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.19-alpha (1091)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1092/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.20-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1092' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.20-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.20-alpha (1092)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
