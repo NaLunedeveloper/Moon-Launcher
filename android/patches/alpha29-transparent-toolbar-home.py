@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path.cwd()
@@ -12,66 +13,45 @@ ACTIVITY = RES / "layout/activity_launcher.xml"
 HOME = RES / "layout/fragment_launcher.xml"
 PROPERTIES = MODULE / "gradle.properties"
 
+ANDROID = "http://schemas.android.com/apk/res/android"
+APP = "http://schemas.android.com/apk/res-auto"
 
-def element_bounds(source: str, view_id: str) -> tuple[int, int, str, str]:
-    opening = re.compile(
-        r'<([A-Za-z0-9_:.]+)\b(?=[^>]*\bandroid:id="@\+id/' +
-        re.escape(view_id) + r'")[^>]*>',
-        re.DOTALL,
-    )
-    matches = list(opening.finditer(source))
+
+def load_xml(path: Path) -> ET.ElementTree:
+    # Preserve the namespace prefixes already used by the source resource.
+    for _, (prefix, uri) in ET.iterparse(path, events=("start-ns",)):
+        ET.register_namespace(prefix, uri)
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    return ET.parse(path, parser=parser)
+
+
+def find_by_id(root: ET.Element, view_id: str) -> ET.Element:
+    target = f"@+id/{view_id}"
+    matches = [node for node in root.iter() if node.attrib.get(ANDROID + "id") == target]
     if len(matches) != 1:
         raise ValueError(f"{view_id}: expected exactly one view, found {len(matches)}")
-    match = matches[0]
-    tag_name = match.group(1)
-    open_tag = match.group(0)
-    if open_tag.rstrip().endswith("/>"):
-        return match.start(), match.end(), tag_name, open_tag
-
-    token = re.compile(r'</?' + re.escape(tag_name) + r'\b[^>]*>', re.DOTALL)
-    depth = 1
-    for item in token.finditer(source, match.end()):
-        text = item.group(0)
-        if text.startswith("</"):
-            depth -= 1
-        elif not text.rstrip().endswith("/>"):
-            depth += 1
-        if depth == 0:
-            return match.start(), item.end(), tag_name, open_tag
-    raise ValueError(f"{view_id}: matching closing tag was not found")
+    return matches[0]
 
 
-def extract_element(source: str, view_id: str) -> tuple[str, str]:
-    start, end, tag_name, opening = element_bounds(source, view_id)
-    full = source[start:end]
-    # These three controls move under a LinearLayout. ConstraintLayout-specific
-    # anchors are removed from their root tags; nested catalog buttons are kept.
-    clean_opening = re.sub(
-        r'\s+app:layout_constraint[A-Za-z0-9_]+="[^"]*"',
-        "",
-        opening,
-    )
-    full = clean_opening + full[len(opening):]
-    return source[:start] + source[end:], full
+def parent_of(root: ET.Element, child: ET.Element) -> ET.Element:
+    for parent in root.iter():
+        if child in list(parent):
+            return parent
+    raise ValueError("Parent view was not found in the resource tree")
 
 
-def replace_root_attribute(source: str, view_id: str, namespace: str, attr: str, value: str) -> str:
-    start, end, _, opening = element_bounds(source, view_id)
-    pattern = re.compile(r'\s+' + re.escape(namespace) + ':' + re.escape(attr) + r'="[^"]*"')
-    replacement = f'\n        {namespace}:{attr}="{value}"'
-    if pattern.search(opening):
-        new_opening, count = pattern.subn(replacement, opening, count=1)
-        if count != 1:
-            raise ValueError(f"{view_id}: failed to update {namespace}:{attr}")
-    else:
-        new_opening = opening[:-1] + f'\n        {namespace}:{attr}="{value}">'
-    return source[:start] + new_opening + source[start + len(opening):]
+def set_transparent(root: ET.Element, view_id: str, required: bool = True) -> None:
+    try:
+        node = find_by_id(root, view_id)
+    except ValueError:
+        if required:
+            raise
+        return
+    node.set(ANDROID + "background", "@android:color/transparent")
 
 
-def set_transparent(source: str, view_id: str) -> str:
-    return replace_root_attribute(
-        source, view_id, "android", "background", "@android:color/transparent"
-    )
+def save_xml(tree: ET.ElementTree, path: Path) -> None:
+    tree.write(path, encoding="utf-8", xml_declaration=True)
 
 
 def main() -> None:
@@ -79,64 +59,70 @@ def main() -> None:
         if not path.is_file():
             raise FileNotFoundError(f"Required Android source is missing: {path}")
 
-    activity = ACTIVITY.read_text(encoding="utf-8")
+    activity_tree = load_xml(ACTIVITY)
+    activity_root = activity_tree.getroot()
+    top = find_by_id(activity_root, "top_layout")
+    settings = find_by_id(activity_root, "setting_button")
 
-    required_ids = ("moon_website_button", "moon_top_catalog_group", "moon_console_button")
-    for view_id in required_ids:
-        element_bounds(activity, view_id)
+    nav_ids = ("moon_website_button", "moon_top_catalog_group", "moon_console_button")
+    nav_nodes = [find_by_id(activity_root, view_id) for view_id in nav_ids]
+    nav_parents = [parent_of(activity_root, node) for node in nav_nodes]
+    if any(parent is not top for parent in nav_parents):
+        raise ValueError("Website, catalog and Console controls must be direct toolbar children")
 
-    # Move all navigation controls into one right-aligned cluster. The order is
-    # preserved as Website, Mod Catalog + Moon Catalog, Console, Settings.
-    if 'android:id="@+id/moon_navigation_cluster"' not in activity:
-        moved = {}
-        for view_id in required_ids:
-            activity, moved[view_id] = extract_element(activity, view_id)
+    # Reparent the existing live controls into a single horizontal group. IDs and
+    # click listeners stay intact, so ViewBinding and role checks keep working.
+    cluster_id = "@+id/moon_navigation_cluster"
+    try:
+        cluster = find_by_id(activity_root, "moon_navigation_cluster")
+        if parent_of(activity_root, cluster) is not top:
+            raise ValueError("moon_navigation_cluster is not a child of top_layout")
+    except ValueError as exc:
+        if "found 0" not in str(exc):
+            raise
+        cluster = ET.Element("LinearLayout", {
+            ANDROID + "id": cluster_id,
+            ANDROID + "layout_width": "wrap_content",
+            ANDROID + "layout_height": "match_parent",
+            ANDROID + "layout_marginEnd": "@dimen/_5sdp",
+            ANDROID + "gravity": "center_vertical",
+            ANDROID + "orientation": "horizontal",
+            APP + "layout_constraintBottom_toBottomOf": "parent",
+            APP + "layout_constraintEnd_toStartOf": "@id/setting_button",
+            APP + "layout_constraintTop_toTopOf": "parent",
+        })
+        settings_index = list(top).index(settings)
+        top.insert(settings_index, cluster)
 
-        _, _, _, settings_tag = element_bounds(activity, "setting_button")
-        cluster = '''        <LinearLayout
-            android:id="@+id/moon_navigation_cluster"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="@dimen/_5sdp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/setting_button"
-            app:layout_constraintTop_toTopOf="parent">
+    for node in nav_nodes:
+        old_parent = parent_of(activity_root, node)
+        if old_parent is not cluster:
+            old_parent.remove(node)
+            # ConstraintLayout params are invalid after reparenting to LinearLayout.
+            for attribute in list(node.attrib):
+                if attribute.startswith(APP + "layout_constraint"):
+                    del node.attrib[attribute]
+            cluster.append(node)
 
-''' + moved["moon_website_button"] + "\n\n" + moved["moon_top_catalog_group"] + "\n\n" + moved["moon_console_button"] + '''
-        </LinearLayout>
+    # Right-align the cluster immediately before the Settings gear.
+    top.set(ANDROID + "background", "@android:color/transparent")
+    save_xml(activity_tree, ACTIVITY)
 
-'''
-        # Recompute the position after removing the three old toolbar children.
-        setting_start, _, _, _ = element_bounds(activity, "setting_button")
-        activity = activity[:setting_start] + cluster + activity[setting_start:]
+    home_tree = load_xml(HOME)
+    home_root = home_tree.getroot()
 
-    # The top rail itself is clear; the individual Moon buttons keep their
-    # purple translucent surfaces and the wallpaper remains visible behind them.
-    activity = set_transparent(activity, "top_layout")
-    ACTIVITY.write_text(activity, encoding="utf-8")
+    # Remove the Moon hero image/banner from the layout itself. This is static
+    # XML visibility, not an uncalled controller or a runtime-only suggestion.
+    hero = find_by_id(home_root, "moon_home_brand")
+    hero.set(ANDROID + "visibility", "gone")
 
-    home = HOME.read_text(encoding="utf-8")
-    # Hide the Moon wordmark/banner itself. The image is no longer laid out in
-    # the red-marked region; player, stats and launch controls remain intact.
-    home = replace_root_attribute(home, "moon_home_brand", "android", "visibility", "gone")
-
-    # The white-marked rails are overlays, not content: reveal the existing
-    # launcher wallpaper behind the version/play area without hiding controls.
-    for view_id in ("play_main_layout", "play_buttons_layout", "version"):
-        try:
-            home = set_transparent(home, view_id)
-        except ValueError as exc:
-            if "expected exactly one view, found 0" not in str(exc):
-                raise
-            # A layout variant may not have this optional view.
-    if "moon_play_dock" in home:
-        try:
-            home = set_transparent(home, "moon_play_dock")
-        except ValueError:
-            pass
-    HOME.write_text(home, encoding="utf-8")
+    # Clear the highlighted upper/lower panels and version strip, while leaving
+    # individual player, stats, Settings and Play controls untouched.
+    set_transparent(home_root, "play_main_layout")
+    set_transparent(home_root, "play_buttons_layout")
+    set_transparent(home_root, "version")
+    set_transparent(home_root, "moon_play_dock", required=False)
+    save_xml(home_tree, HOME)
 
     properties = PROPERTIES.read_text(encoding="utf-8")
     for key, value in (
@@ -152,25 +138,26 @@ def main() -> None:
             raise ValueError(f"Expected exactly one {key}; found {count}")
     PROPERTIES.write_text(properties, encoding="utf-8")
 
-    # Static assertions make it impossible for an unused controller class to
-    # masquerade as an applied UI change.
-    final_activity = ACTIVITY.read_text(encoding="utf-8")
-    final_home = HOME.read_text(encoding="utf-8")
-    cluster_start, cluster_end, _, _ = element_bounds(final_activity, "moon_navigation_cluster")
-    cluster_xml = final_activity[cluster_start:cluster_end]
-    expected_order = [
-        cluster_xml.find('android:id="@+id/moon_website_button"'),
-        cluster_xml.find('android:id="@+id/moon_top_catalog_group"'),
-        cluster_xml.find('android:id="@+id/moon_console_button"'),
+    # Final source assertions.
+    final_activity = load_xml(ACTIVITY).getroot()
+    final_home = load_xml(HOME).getroot()
+    final_cluster = find_by_id(final_activity, "moon_navigation_cluster")
+    child_ids = [child.attrib.get(ANDROID + "id") for child in list(final_cluster)]
+    expected = [
+        "@+id/moon_website_button",
+        "@+id/moon_top_catalog_group",
+        "@+id/moon_console_button",
     ]
-    if any(pos < 0 for pos in expected_order) or expected_order != sorted(expected_order):
-        raise AssertionError("Navigation controls are not in the requested right-side order.")
-    if 'android:visibility="gone"' not in final_home[element_bounds(final_home, "moon_home_brand")[0]:element_bounds(final_home, "moon_home_brand")[1]]:
-        raise AssertionError("Moon hero/banner is not hidden.")
+    if child_ids != expected:
+        raise AssertionError(f"Toolbar order mismatch: {child_ids!r}")
+    if find_by_id(final_home, "moon_home_brand").attrib.get(ANDROID + "visibility") != "gone":
+        raise AssertionError("Moon hero/banner remains visible")
     for view_id in ("top_layout",):
-        _, _, _, tag = element_bounds(final_activity, view_id)
-        if '@android:color/transparent' not in tag:
-            raise AssertionError(f"{view_id} background is not transparent.")
+        if find_by_id(final_activity, view_id).attrib.get(ANDROID + "background") != "@android:color/transparent":
+            raise AssertionError(f"{view_id} is not transparent")
+    for view_id in ("play_main_layout", "play_buttons_layout", "version"):
+        if find_by_id(final_home, view_id).attrib.get(ANDROID + "background") != "@android:color/transparent":
+            raise AssertionError(f"{view_id} is not transparent")
 
     print("Alpha 29 applied: right-side toolbar cluster, hero banner hidden, marked rails transparent.")
     print("Moon Launcher 0.6.8-alpha (build 1080) configured.")
