@@ -131,12 +131,12 @@ helper = """    private fun ensureMoonYggdrasilServer() {
             } else null
             val safeConfig = config ?: Servers().apply { server = ArrayList() }
             val entries = (safeConfig.server ?: emptyList()).toMutableList()
-            val moonUrl = "https://moon-launcher.pages.dev/api/yggdrasil/"
+            val moonUrl = "https://moon-launcher-website-main.layero.app/api/yggdrasil/"
             if (entries.none { it.baseUrl?.trimEnd('/') == moonUrl.trimEnd('/') }) {
                 val moonServer = Server().apply {
                     baseUrl = moonUrl
                     serverName = "Moon Account"
-                    register = "https://moon-launcher.pages.dev/account/"
+                    register = "https://moon-launcher-website-main.layero.app/account/"
                 }
                 entries.add(0, moonServer)
             }
