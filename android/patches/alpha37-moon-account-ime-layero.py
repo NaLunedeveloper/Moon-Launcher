@@ -11,7 +11,7 @@ JAVA = MODULE / "src/main/java/com/movtery/zalithlauncher/ui/activity/MoonAccoun
 SESSION = MODULE / "src/main/java/com/movtery/zalithlauncher/account/MoonAccountSession.kt"
 MANIFEST = MODULE / "src/main/AndroidManifest.xml"
 PROPERTIES = MODULE / "gradle.properties"
-BASE_URL = "https://moon-launcher-website.layero.app"
+BASE_URL = "https://moon-launcher-website-main.layero.app"
 
 
 def once(source: str, old: str, new: str, label: str) -> str:
