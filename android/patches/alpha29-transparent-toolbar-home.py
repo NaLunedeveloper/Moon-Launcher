@@ -18,11 +18,10 @@ APP = "http://schemas.android.com/apk/res-auto"
 
 
 def load_xml(path: Path) -> ET.ElementTree:
-    # Preserve the namespace prefixes already used by the source resource.
-    for _, (prefix, uri) in ET.iterparse(path, events=("start-ns",)):
-        ET.register_namespace(prefix, uri)
-    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
-    return ET.parse(path, parser=parser)
+    ET.register_namespace("android", ANDROID)
+    ET.register_namespace("app", APP)
+    ET.register_namespace("tools", "http://schemas.android.com/tools")
+    return ET.parse(path)
 
 
 def find_by_id(root: ET.Element, view_id: str) -> ET.Element:
@@ -62,7 +61,7 @@ def main() -> None:
     activity_tree = load_xml(ACTIVITY)
     activity_root = activity_tree.getroot()
     top = find_by_id(activity_root, "top_layout")
-    settings = find_by_id(activity_root, "setting_button")
+    find_by_id(activity_root, "setting_button")
 
     nav_ids = ("moon_website_button", "moon_top_catalog_group", "moon_console_button")
     nav_nodes = [find_by_id(activity_root, view_id) for view_id in nav_ids]
@@ -87,11 +86,9 @@ def main() -> None:
             APP + "layout_constraintEnd_toStartOf": "@id/setting_button",
             APP + "layout_constraintTop_toTopOf": "parent",
         })
-        if settings in list(top):
-            settings_index = list(top).index(settings)
-            top.insert(settings_index, cluster)
-        else:
-            top.append(cluster)
+        # Constraint anchors, not XML child order, place the cluster immediately
+        # before the Settings gear. Appending avoids brittle index assumptions.
+        top.append(cluster)
 
     for node in nav_nodes:
         old_parent = parent_of(activity_root, node)
