@@ -14,16 +14,25 @@ PROPERTIES = MODULE / "gradle.properties"
 
 
 def element_bounds(source: str, view_id: str) -> tuple[int, int, str, str]:
+    # Match the exact pattern already used by the passing Alpha 28 patch.
     pattern = re.compile(
-        r'<([A-Za-z0-9_:.]+)\b(?=[^>]*\bandroid:id="@\+id/' +
+        r'<[A-Za-z0-9_:.]+\b(?=[^>]*\bandroid:id="@\+id/' +
         re.escape(view_id) + r'")[^>]*>',
         re.DOTALL,
     )
     matches = list(pattern.finditer(source))
     if len(matches) != 1:
+        # Fallback: accept an already-referenced @id form as well as @+id.
+        alt = re.compile(
+            r'<[A-Za-z0-9_:.]+\b(?=[^>]*\bandroid:id="@(?:\+)?id/' +
+            re.escape(view_id) + r'")[^>]*>',
+            re.DOTALL,
+        )
+        matches = list(alt.finditer(source))
+    if len(matches) != 1:
         raise ValueError(f"{view_id}: expected exactly one view, found {len(matches)}")
     match = matches[0]
-    tag_name = match.group(1)
+    tag_name = re.match(r'<([A-Za-z0-9_:.]+)', match.group(0)).group(1)
     opening = match.group(0)
     if opening.rstrip().endswith("/>"):
         return match.start(), match.end(), tag_name, opening
