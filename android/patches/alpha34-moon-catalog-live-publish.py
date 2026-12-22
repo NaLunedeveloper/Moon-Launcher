@@ -42,26 +42,7 @@ def main() -> None:
         )"""
     catalog = replace_once(catalog, old_empty_frame, new_empty_frame, "centered empty-state card")
 
-    # Tighten spacing without hiding controls or changing the horizontal category scroller.
-    # Keep the header height/margins already selected by the upstream responsive layout.
-    catalog = replace_once(
-        catalog,
-        'root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {',
-        'root.addView(search, LinearLayout.LayoutParams(-1, dp(44)).apply {',
-        "catalog search height"
-    )
-    catalog = replace_once(
-        catalog,
-        'root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(48)))',
-        'root.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(43)))',
-        "catalog category rail height"
-    )
-    catalog = replace_once(
-        catalog,
-        'root.addView(modeRow, LinearLayout.LayoutParams(-1, dp(50)))',
-        'root.addView(modeRow, LinearLayout.LayoutParams(-1, dp(46)))',
-        "catalog tab row height"
-    )
+    # Keep the upstream responsive search/category sizing; avoid hard-coded widget heights.
 
     # Explain the real storage constraint, but make clear that links publish live.
     catalog = replace_all(
