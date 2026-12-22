@@ -493,6 +493,7 @@ class MoonAccountActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
@@ -517,6 +518,7 @@ class MoonAccountActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 pageStatus.visibility = View.GONE
                 bootstrapPage()
+                runCatching { android.webkit.CookieManager.getInstance().flush() }
                 if (currentPath == "/admin/" && pendingTab != null) {
                     val tab = JSONObject.quote(pendingTab)
                     webView.evaluateJavascript(
@@ -535,10 +537,11 @@ class MoonAccountActivity : AppCompatActivity() {
         val script = """
             (function() {
               const stored = $literal;
-              const existing = sessionStorage.getItem('moonAccessToken') || '';
+              const existing = sessionStorage.getItem('moonAccessToken') || localStorage.getItem('moonAccessToken') || '';
               if (stored && existing !== stored && !window.__moonTokenBootstrapped) {
                 window.__moonTokenBootstrapped = true;
                 sessionStorage.setItem('moonAccessToken', stored);
+                localStorage.setItem('moonAccessToken', stored);
                 window.location.reload();
                 return;
               }
@@ -546,7 +549,7 @@ class MoonAccountActivity : AppCompatActivity() {
               window.__moonAccountBridgeInstalled = true;
               const key = 'moonAccessToken';
               const report = function() {
-                const access = sessionStorage.getItem(key) || '';
+                const access = sessionStorage.getItem(key) || localStorage.getItem(key) || '';
                 if (!access) {
                   MoonLauncherBridge.updateAccount('', '');
                   return;
