@@ -245,6 +245,7 @@ BUILD_INTERFACE = r'''    private fun buildInterface() {
         emptyState.addView(emptyCopy, LinearLayout.LayoutParams(0, -2, 1f))
 
         grid = RecyclerView(this).apply {
+            visibility = View.GONE
             clipToPadding = false
             setPadding(dp(5), dp(5), dp(5), dp(5))
             layoutManager = GridLayoutManager(this@MoonCatalogActivity,
@@ -271,7 +272,6 @@ BUILD_INTERFACE = r'''    private fun buildInterface() {
         footer.addView(text("MOON COMMUNITY  ·  СКАЧИВАНИЕ ОТКРЫТО ВСЕМ", 8f,
             0xFF8E87A8.toInt(), true).apply { setPadding(dp(7), 0, 0, 0) },
             LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(workspace, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(footer, LinearLayout.LayoutParams(-1, dp(30)))
         setContentView(root)
     }'''
