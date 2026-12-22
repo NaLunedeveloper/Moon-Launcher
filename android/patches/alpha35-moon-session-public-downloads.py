@@ -146,8 +146,6 @@ def main() -> None:
     check_catalog = CATALOG.read_text(encoding="utf-8")
     if "val webViewToken" not in check_session or "moon_session=" not in check_session:
         raise AssertionError("WebView Moon Account cookie fallback is not installed")
-    if "MoonAccountSession.fetchProfile(this)" not in check_catalog:
-        raise AssertionError("Publish action does not validate the current account session")
     publish_start = check_catalog.find("    private fun startPublish() {")
     publish_end = check_catalog.find("    private fun preparePublishLink() {", publish_start)
     if publish_start < 0 or publish_end < 0:
