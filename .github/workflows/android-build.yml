@@ -5,7 +5,7 @@ name: Moon Launcher Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, feature/moon-account-roles-console, feature/alpha23-responsive-moon-catalog, feature/alpha24-home-owner-console, feature/alpha25-catalog-layout-fix, fix/dynamic-release-api-publish, fix/release-copy-args, feature/alpha26-fullscreen-moon-home, feature/alpha27-remove-hero-console-video-wallpaper, feature/alpha28-video-toolbar-badges, feature/alpha29-transparent-toolbar-home, fix/moon-toolbar-right-runtime, fix/moon-toolbar-linear-cluster]
+    branches: [main, alpha4/performance-design, alpha5/moon-catalog-account, alpha2/in-launcher-moon-hub, ui/moon-brand-live-wallpaper-skin-rotation, feature/moon-yggdrasil-player-skins, alpha4/true-3d-ely-skins, alpha5/moon-native-ui, alpha6/moon-thorium-ui, alpha7/moon-character-installer, alpha8/landscape-ui, alpha10/play-statistics, alpha11/liquid-glass-ui-fixed, fix/catalog-api-cache-alpha12, feature/alpha13-dual-catalogs, fix/alpha14-search-catalog, fix/alpha15-no-curseforge-catalog-publish, feature/alpha16-correct-moon-assets, fix/alpha17-beautiful-play-button, feature/alpha18-home-layout-statistics, feature/alpha19-restore-website-releases, feature/alpha20-site-button-notifications, feature/moon-060-catalog-home, feature/moon-account-roles-console, feature/alpha23-responsive-moon-catalog, feature/alpha24-home-owner-console, feature/alpha25-catalog-layout-fix, fix/dynamic-release-api-publish, fix/release-copy-args, feature/alpha26-fullscreen-moon-home, feature/alpha27-remove-hero-console-video-wallpaper, feature/alpha28-video-toolbar-badges, feature/alpha29-transparent-toolbar-home, fix/moon-toolbar-right-runtime, fix/moon-toolbar-linear-cluster, fix/moon-toolbar-measured-right-offset]
     paths:
       - "android/patches/**"
       - ".github/workflows/android-build.yml"
@@ -967,6 +967,9 @@ jobs:
 
       - name: Apply Alpha 30 runtime right alignment for Moon toolbar
         run: python android/patches/alpha30-toolbar-right-runtime.py
+
+      - name: Apply Alpha 31 measured right positioning for Moon toolbar
+        run: python android/patches/alpha31-toolbar-measured-right.py
 
       - name: Build Android native runtime support
         working-directory: android/source
