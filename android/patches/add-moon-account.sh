@@ -34,7 +34,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Stores a short-lived Moon Account token encrypted with Android Keystore. */
 object MoonAccountSession {
-    const val BASE_URL = "https://moon-launcher-website.layero.app"
+    const val BASE_URL = "https://moon-launcher-website-main.layero.app"
     private const val PREFS = "moon_account_secure"
     private const val TOKEN_DATA = "token_data"
     private const val TOKEN_IV = "token_iv"
