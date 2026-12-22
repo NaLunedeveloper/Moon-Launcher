@@ -112,8 +112,9 @@ def main() -> None:
 
     if 'android:id="@+id/moon_navigation_cluster"' not in activity:
         moved = {}
-        # Remove from rightmost to leftmost so source offsets remain valid.
-        for view_id in ("moon_console_button", "moon_top_catalog_group", "moon_website_button"):
+        # Remove from leftmost to rightmost; recompute each source range after
+        # every extraction so adjacent toolbar controls cannot be swallowed.
+        for view_id in ("moon_website_button", "moon_top_catalog_group", "moon_console_button"):
             CURRENT_STAGE = f"extract {view_id}"
             print(f"Alpha29 diagnostic: {CURRENT_STAGE}", flush=True)
             activity, moved[view_id] = extract_element(activity, view_id)
