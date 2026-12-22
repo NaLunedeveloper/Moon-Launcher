@@ -81,32 +81,22 @@ def main() -> None:
 
     catalog = CATALOG.read_text(encoding="utf-8")
     start_method = r'''    private fun startPublish() {
-        val accessToken = MoonAccountSession.token(this)
-        if (accessToken.isNullOrBlank()) {
+        // token() checks the encrypted native token first, then the active
+        // moon_session cookie from the Moon Account WebView.
+        if (MoonAccountSession.token(this).isNullOrBlank()) {
             Toast.makeText(this, "Войди в Moon Account, чтобы публиковать материалы.", Toast.LENGTH_LONG).show()
             startActivity(Intent(this, MoonAccountActivity::class.java)
                 .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_ACCOUNT))
             return
         }
 
-        // Reuse and validate the session which already exists in Moon Account.
-        // Do not ask the user to sign in again just because this is a native screen.
-        publishButton.isEnabled = false
-        MoonAccountSession.fetchProfile(this) { user ->
-            if (isFinishing || isDestroyed) return@fetchProfile
-            publishButton.isEnabled = true
-            if (user == null) {
-                Toast.makeText(this, "Сеанс Moon Account истёк. Войди снова.", Toast.LENGTH_LONG).show()
-                startActivity(Intent(this, MoonAccountActivity::class.java)
-                    .putExtra(MoonAccountActivity.EXTRA_PAGE, MoonAccountActivity.PAGE_ACCOUNT))
-                return@fetchProfile
-            }
-
-            when {
-                uploadEnabled -> chooseUploadFile.launch(arrayOf("*/*"))
-                linkPublishEnabled -> preparePublishLink()
-                else -> Toast.makeText(this, "Публикация пока недоступна.", Toast.LENGTH_LONG).show()
-            }
+        // Do not perform a redundant network login check here. The publish API
+        // validates this token when the user submits; transient network delays
+        // must never force an already signed-in user back to the login screen.
+        when {
+            uploadEnabled -> chooseUploadFile.launch(arrayOf("*/*"))
+            linkPublishEnabled -> preparePublishLink()
+            else -> Toast.makeText(this, "Публикация пока недоступна.", Toast.LENGTH_LONG).show()
         }
     }'''
     catalog = replace_between(
@@ -129,7 +119,7 @@ def main() -> None:
         "android.webkit.CookieManager.getInstance()",
         '.firstOrNull { it.startsWith("moon_session=") }',
         "val accessToken = webViewToken ?: encryptedToken",
-        "MoonAccountSession.fetchProfile(this)"
+        "MoonAccountSession.token(this)"
     )
     for marker in required_session:
         if marker not in session + catalog:
