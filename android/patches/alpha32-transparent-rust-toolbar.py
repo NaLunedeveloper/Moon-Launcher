@@ -104,13 +104,12 @@ def main() -> None:
     a_start, a_end = method_bounds(java, align_sig)
     align_method = java[a_start:a_end]
     old_delta = "        final float delta = targetRight - currentRight;"
-    new_delta = r'''        final float delta;
+    new_delta = r'''        float delta = targetRight - currentRight;
         try {
             delta = moonRustToolbarOffset(targetRight, currentRight);
         } catch (UnsatisfiedLinkError error) {
             android.util.Log.w("MoonRustUI",
                     "Using Java toolbar offset fallback.", error);
-            delta = targetRight - currentRight;
         }'''
     if old_delta in align_method:
         align_method = align_method.replace(old_delta, new_delta, 1)
@@ -156,8 +155,8 @@ def main() -> None:
 
     properties = PROPERTIES.read_text(encoding="utf-8")
     for key, value in (
-        ("launcher_version_code", "1084"),
-        ("launcher_version_name", "0.6.12-alpha"),
+        ("launcher_version_code", "1085"),
+        ("launcher_version_name", "0.6.13-alpha"),
     ):
         properties, count = re.subn(
             rf"(?m)^{re.escape(key)}=.*$",
@@ -179,14 +178,14 @@ def main() -> None:
         raise AssertionError("Initial measured toolbar alignment is not scheduled")
     if "binding.topLayout.setBackgroundColor(backgroundMenuTop)" in check:
         raise AssertionError("Opaque toolbar background assignment remains")
-    if "launcher_version_code=1084" not in properties:
+    if "launcher_version_code=1085" not in properties:
         raise AssertionError("Incorrect Alpha 32 version code")
-    if "launcher_version_name=0.6.12-alpha" not in properties:
+    if "launcher_version_name=0.6.13-alpha" not in properties:
         raise AssertionError("Incorrect Alpha 32 version name")
 
     print("Alpha 32: toolbar background remains transparent after wallpaper callbacks.")
     print("Toolbar offset calculation is provided by the packaged Rust native module.")
-    print("Moon Launcher 0.6.12-alpha (build 1084) configured.")
+    print("Moon Launcher 0.6.13-alpha (build 1085) configured.")
 
 
 if __name__ == "__main__":
