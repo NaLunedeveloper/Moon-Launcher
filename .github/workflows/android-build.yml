@@ -971,6 +971,28 @@ jobs:
       - name: Apply Alpha 31 measured right positioning for Moon toolbar
         run: python android/patches/alpha31-toolbar-measured-right.py
 
+      - name: Apply Alpha 32 transparent runtime toolbar and Rust UI bridge
+        run: python android/patches/alpha32-transparent-rust-toolbar.py
+
+      - name: Set up Rust for Android ARM64
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build Moon Rust UI core for ARM64
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="$GITHUB_WORKSPACE/android/source/ZalithLauncher"
+          NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$NDK_BIN/aarch64-linux-android21-clang"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android21-clang"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/moon-rust-target"
+          cargo build --manifest-path android/rust-ui/Cargo.toml --release --target aarch64-linux-android
+          install -D "$CARGO_TARGET_DIR/aarch64-linux-android/release/libmoon_ui.so" \
+            "$MODULE/src/main/jniLibs/arm64-v8a/libmoon_ui.so"
+          file "$MODULE/src/main/jniLibs/arm64-v8a/libmoon_ui.so"
+
       - name: Build Android native runtime support
         working-directory: android/source
         run: |
@@ -995,6 +1017,8 @@ jobs:
           test -n "$APK"
           CONTENTS="$(mktemp)"
           unzip -Z1 "$APK" > "$CONTENTS"
+          grep -Fxq 'lib/arm64-v8a/libmoon_ui.so' "$CONTENTS"
+          echo "APK contains the ARM64 Rust UI core."
           for library in libgl4es_114.so libOSMesa_8.so libOSMesa_2121.so libOSMesa_2300d.so libvulkan_freedreno.so libvirgl_test_server.so libmobileglues.so libng_gl4es.so libglxshim.so libEGL_mesa.so libvgpu.so; do
             grep -Eq "(^|/)arm64-v8a/$library$" "$CONTENTS"
             echo "APK contains ARM64 renderer library: $library"
