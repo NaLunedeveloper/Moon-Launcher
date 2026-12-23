@@ -141,7 +141,7 @@ object MoonRendererBenchmarkDialog {
             }
         }
         info.addView(text("В настройках выбран: " + activeRenderer, 12f, WHITE, true))
-        info.addView(text("Доступные варианты: " + availableText, 10f, MUTED).apply {
+        info.addView(text("Все рендереры в лаунчере (" + renderers.size + "): " + availableText, 10f, MUTED).apply {
             setPadding(0, dp(5), 0, 0)
         })
         content.addView(info, LinearLayout.LayoutParams(-1, -2).apply {
