@@ -49,7 +49,7 @@ for APK in "${APK_FILES[@]}"; do
   ASSET_NAME="$(basename "$APK")"
   ASSET_ID="$(jq -r --arg name "$ASSET_NAME" '.assets[]? | select(.name == $name) | .id' <<< "$RELEASE_JSON" | head -n 1)"
   if [[ -n "$ASSET_ID" ]]; then
-    curl -fsS --retry 3 -X DELETE -H "$AUTH_HEADER" -H "$ACCEPT_HEADER" -H "$API_VERSION_HEADER" "$API/releases/$RELEASE_ID/assets/$ASSET_ID" >/dev/null
+    curl -fsS --retry 3 -X DELETE -H "$AUTH_HEADER" -H "$ACCEPT_HEADER" -H "$API_VERSION_HEADER" "$API/releases/assets/$ASSET_ID" >/dev/null
   fi
   ENCODED_NAME="$(jq -rn --arg name "$ASSET_NAME" '$name | @uri')"
   curl -fsS --retry 3 --retry-all-errors --max-time 600 -X POST \
