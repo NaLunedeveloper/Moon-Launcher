@@ -1112,8 +1112,8 @@ jobs:
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
           sed -i 's/^launcher_version_code=.*/launcher_version_code=1097/' "$PROPERTIES"
           sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.25-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1096' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.24-alpha' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1097' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.25-alpha' "$PROPERTIES"
           echo "Building new release Moon Launcher 0.6.25-alpha (1097)."
 
       - name: Set up Rust for Android ARM64
