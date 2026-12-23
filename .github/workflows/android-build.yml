@@ -1054,13 +1054,37 @@ jobs:
           grep -Fq 'Ваша версия скачалась' "$NOTIFICATIONS"
           echo "Alpha 39: Moon Catalog is local-only; layout publishing and notifications verified."
 
+      - name: Add Alpha 40 home panels and Liquid Glass notification overlay
+        shell: bash
+        run: python android/patches/alpha40-home-panels-liquid-glass.py
+
+      - name: Verify Alpha 40 home panels, logs and notifications
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="android/source/ZalithLauncher/src/main/java"
+          HOME_PANELS="$JAVA/com/movtery/zalithlauncher/ui/view/MoonHomePanels.kt"
+          GLASS="$JAVA/com/movtery/zalithlauncher/notifications/MoonGlassNotification.kt"
+          LOCAL="$JAVA/com/movtery/zalithlauncher/notifications/MoonLocalNotifications.kt"
+          MENU="$JAVA/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          test -s "$HOME_PANELS"
+          test -s "$GLASS"
+          grep -Fq 'MoonHomePanels.attach(this, binding.getRoot())' "$MENU"
+          grep -Fq 'PathManager.DIR_LAUNCHER_LOG' "$HOME_PANELS"
+          grep -Fq 'FATAL EXCEPTION' "$HOME_PANELS"
+          grep -Fq 'MoonGlassNotification.show(foregroundActivity, title, message)' "$LOCAL"
+          grep -Fq 'hasWindowFocus()' "$LOCAL"
+          grep -Fxq 'launcher_version_code=1094' android/source/ZalithLauncher/gradle.properties
+          grep -Fxq 'launcher_version_name=0.6.22-alpha' android/source/ZalithLauncher/gradle.properties
+          echo "Alpha 40 home panels, local last-error preview and foreground Liquid Glass notifications verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1093/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.21-alpha/' "$PROPERTIES"
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1094/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.22-alpha/' "$PROPERTIES"
           grep -Fxq 'launcher_version_code=1093' "$PROPERTIES"
           grep -Fxq 'launcher_version_name=0.6.21-alpha' "$PROPERTIES"
           echo "Building new release Moon Launcher 0.6.21-alpha (1093)."
