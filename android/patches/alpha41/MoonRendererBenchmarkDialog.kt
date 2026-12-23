@@ -102,7 +102,7 @@ object MoonRendererBenchmarkDialog {
             setPadding(dp(16), dp(16), dp(16), dp(16))
             background = panelBackground()
         }
-        scroll.addView(content, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(content, FrameLayout.LayoutParams(-1, -2))
 
         val header = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
