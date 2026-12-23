@@ -10,6 +10,7 @@ MODULE = ROOT / "android/source/ZalithLauncher"
 JAVA = MODULE / "src/main/java"
 HOME = JAVA / "com/movtery/zalithlauncher/ui/view/MoonHomePanels.kt"
 VIDEO = JAVA / "com/movtery/zalithlauncher/ui/fragment/settings/VideoSettingsFragment.kt"
+RENDERERS = JAVA / "com/movtery/zalithlauncher/renderer/Renderers.kt"
 BENCHMARK_SOURCE = ROOT / "android/patches/alpha41/MoonRendererBenchmarkDialog.kt"
 BENCHMARK_TARGET = JAVA / "com/movtery/zalithlauncher/ui/dialog/MoonRendererBenchmarkDialog.kt"
 ICON_SOURCE = ROOT / "android/assets/moon-home"
@@ -28,7 +29,7 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 
 
 def main() -> None:
-    for path in (HOME, VIDEO, BENCHMARK_SOURCE):
+    for path in (HOME, VIDEO, RENDERERS, BENCHMARK_SOURCE):
         if not path.is_file():
             raise FileNotFoundError(f"Alpha 41 input missing: {path}")
 
@@ -114,6 +115,23 @@ def main() -> None:
     home = replace_once(home, old_icon, new_icon, "replace glyph icons with Moon vector icons")
     HOME.write_text(home, encoding="utf-8")
 
+    renderer_source = RENDERERS.read_text(encoding="utf-8")
+    getter = """    /** Returns every renderer registered in the launcher, including plugin renderers. */
+    fun getAllRenderers(): List<RendererInterface> = renderers.toList()
+
+"""
+    registry_anchor = """    /**
+     * 加入一些渲染器
+     */
+"""
+    renderer_source = replace_once(
+        renderer_source,
+        registry_anchor,
+        getter + registry_anchor,
+        "expose complete renderer registry"
+    )
+    RENDERERS.write_text(renderer_source, encoding="utf-8")
+
     video = VIDEO.read_text(encoding="utf-8")
     video = replace_once(
         video,
@@ -174,7 +192,7 @@ def main() -> None:
             setOnClickListener {
                 MoonRendererBenchmarkDialog.show(
                     context,
-                    Renderers.getCompatibleRenderers(context).second,
+                    Renderers.getAllRenderers(),
                     AllSettings.renderer.getValue()
                 )
             }
@@ -198,6 +216,9 @@ def main() -> None:
 
     home_check = HOME.read_text(encoding="utf-8")
     video_check = VIDEO.read_text(encoding="utf-8")
+    renderer_check = RENDERERS.read_text(encoding="utf-8")
+    if "fun getAllRenderers(): List<RendererInterface> = renderers.toList()" not in renderer_check:
+        raise AssertionError("Complete renderer registry accessor is missing.")
     for marker in (
         'createCard(context, "moon_catalog_moon", "О ПРОЕКТЕ"',
         'createCard(context, "moon_home_layouts", "РАСКЛАДКИ"',
@@ -209,7 +230,7 @@ def main() -> None:
     for marker in (
         "MoonRendererBenchmarkDialog.show(",
         "binding.videoCategory.addView(",
-        "Renderers.getCompatibleRenderers(context).second",
+        "Renderers.getAllRenderers()",
     ):
         if marker not in video_check:
             raise AssertionError(f"GPU benchmark entry point missing: {marker}")
