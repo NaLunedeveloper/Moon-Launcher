@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 /**
  * Moon adaptation of the Zalith Launcher 2 Plus renderer benchmark flow.
  * The same standalone GLES2 draw-call workload is repeated for each selected row.
- * It does not launch Minecraft or switch Minecraft's renderer backend.
+ * It does not launch Minecraft or switch Minecraft's renderer backend, so this is not FPS Minecraft.
  */
 object MoonRendererBenchmarkDialog {
     private const val DURATION_MS = 15_000L
