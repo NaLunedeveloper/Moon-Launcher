@@ -26,3 +26,14 @@ Moon Launcher является самостоятельной неофициал
 ## Распространение
 
 Перед публикацией APK необходимо публиковать соответствующий исходный код модификаций и сохранять необходимые уведомления о лицензиях. Этот документ — памятка об авторстве, а не юридическая консультация.
+
+
+## GPU benchmark
+
+The synthetic GPU benchmark in Moon Launcher adapts the benchmark design and workload/metric approach from:
+
+- [Star1xr/ZalithLauncher2Plus](https://github.com/Star1xr/ZalithLauncher2Plus)
+- Source files: `BenchmarkGLRenderer.kt` and `RendererBenchmarkOverlay.kt`.
+- The upstream project is distributed under GPL-3.0; this adaptation is kept under GPL-3.0.
+
+The test renders a standalone OpenGL ES 2.0 scene in its own `GLSurfaceView`. It measures that test scene's frame cadence and stability. It does **not** switch Minecraft's active renderer backend and does not report Minecraft FPS or a true GL4ES/Zink backend ranking.
