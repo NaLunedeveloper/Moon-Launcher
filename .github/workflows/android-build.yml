@@ -1076,16 +1076,44 @@ jobs:
           grep -Fq 'hasWindowFocus()' "$LOCAL"
           echo "Alpha 40 home panels, local last-error preview and foreground Liquid Glass notifications verified."
 
+      - name: Apply Alpha 41 Moon home vector icons and GPU benchmark
+        shell: bash
+        run: python android/patches/alpha41-moon-home-icons-renderer-benchmark.py
+
+      - name: Verify Alpha 41 Moon home icons and GPU benchmark
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="android/source/ZalithLauncher"
+          JAVA="$MODULE/src/main/java"
+          HOME="$JAVA/com/movtery/zalithlauncher/ui/view/MoonHomePanels.kt"
+          VIDEO="$JAVA/com/movtery/zalithlauncher/ui/fragment/settings/VideoSettingsFragment.kt"
+          BENCH="$JAVA/com/movtery/zalithlauncher/ui/dialog/MoonRendererBenchmarkDialog.kt"
+          RES="$MODULE/src/main/res/drawable-nodpi"
+          test -s "$RES/moon_home_layouts.xml"
+          test -s "$RES/moon_home_logs.xml"
+          test -s "$RES/moon_home_benchmark.xml"
+          test -s "$BENCH"
+          grep -Fq 'moon_catalog_moon' "$HOME"
+          grep -Fq 'moon_home_layouts' "$HOME"
+          grep -Fq 'moon_home_logs' "$HOME"
+          grep -Fq 'MoonRendererBenchmarkDialog.show(' "$VIDEO"
+          grep -Fq 'Renderers.getCompatibleRenderers(context).second' "$VIDEO"
+          grep -Fq 'GLES20.glDrawArrays' "$BENCH"
+          grep -Fq 'DURATION_MS' "$BENCH"
+          grep -Fq 'FPS Minecraft' "$BENCH"
+          echo "Alpha 41: Moon vector icons, renderer settings entry and synthetic GPU benchmark verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1094/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.22-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1094' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.22-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.22-alpha (1094)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1095/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.23-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1095' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.23-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.23-alpha (1095)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
