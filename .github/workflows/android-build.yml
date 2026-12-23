@@ -1112,11 +1112,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1098/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.26-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1098' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.26-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.26-alpha (1098)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1099/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.27-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1099' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.27-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.27-alpha (1099)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
