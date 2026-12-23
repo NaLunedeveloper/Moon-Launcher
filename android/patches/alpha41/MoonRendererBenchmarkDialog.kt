@@ -155,7 +155,7 @@ object MoonRendererBenchmarkDialog {
             11f, MUTED
         ).apply {
             setPadding(dp(2), dp(11), dp(2), dp(4))
-            lineSpacingMultiplier = 1.12f
+            setLineSpacing(0f, 1.12f)
         }
         content.addView(disclaimer)
 
