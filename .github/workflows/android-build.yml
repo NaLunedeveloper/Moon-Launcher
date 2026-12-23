@@ -1074,8 +1074,6 @@ jobs:
           grep -Fq 'FATAL EXCEPTION' "$HOME_PANELS"
           grep -Fq 'MoonGlassNotification.show(foregroundActivity, title, message)' "$LOCAL"
           grep -Fq 'hasWindowFocus()' "$LOCAL"
-          grep -Fxq 'launcher_version_code=1094' android/source/ZalithLauncher/gradle.properties
-          grep -Fxq 'launcher_version_name=0.6.22-alpha' android/source/ZalithLauncher/gradle.properties
           echo "Alpha 40 home panels, local last-error preview and foreground Liquid Glass notifications verified."
 
       - name: Set new Moon Launcher release version
@@ -1085,9 +1083,9 @@ jobs:
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
           sed -i 's/^launcher_version_code=.*/launcher_version_code=1094/' "$PROPERTIES"
           sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.22-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1093' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.21-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.21-alpha (1093)."
+          grep -Fxq 'launcher_version_code=1094' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.22-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.22-alpha (1094)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
