@@ -247,7 +247,7 @@ object MoonRendererBenchmarkDialog {
                 }
             }
 
-            scroll.addView(list, ScrollView.LayoutParams(-1, -2))
+            scroll.addView(list, ViewGroup.LayoutParams(-1, -2))
             card.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
             if (selected.isEmpty()) {
                 card.addView(text("Select at least one renderer to continue.", 11f, ACCENT).apply {
@@ -455,7 +455,7 @@ object MoonRendererBenchmarkDialog {
                 setLineSpacing(0f, 1.08f)
             })
 
-            scroll.addView(resultContent, ScrollView.LayoutParams(-1, -2))
+            scroll.addView(resultContent, ViewGroup.LayoutParams(-1, -2))
             card.addView(scroll, LinearLayout.LayoutParams(-1, -1))
             body.addView(card, FrameLayout.LayoutParams(-1, -1))
             addPrimaryAndSecondary(
