@@ -1080,7 +1080,7 @@ jobs:
         shell: bash
         run: python android/patches/alpha41-moon-home-icons-renderer-benchmark.py
 
-      - name: Verify Alpha 41 Moon home icons and GPU benchmark
+      - name: Verify Alpha 41 icons and Alpha 42 GPU shader precision fix
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -1101,6 +1101,7 @@ jobs:
           grep -Fq 'Renderers.getCompatibleRenderers(context).second' "$VIDEO"
           grep -Fq 'GLES20.glDrawArrays' "$BENCH"
           grep -Fq 'DURATION_MS' "$BENCH"
+          test "$(grep -Fc 'uniform mediump float uRot;' "$BENCH")" -eq 2
           grep -Fq 'FPS Minecraft' "$BENCH"
           echo "Alpha 41: Moon vector icons, renderer settings entry and synthetic GPU benchmark verified."
 
@@ -1109,11 +1110,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1096/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.24-alpha/' "$PROPERTIES"
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1097/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.25-alpha/' "$PROPERTIES"
           grep -Fxq 'launcher_version_code=1096' "$PROPERTIES"
           grep -Fxq 'launcher_version_name=0.6.24-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.24-alpha (1096)."
+          echo "Building new release Moon Launcher 0.6.25-alpha (1097)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
