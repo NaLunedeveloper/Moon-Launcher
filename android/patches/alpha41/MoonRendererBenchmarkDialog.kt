@@ -19,7 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
-import com.movtery.zalithlauncher.game.renderer.RendererInterface
+import com.movtery.zalithlauncher.renderer.RendererInterface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
