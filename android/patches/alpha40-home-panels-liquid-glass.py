@@ -429,7 +429,7 @@ object MoonGlassNotification {
                 card.translationY = -dp(65).toFloat() * (1f - progress)
                 body.alpha = ((progress - 0.13f) / 0.55f).coerceIn(0f, 1f)
                 close.alpha = body.alpha
-                icon.translationX = dp((1f - progress) * 4f).toFloat()
+                icon.translationX = ((1f - progress) * dp(4)).toFloat()
             }
             start()
         }
