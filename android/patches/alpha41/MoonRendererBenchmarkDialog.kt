@@ -202,6 +202,11 @@ object MoonRendererBenchmarkDialog {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val dialogRoot = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = panelBackground()
+        }
         val primary = action("Начать тест", true)
         val close = action("Закрыть", false)
         buttons.addView(primary, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
@@ -210,8 +215,9 @@ object MoonRendererBenchmarkDialog {
         buttons.addView(close, LinearLayout.LayoutParams(dp(112), dp(46)).apply {
             marginStart = dp(7)
         })
-        content.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(14)
+        dialogRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        dialogRoot.addView(buttons, LinearLayout.LayoutParams(-1, dp(46)).apply {
+            topMargin = dp(8)
         })
 
         var running = false
@@ -340,7 +346,7 @@ object MoonRendererBenchmarkDialog {
             main.removeCallbacksAndMessages(null)
         }
 
-        dialog.setContentView(scroll)
+        dialog.setContentView(dialogRoot)
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
