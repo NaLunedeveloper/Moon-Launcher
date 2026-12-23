@@ -384,7 +384,7 @@ object MoonRendererBenchmarkDialog {
 
         private val vertexShader = """
             attribute vec2 aPos;
-            uniform float uRot;
+            uniform mediump float uRot;
             uniform vec2 uOff;
             void main() {
                 float r = uRot * 3.1415926 / 180.0;
@@ -397,7 +397,7 @@ object MoonRendererBenchmarkDialog {
 
         private val fragmentShader = """
             precision mediump float;
-            uniform float uRot;
+            uniform mediump float uRot;
             void main() {
                 float t = mod(uRot, 360.0) / 360.0;
                 gl_FragColor = vec4(0.35 + t * 0.55, 0.42 - t * 0.18, 0.92 - t * 0.35, 1.0);
