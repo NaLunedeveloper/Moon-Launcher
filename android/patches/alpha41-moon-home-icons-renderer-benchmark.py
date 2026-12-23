@@ -140,7 +140,7 @@ def main() -> None:
             isClickable = true
             isFocusable = true
             val icon = android.widget.ImageView(context).apply {
-                val id = resources.getIdentifier("moon_home_benchmark", "drawable", packageName)
+                val id = context.resources.getIdentifier("moon_home_benchmark", "drawable", context.packageName)
                 if (id != 0) setImageResource(id)
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 setPadding(dp(3), dp(3), dp(3), dp(3))
