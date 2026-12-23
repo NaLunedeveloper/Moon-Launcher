@@ -1088,6 +1088,7 @@ jobs:
           JAVA="$MODULE/src/main/java"
           HOME="$JAVA/com/movtery/zalithlauncher/ui/view/MoonHomePanels.kt"
           VIDEO="$JAVA/com/movtery/zalithlauncher/ui/fragment/settings/VideoSettingsFragment.kt"
+          RENDERERS="$JAVA/com/movtery/zalithlauncher/renderer/Renderers.kt"
           BENCH="$JAVA/com/movtery/zalithlauncher/ui/dialog/MoonRendererBenchmarkDialog.kt"
           RES="$MODULE/src/main/res/drawable-nodpi"
           test -s "$RES/moon_home_layouts.xml"
@@ -1098,7 +1099,8 @@ jobs:
           grep -Fq 'moon_home_layouts' "$HOME"
           grep -Fq 'moon_home_logs' "$HOME"
           grep -Fq 'MoonRendererBenchmarkDialog.show(' "$VIDEO"
-          grep -Fq 'Renderers.getCompatibleRenderers(context).second' "$VIDEO"
+          grep -Fq 'Renderers.getAllRenderers()' "$VIDEO"
+          grep -Fq 'fun getAllRenderers(): List<RendererInterface> = renderers.toList()' "$RENDERERS"
           grep -Fq 'GLES20.glDrawArrays' "$BENCH"
           grep -Fq 'DURATION_MS' "$BENCH"
           test "$(grep -Fc 'uniform mediump float uRot;' "$BENCH")" -eq 2
@@ -1110,11 +1112,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1097/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.25-alpha/' "$PROPERTIES"
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1098/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.26-alpha/' "$PROPERTIES"
           grep -Fxq 'launcher_version_code=1097' "$PROPERTIES"
           grep -Fxq 'launcher_version_name=0.6.25-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.25-alpha (1097)."
+          echo "Building new release Moon Launcher 0.6.26-alpha (1098)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
