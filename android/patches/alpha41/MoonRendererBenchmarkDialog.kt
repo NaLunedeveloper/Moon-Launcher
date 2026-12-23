@@ -302,7 +302,6 @@ object MoonRendererBenchmarkDialog {
             val glView = GLSurfaceView(activity).apply {
                 setEGLContextClientVersion(2)
                 preserveEGLContextOnPause = true
-                renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             }
             surface = glView
             val glRenderer = BenchmarkGLRenderer(
@@ -333,7 +332,10 @@ object MoonRendererBenchmarkDialog {
                     }
                 }
             )
+            // GLSurfaceView creates its GLThread inside setRenderer(). Set the render mode
+            // only after that call; setting it earlier dereferences a null GLThread and crashes.
             glView.setRenderer(glRenderer)
+            glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             surfaceContainer.addView(glView, FrameLayout.LayoutParams(-1, -1))
             glView.onResume()
         }
