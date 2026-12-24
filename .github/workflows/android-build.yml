@@ -1107,16 +1107,38 @@ jobs:
           grep -Fq 'FPS Minecraft' "$BENCH"
           echo "Alpha 41: Moon vector icons, renderer settings entry and synthetic GPU benchmark verified."
 
+      - name: Apply Alpha 42 Russian Moon settings
+        shell: bash
+        run: python android/patches/alpha42-russian-moon-settings.py
+
+      - name: Verify Alpha 42 Russian settings and MobileGlues controls
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MODULE="android/source/ZalithLauncher"
+          JAVA="$MODULE/src/main/java/com/movtery/zalithlauncher"
+          test -s "$JAVA/ui/fragment/settings/MoonMobileGluesSettingsFragment.kt"
+          test -s "$JAVA/ui/fragment/settings/MoonThemeSettingsFragment.kt"
+          grep -Fq 'getItemCount(): Int = 7' "$JAVA/ui/fragment/SettingsFragment.kt"
+          grep -Fq 'Locale.forLanguageTag(language)' "$JAVA/context/LocaleHelper.kt"
+          grep -Fq 'StringSettingUnit("moonAppLanguage", "ru")' "$JAVA/setting/AllSettings.kt"
+          grep -Fq '"maxGlslCacheSize"' "$JAVA/ui/fragment/settings/MoonMobileGluesSettingsFragment.kt"
+          grep -Fq 'MoonThemeSettingsFragment(fragment)' "$JAVA/ui/fragment/SettingsFragment.kt"
+          grep -Fq 'Настройки видео' "$MODULE/src/main/res/values-ru/strings.xml"
+          grep -Fq 'Параметры сохраняются для рендерера MobileGlues' "$MODULE/src/main/res/values-ru/strings.xml"
+          test -s "$MODULE/src/main/res/drawable/moon_settings_sidebar.xml"
+          echo "Alpha 42: Russian locale, seven settings tabs, MobileGlues config and Moon Theme verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1099/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.27-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1099' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.27-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.27-alpha (1099)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1100/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.28-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1100' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.28-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.28-alpha (1100)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
