@@ -902,9 +902,13 @@ class MoonThemeSettingsFragment() :
 </shape>
 ''')
     source = read(tab_layout)
-    source = once(source, 'android:background="@color/menu_overlay"',
-                  'android:background="@drawable/moon_settings_sidebar"',
-                  "Moon settings rail background")
+    rail_match = re.search(r'<com\\.angcyo\\.tablayout\\.DslTabLayout\\b[^>]*>', source, re.DOTALL)
+    if not rail_match:
+        raise SystemExit("Cannot locate Moon settings navigation rail.")
+    rail_opening = re.sub(r'\\s+android:background="[^"]+"', '', rail_match.group(0))
+    if 'android:background=' not in rail_opening:
+        rail_opening = rail_opening[:-1] + ' android:background="@drawable/moon_settings_sidebar">'
+    source = source[:rail_match.start()] + rail_opening + source[rail_match.end():]
     write(tab_layout, source)
 
     checks = [
