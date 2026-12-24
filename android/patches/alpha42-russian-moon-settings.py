@@ -723,6 +723,7 @@ class MoonMobileGluesSettingsFragment :
 
     theme_fragment = r'''package com.movtery.zalithlauncher.ui.fragment.settings
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
