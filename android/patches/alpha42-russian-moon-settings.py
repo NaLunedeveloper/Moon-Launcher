@@ -325,7 +325,22 @@ def main() -> None:
         "moon_mobileglues_reset_confirm": "Restore all MobileGlues options to their defaults?",
         "moon_mobileglues_save": "Save",
         "moon_mobileglues_invalid_cache": "Enter a whole number, 0 or greater, or -1 to clear the cache.",
-        "moon_theme_description": "Personalize the appearance of Moon Launcher."
+        "moon_theme_description": "Personalize the appearance of Moon Launcher.",
+        "moon_wallpaper_title": "Moon live wallpaper",
+        "moon_wallpaper_enabled": "Animated cosmic background",
+        "moon_wallpaper_style": "Cosmic effect",
+        "moon_wallpaper_intensity": "Effect intensity",
+        "moon_wallpaper_description": "Choose a visual style for the animated Moon background.",
+        "moon_wallpaper_stars": "Star field",
+        "moon_wallpaper_glow": "Soft glow",
+        "moon_wallpaper_motion": "Motion and particles",
+        "moon_ui_header": "MOON INTERFACE",
+        "moon_ui_player": "Show 3D character",
+        "moon_ui_stats": "Show game statistics",
+        "moon_wallpaper_style_dust": "Moon dust",
+        "moon_wallpaper_style_nebula": "Nebula",
+        "moon_wallpaper_style_aurora": "Northern lights",
+        "moon_wallpaper_style_meteors": "Meteors"
     }
     ru = {
         "moon_settings_general": "Основные",
@@ -372,10 +387,57 @@ def main() -> None:
         "moon_mobileglues_reset_confirm": "Вернуть все настройки MobileGlues к значениям по умолчанию?",
         "moon_mobileglues_save": "Сохранить",
         "moon_mobileglues_invalid_cache": "Введите целое число от 0 или -1 для очистки кэша.",
-        "moon_theme_description": "Настройте внешний вид Moon Launcher."
+        "moon_theme_description": "Настройте внешний вид Moon Launcher.",
+        "moon_wallpaper_title": "Живые обои Moon",
+        "moon_wallpaper_enabled": "Анимированный космический фон",
+        "moon_wallpaper_style": "Космический эффект",
+        "moon_wallpaper_intensity": "Интенсивность эффектов",
+        "moon_wallpaper_description": "Выберите стиль анимированного фона Moon.",
+        "moon_wallpaper_stars": "Звёздное небо",
+        "moon_wallpaper_glow": "Мягкое свечение",
+        "moon_wallpaper_motion": "Движение и частицы",
+        "moon_ui_header": "ИНТЕРФЕЙС MOON",
+        "moon_ui_player": "Показывать 3D-персонажа",
+        "moon_ui_stats": "Показывать статистику игры",
+        "moon_wallpaper_style_dust": "Лунная пыль",
+        "moon_wallpaper_style_nebula": "Туманность",
+        "moon_wallpaper_style_aurora": "Северное сияние",
+        "moon_wallpaper_style_meteors": "Метеоры"
     }
     add_strings(RES / "values/strings.xml", en)
     add_strings(RES / "values-ru/strings.xml", ru)
+
+    # Localize all Moon-created labels in the original effects card.
+    experimental_xml = RES / "layout/settings_fragment_experimental.xml"
+    experimental_layout = read(experimental_xml)
+    moon_labels = {
+        'android:text="MOON LIVE WALLPAPER"': 'android:text="@string/moon_wallpaper_title"',
+        'android:text="Живые космические обои"': 'android:text="@string/moon_wallpaper_enabled"',
+        'android:text="Космический эффект"': 'android:text="@string/moon_wallpaper_style"',
+        'android:text="Лунная пыль"': 'android:text="@string/moon_wallpaper_style_dust"',
+        'android:text="Интенсивность эффектов"': 'android:text="@string/moon_wallpaper_intensity"',
+        'android:text="Режимы: лунная пыль, туманность, северное сияние и метеоры. Эффекты накладываются поверх выбранных обоев."': 'android:text="@string/moon_wallpaper_description"',
+        'android:text="Звёздное небо"': 'android:text="@string/moon_wallpaper_stars"',
+        'android:text="Мягкое свечение"': 'android:text="@string/moon_wallpaper_glow"',
+        'android:text="Движение и частицы"': 'android:text="@string/moon_wallpaper_motion"',
+        'android:text="MOON UI"': 'android:text="@string/moon_ui_header"',
+        'android:text="Показывать 3D-персонажа"': 'android:text="@string/moon_ui_player"',
+        'android:text="Показывать статистику игры"': 'android:text="@string/moon_ui_stats"',
+    }
+    for old_label, new_label in moon_labels.items():
+        experimental_layout = experimental_layout.replace(old_label, new_label)
+    write(experimental_xml, experimental_layout)
+
+    # Keep the effects card on the Theme page rather than duplicating it in Experimental.
+    experimental_fragment = JAVA / "ui/fragment/settings/ExperimentalSettingsFragment.kt"
+    source = read(experimental_fragment)
+    source = once(
+        source,
+        "        val context = requireContext()\n",
+        "        val context = requireContext()\n        binding.moonWallpaperCategory.visibility = View.GONE\n",
+        "move Moon appearance settings out of Experimental"
+    )
+    write(experimental_fragment, source)
 
     mobile_fragment = r'''package com.movtery.zalithlauncher.ui.fragment.settings
 
@@ -665,6 +727,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
 import com.movtery.anim.AnimPlayer
 import com.movtery.anim.animations.Animations
 import com.movtery.zalithlauncher.R
@@ -706,6 +771,15 @@ class MoonThemeSettingsFragment() :
         }
 
         val context = requireContext()
+        val wallpaperSource = layoutInflater.inflate(R.layout.settings_fragment_experimental, null, false)
+        val wallpaperCategory = wallpaperSource.findViewById<View>(R.id.moonWallpaperCategory)
+        if (wallpaperCategory != null) {
+            (wallpaperCategory.parent as? ViewGroup)?.removeView(wallpaperCategory)
+            val insertAt = (parent.indexOfChild(binding.personalizationCategory) + 1).coerceAtMost(parent.childCount)
+            parent.addView(wallpaperCategory, insertAt)
+            setupMoonWallpaper(wallpaperCategory)
+        }
+
         ListSettingsWrapper(
             context, AllSettings.launcherTheme,
             binding.launcherThemeLayout, binding.launcherThemeTitle, binding.launcherThemeValue,
@@ -734,6 +808,69 @@ class MoonThemeSettingsFragment() :
             binding.pageOpacity, "%"
         ).setOnSeekBarProgressChangeListener {
             EventBus.getDefault().post(PageOpacityChangeEvent(it))
+        }
+    }
+
+    private fun setupMoonWallpaper(category: View) {
+        val context = requireContext()
+        val prefs = context.getSharedPreferences("moon_live_wallpaper", Context.MODE_PRIVATE)
+
+        val enabled = category.findViewById<Switch>(R.id.moonWallpaperEnabled)
+        enabled.isChecked = prefs.getBoolean("enabled", true)
+        enabled.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("enabled", checked).apply()
+            com.movtery.zalithlauncher.ui.view.MoonLiveWallpaperView.refreshAll()
+        }
+
+        val styleButton = category.findViewById<TextView>(R.id.moonWallpaperStyleButton)
+        val styles = arrayOf(
+            getString(R.string.moon_wallpaper_style_dust),
+            getString(R.string.moon_wallpaper_style_nebula),
+            getString(R.string.moon_wallpaper_style_aurora),
+            getString(R.string.moon_wallpaper_style_meteors)
+        )
+        var style = prefs.getInt("style", 0).coerceIn(0, styles.lastIndex)
+        styleButton.text = styles[style]
+        styleButton.setOnClickListener {
+            style = (style + 1) % styles.size
+            prefs.edit().putInt("style", style).apply()
+            styleButton.text = styles[style]
+            com.movtery.zalithlauncher.ui.view.MoonLiveWallpaperView.refreshAll()
+        }
+
+        val intensity = category.findViewById<SeekBar>(R.id.moonWallpaperIntensity)
+        intensity.progress = prefs.getInt("intensity", 68).coerceIn(0, 100)
+        intensity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) = Unit
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                prefs.edit().putInt("intensity", seekBar?.progress ?: 68).apply()
+                com.movtery.zalithlauncher.ui.view.MoonLiveWallpaperView.refreshAll()
+            }
+        })
+
+        fun bindEffect(id: Int, key: String) {
+            val control = category.findViewById<Switch>(id) ?: return
+            control.isChecked = prefs.getBoolean(key, true)
+            control.setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(key, checked).apply()
+                com.movtery.zalithlauncher.ui.view.MoonLiveWallpaperView.refreshAll()
+            }
+        }
+        bindEffect(R.id.moonWallpaperStars, "show_stars")
+        bindEffect(R.id.moonWallpaperGlow, "show_glow")
+        bindEffect(R.id.moonWallpaperMotion, "show_motion")
+
+        val uiPrefs = context.getSharedPreferences("moon_home_ui", Context.MODE_PRIVATE)
+        val player = category.findViewById<Switch>(R.id.moonShowPlayerPanel)
+        player?.isChecked = uiPrefs.getBoolean("show_player", true)
+        player?.setOnCheckedChangeListener { _, checked ->
+            uiPrefs.edit().putBoolean("show_player", checked).apply()
+        }
+        val stats = category.findViewById<Switch>(R.id.moonShowStatsCard)
+        stats?.isChecked = uiPrefs.getBoolean("show_stats", true)
+        stats?.setOnCheckedChangeListener { _, checked ->
+            uiPrefs.edit().putBoolean("show_stats", checked).apply()
         }
     }
 
