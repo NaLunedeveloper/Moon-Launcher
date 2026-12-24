@@ -693,7 +693,7 @@ class MoonMobileGluesSettingsFragment :
                 setStroke(dp(1), 0x776E5BA8)
             }
             setPadding(dp(10), dp(9), dp(10), dp(9))
-            singleLine = true
+            isSingleLine = true
         }
         item.addView(editor, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         item.addView(Button(requireContext()).apply {
