@@ -508,6 +508,7 @@ class MoonMobileGluesSettingsFragment :
                             .put("customGLVersion", 0)
                         saveConfig()
                         Toast.makeText(context, R.string.moon_mobileglues_reset_done, Toast.LENGTH_SHORT).show()
+                        requireActivity().recreate()
                     }
                     .show()
             }
@@ -524,7 +525,7 @@ class MoonMobileGluesSettingsFragment :
             setTextColor(0xFFB7A2FF.toInt())
             setPadding(dp(5), dp(10), dp(5), dp(9))
         })
-        currentCard = LinearLayout(requireContext()).apply {
+        val card = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(6), dp(5), dp(6), dp(5))
             background = GradientDrawable(
@@ -535,7 +536,8 @@ class MoonMobileGluesSettingsFragment :
                 setStroke(dp(1), 0x776E5BA8)
             }
         }
-        cardRoot.addView(currentCard, LinearLayout.LayoutParams(-1, -2).apply {
+        currentCard = card
+        cardRoot.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(12)
         })
     }
@@ -600,9 +602,9 @@ class MoonMobileGluesSettingsFragment :
         inverted: Boolean, defaultValue: Int
     ) {
         val (item, _) = row(getString(titleResource), getString(descriptionResource))
-        val isChecked = if (inverted) value(key, defaultValue) == 0 else value(key, defaultValue) != 0
+        val initiallyChecked = if (inverted) value(key, defaultValue) == 0 else value(key, defaultValue) != 0
         item.addView(Switch(requireContext()).apply {
-            isChecked = isChecked
+            this.isChecked = initiallyChecked
             setOnCheckedChangeListener { _, checked ->
                 config.put(key, if (inverted) if (checked) 0 else 1 else if (checked) 1 else 0)
                 saveConfig()
