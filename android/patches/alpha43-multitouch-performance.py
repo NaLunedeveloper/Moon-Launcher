@@ -109,6 +109,11 @@ def patch_touch_controls() -> None:
         mActivePointers.clear();
         mOutOfBoundsPointers.clear();
         mSwipePointers.clear();
+        if (mProperties.isToggle && mIsToggled) {
+            mIsToggled = false;
+            invalidate();
+            sendKeyPresses(false);
+        }
         if (mInputPressed) {
             mInputPressed = false;
             sendKeyPresses(false);
