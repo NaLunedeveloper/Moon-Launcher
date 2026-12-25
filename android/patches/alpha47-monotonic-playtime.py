@@ -125,7 +125,6 @@ def main() -> None:
                 heartbeatJob?.cancel()
                 heartbeatJob = null
                 val store = app.moonPlayStatsDataStore
-                val wallNow = System.currentTimeMillis()
                 val elapsedNow = SystemClock.elapsedRealtime()
                 store.edit { prefs ->
                     val started = prefs[activeSinceKey] ?: 0L
@@ -135,10 +134,8 @@ def main() -> None:
                         val elapsedDelta = elapsedNow - elapsedStart
                         val end = if (pid == Process.myPid() && elapsedStart > 0L && elapsedDelta >= 0L) {
                             started + elapsedDelta
-                        } else if (pid == Process.myPid() && elapsedStart <= 0L) {
-                            wallNow
                         } else {
-                            // A reused PID after reboot must never turn downtime into playtime.
+                            // Never turn downtime or an old-format session into playtime.
                             prefs[activeHeartbeatKey] ?: started
                         }
                         recordSegment(prefs, started, end.coerceAtLeast(started))
