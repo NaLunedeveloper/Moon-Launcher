@@ -60,11 +60,12 @@ def main() -> None:
 
         ControlLayout controlLayout = binding.mainControlLayout;
         try {
-            // Stop editing first, then reload the selected layout from disk.
-            // Save & Exit has already written that file; plain Exit restores the
-            // last saved copy. Avoid the old null-layout / forced-GC sequence.
-            controlLayout.setModifiable(false);
+            // Clear controls while edit mode is still active so ControlLayout
+            // refreshes its child cache, then leave edit mode and reload the saved
+            // layout. Save & Exit has written the file; plain Exit restores it.
             try {
+                controlLayout.loadLayout((CustomControls) null);
+                controlLayout.setModifiable(false);
                 controlLayout.loadLayout(minecraftVersion.getControl());
             } catch (Throwable restoreError) {
                 Logging.e("ControlEditor", "Could not reload the saved control layout; keeping the current layout.", restoreError);
