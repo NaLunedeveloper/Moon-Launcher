@@ -1129,16 +1129,35 @@ jobs:
           test -s "$MODULE/src/main/res/drawable/moon_settings_sidebar.xml"
           echo "Alpha 42: Russian locale, seven settings tabs, MobileGlues config and Moon Theme verified."
 
+      - name: Apply Alpha 43 touch reliability and Minecraft performance profiles
+        shell: bash
+        run: python android/patches/alpha43-multitouch-performance.py
+
+      - name: Verify Alpha 43 multi-touch and performance profiles
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="android/source/ZalithLauncher/src/main/java"
+          NET="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch"
+          grep -Fq 'mActivePointers' "$NET/customcontrols/buttons/ControlButton.java"
+          grep -Fq 'mSwipeTargets' "$NET/customcontrols/ControlLayout.java"
+          grep -Fq 'releaseSwipePointer' "$NET/customcontrols/ControlLayout.java"
+          grep -Fq 'ACTION_POINTER_UP' "$NET/customcontrols/mouse/PointerTracker.java"
+          test -s "$JAVA/com/movtery/zalithlauncher/ui/fragment/settings/MoonPerformanceSettingsFragment.kt"
+          grep -Fq 'getItemCount(): Int = 8' "$JAVA/com/movtery/zalithlauncher/ui/fragment/SettingsFragment.kt"
+          grep -Fq 'moon_performance_container' android/source/ZalithLauncher/src/main/res/layout/settings_fragment_performance.xml
+          echo "Alpha 43 pointer-aware controls and Minecraft performance profiles verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1100/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.28-alpha/' "$PROPERTIES"
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1101/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.29-alpha/' "$PROPERTIES"
           grep -Fxq 'launcher_version_code=1100' "$PROPERTIES"
           grep -Fxq 'launcher_version_name=0.6.28-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.28-alpha (1100)."
+          echo "Building new release Moon Launcher 0.6.29-alpha (1101)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
