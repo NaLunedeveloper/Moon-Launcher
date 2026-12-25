@@ -216,14 +216,14 @@ def patch_touch_controls() -> None:
     )
     source = once(
         source,
-        "\\t\\tsuper(ctx);",
-        "\\t\\tsuper(ctx);\\n\\t\\tsetMotionEventSplittingEnabled(true);",
+        "\t\tsuper(ctx);",
+        "\t\tsuper(ctx);\n\t\tsetMotionEventSplittingEnabled(true);",
         "enable independent touch streams in Context constructor"
     )
     source = once(
         source,
-        "\\t\\tsuper(ctx, attrs);",
-        "\\t\\tsuper(ctx, attrs);\\n\\t\\tsetMotionEventSplittingEnabled(true);",
+        "\t\tsuper(ctx, attrs);",
+        "\t\tsuper(ctx, attrs);\n\t\tsetMotionEventSplittingEnabled(true);",
         "enable independent touch streams in AttributeSet constructor"
     )
     source = once(
