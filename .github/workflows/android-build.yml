@@ -1262,6 +1262,9 @@ jobs:
           assert "finish()" not in body, "exitEditor() must never finish Minecraft Activity"
           assert "System.gc()" not in body, "exitEditor() must not force GC while leaving editor"
           assert "finally" in body, "editor state and menu must be restored in finally"
+          prefix = s[:start].splitlines()
+          assert prefix[-1].strip() == "@Override", "exitEditor() is missing its override annotation"
+          assert len(prefix) < 2 or prefix[-2].strip() != "@Override", "duplicate @Override before exitEditor()"
           print("Alpha 48: in-game editor exits without finishing Minecraft Activity.")
           PY
 
