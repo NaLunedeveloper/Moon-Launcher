@@ -86,7 +86,7 @@ def main() -> None:
 
     if LAYOUT.is_file():
         layout = read(LAYOUT)
-        layout = re.sub(r"0\\s*ч\\s*00\\s*м(?!\\s*00\\s*с)", "0 ч 00 м 00 с", layout)
+        layout = re.sub(r"0\s*ч\s*00\s*м(?!\s*00\s*с)", "0 ч 00 м 00 с", layout)
         write(LAYOUT, layout)
 
     checks = [
