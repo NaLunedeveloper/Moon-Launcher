@@ -1209,16 +1209,36 @@ jobs:
           grep -Fq '"0с"' "$CHART"
           echo "Alpha 46: total, today, week and short chart values retain second-level precision."
 
+      - name: Apply Alpha 47 monotonic and midnight-safe playtime tracking
+        shell: bash
+        run: python android/patches/alpha47-monotonic-playtime.py
+
+      - name: Verify Alpha 47 playtime accuracy and recovery
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/subassembly/account"
+          STATS="$JAVA/MoonPlayStats.kt"
+          MENU="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java"
+          grep -Fq 'SystemClock.elapsedRealtime()' "$STATS"
+          grep -Fq 'activeStartElapsedKey' "$STATS"
+          grep -Fq 'activeHeartbeatElapsedKey' "$STATS"
+          grep -Fq 'val effectiveNow =' "$STATS"
+          grep -Fq 'recordSegment(prefs, started, end.coerceAtLeast(started))' "$STATS"
+          grep -Fq 'MoonPlayStats.refresh(binding.getRoot());' "$MENU"
+          grep -Fq 'totalSeconds % 60L' "$STATS"
+          echo "Alpha 47: monotonic timing, midnight-safe day buckets, crash recovery and home refresh verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1105/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.33-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1105' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.33-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.33-alpha (1105)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1106/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.34-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1106' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.34-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.34-alpha (1106)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
