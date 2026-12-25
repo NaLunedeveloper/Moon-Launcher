@@ -1173,16 +1173,33 @@ jobs:
           grep -Fq 'moon_week_chart' "$LAYOUT"
           echo "Alpha 44: seven weekdays, serialized playtime snapshots and MainActivity lifecycle tracking verified."
 
+      - name: Apply Alpha 45 animated Moon notifications to launcher messages
+        shell: bash
+        run: python android/patches/alpha45-moon-animated-notifications.py
+
+      - name: Verify Alpha 45 launcher notification coverage and animations
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          JAVA="android/source/ZalithLauncher/src/main/java"
+          TOAST="$JAVA/com/movtery/zalithlauncher/notifications/MoonToast.kt"
+          test -s "$TOAST"
+          grep -Fq 'DecelerateInterpolator' "$TOAST"
+          grep -Fq 'AccelerateInterpolator' "$TOAST"
+          grep -Fq 'MAX_VISIBLE = 3' "$TOAST"
+          ! grep -R -F 'Toast.makeText(' "$JAVA" --exclude='MoonToast.kt'
+          echo "Alpha 45: launcher Toast entry points are routed through animated Moon notifications."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1102/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.30-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1102' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.30-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.30-alpha (1102)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1103/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.31-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1103' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.31-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.31-alpha (1103)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
