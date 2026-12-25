@@ -1229,16 +1229,51 @@ jobs:
           grep -Fq 'totalSeconds % 60L' "$STATS"
           echo "Alpha 47: monotonic timing, midnight-safe day buckets, crash recovery and home refresh verified."
 
+      - name: Apply Alpha 48 safe in-game control editor exit
+        shell: bash
+        run: python android/patches/alpha48-in-game-layout-editor-exit.py
+
+      - name: Verify Alpha 48 control editor returns to Minecraft
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MAIN="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java"
+          grep -Fq 'mControlEditorExitInProgress' "$MAIN"
+          grep -Fq 'controlLayout.setModifiable(false);' "$MAIN"
+          grep -Fq 'controlLayout.loadLayout(minecraftVersion.getControl());' "$MAIN"
+          grep -Fq 'binding.mainNavigationView.addView(mGameMenuBinding.getRoot());' "$MAIN"
+          grep -Fq 'isInEditor = false;' "$MAIN"
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java").read_text()
+          start = s.index("    public void exitEditor()")
+          brace = s.index("{", start)
+          depth = 0
+          end = None
+          for i in range(brace, len(s)):
+              if s[i] == "{": depth += 1
+              elif s[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      end = i + 1
+                      break
+          body = s[start:end]
+          assert "finish()" not in body, "exitEditor() must never finish Minecraft Activity"
+          assert "System.gc()" not in body, "exitEditor() must not force GC while leaving editor"
+          assert "finally" in body, "editor state and menu must be restored in finally"
+          print("Alpha 48: in-game editor exits without finishing Minecraft Activity.")
+          PY
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1106/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.34-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1106' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.34-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.34-alpha (1106)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1107/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.35-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1107' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.35-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.35-alpha (1107)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
