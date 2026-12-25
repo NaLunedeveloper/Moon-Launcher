@@ -1239,6 +1239,7 @@ jobs:
           set -Eeuo pipefail
           MAIN="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java"
           grep -Fq 'mControlEditorExitInProgress' "$MAIN"
+          grep -Fq 'controlLayout.loadLayout((CustomControls) null);' "$MAIN"
           grep -Fq 'controlLayout.setModifiable(false);' "$MAIN"
           grep -Fq 'controlLayout.loadLayout(minecraftVersion.getControl());' "$MAIN"
           grep -Fq 'binding.mainNavigationView.addView(mGameMenuBinding.getRoot());' "$MAIN"
