@@ -51,9 +51,8 @@ def main() -> None:
         val hours = totalSeconds / 3_600L
         val minutes = (totalSeconds % 3_600L) / 60L
         val seconds = totalSeconds % 60L
-        return String.format(
-            Locale.getDefault(),
-            "%d ч %02d м %02d с",
+        return context.getString(
+            R.string.moon_stats_time_format,
             hours,
             minutes,
             seconds
@@ -89,8 +88,34 @@ def main() -> None:
         layout = re.sub(r"0\s*ч\s*00\s*м(?!\s*00\s*с)", "0 ч 00 м 00 с", layout)
         write(LAYOUT, layout)
 
+    # Keep the displayed zero state and format string localized.
+    string_files = [
+        (MODULE / "src/main/res/values/strings.xml", {
+            "moon_stats_time_format": "%1$d ч %2$02d м %3$02d с",
+            "moon_stats_zero_time": "0 ч 00 м 00 с",
+        }),
+        (MODULE / "src/main/res/values-en/strings.xml", {
+            "moon_stats_time_format": "%1$d h %2$02d m %3$02d s",
+            "moon_stats_zero_time": "0 h 00 m 00 s",
+        }),
+    ]
+    for path, entries in string_files:
+        xml = read(path)
+        for name, value in entries.items():
+            pattern = rf'<string\\s+name="{re.escape(name)}">[\\s\\S]*?</string>'
+            escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            tag = f'<string name="{name}">{escaped}</string>'
+            if re.search(pattern, xml):
+                xml = re.sub(pattern, lambda _: tag, xml, count=1)
+            else:
+                close = xml.rfind("</resources>")
+                if close < 0:
+                    raise SystemExit(f"Alpha 46: invalid string resources file: {path}")
+                xml = xml[:close] + "    " + tag + "\\n" + xml[close:]
+        write(path, xml)
+
     checks = [
-        (STATS, '"%d ч %02d м %02d с"'),
+        (STATS, "R.string.moon_stats_time_format"),
         (STATS, "totalSeconds % 60L"),
         (CHART, '"%dс"'),
         (CHART, '"0с"'),
