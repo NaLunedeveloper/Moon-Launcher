@@ -50,12 +50,16 @@ object MoonToast {
     private const val MAX_VISIBLE = 3
 
     @JvmStatic
-    fun makeText(context: Context, text: CharSequence, duration: Int): Toast =
-        AnimatedToast(context, text, duration)
+    fun makeText(context: Context?, text: CharSequence?, duration: Int): Toast {
+        val safeContext = context ?: throw IllegalStateException("Moon notification requires an active Context.")
+        return AnimatedToast(safeContext, text ?: "", duration)
+    }
 
     @JvmStatic
-    fun makeText(context: Context, resourceId: Int, duration: Int): Toast =
-        AnimatedToast(context, context.getText(resourceId), duration)
+    fun makeText(context: Context?, resourceId: Int, duration: Int): Toast {
+        val safeContext = context ?: throw IllegalStateException("Moon notification requires an active Context.")
+        return AnimatedToast(safeContext, safeContext.getText(resourceId), duration)
+    }
 
     private class AnimatedToast(
         private val sourceContext: Context,
