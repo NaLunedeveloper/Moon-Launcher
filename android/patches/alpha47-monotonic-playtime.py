@@ -52,6 +52,16 @@ def main() -> None:
             raise SystemExit("Alpha 47: cannot safely add SystemClock import.")
         stats = stats.replace(import_anchor, import_anchor + "import android.os.SystemClock\n", 1)
 
+    if "import kotlinx.coroutines.CoroutineStart" not in stats:
+        coroutine_anchor = "import kotlinx.coroutines.CoroutineScope\n"
+        if stats.count(coroutine_anchor) != 1:
+            raise SystemExit("Alpha 47: cannot safely add CoroutineStart import.")
+        stats = stats.replace(
+            coroutine_anchor,
+            coroutine_anchor + "import kotlinx.coroutines.CoroutineStart\n",
+            1
+        )
+
     key_anchor = '    private val processIdKey = intPreferencesKey("session_process_id")'
     new_keys = '''    private val processIdKey = intPreferencesKey("session_process_id")
     private val activeStartElapsedKey = longPreferencesKey("active_start_elapsed_ms")
@@ -63,7 +73,9 @@ def main() -> None:
 
     begin = r'''    fun beginSession(context: Context) {
         val app = context.applicationContext
-        scope.launch {
+        // Acquire the session mutex in lifecycle-call order so a fast stop/start
+        // transition cannot finish a newly opened session.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             mutex.withLock {
                 val store = app.moonPlayStatsDataStore
                 val wallNow = System.currentTimeMillis()
@@ -120,7 +132,7 @@ def main() -> None:
 
     finish = r'''    fun finishSession(context: Context) {
         val app = context.applicationContext
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             mutex.withLock {
                 heartbeatJob?.cancel()
                 heartbeatJob = null
@@ -264,6 +276,7 @@ def main() -> None:
     required = [
         "activeStartElapsedKey",
         "activeHeartbeatElapsedKey",
+        "CoroutineStart.UNDISPATCHED",
         "SystemClock.elapsedRealtime()",
         "val effectiveNow =",
         "recordSegment(prefs, started, end.coerceAtLeast(started))",
