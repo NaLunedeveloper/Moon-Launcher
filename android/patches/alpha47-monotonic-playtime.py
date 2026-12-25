@@ -135,9 +135,10 @@ def main() -> None:
                         val elapsedDelta = elapsedNow - elapsedStart
                         val end = if (pid == Process.myPid() && elapsedStart > 0L && elapsedDelta >= 0L) {
                             started + elapsedDelta
-                        } else if (pid == Process.myPid()) {
+                        } else if (pid == Process.myPid() && elapsedStart <= 0L) {
                             wallNow
                         } else {
+                            // A reused PID after reboot must never turn downtime into playtime.
                             prefs[activeHeartbeatKey] ?: started
                         }
                         recordSegment(prefs, started, end.coerceAtLeast(started))
@@ -167,11 +168,19 @@ def main() -> None:
                 val initial = store.data.first()
                 val abandonedStart = initial[activeSinceKey] ?: 0L
                 val abandonedPid = initial[processIdKey] ?: -1
-                if (abandonedStart > 0L && abandonedPid != Process.myPid()) {
+                val abandonedElapsedStart = initial[activeStartElapsedKey] ?: 0L
+                val elapsedClockReset = abandonedElapsedStart > 0L && elapsedNow < abandonedElapsedStart
+                if (abandonedStart > 0L &&
+                    (abandonedPid != Process.myPid() || elapsedClockReset)
+                ) {
                     store.edit { values ->
                         val started = values[activeSinceKey] ?: 0L
                         val pid = values[processIdKey] ?: -1
-                        if (started > 0L && pid != Process.myPid()) {
+                        val storedElapsedStart = values[activeStartElapsedKey] ?: 0L
+                        val clockReset = storedElapsedStart > 0L && elapsedNow < storedElapsedStart
+                        if (started > 0L &&
+                            (pid != Process.myPid() || clockReset)
+                        ) {
                             val recoveredEnd = values[activeHeartbeatKey] ?: started
                             recordSegment(values, started, recoveredEnd.coerceAtLeast(started))
                             values.remove(activeSinceKey)
@@ -187,15 +196,14 @@ def main() -> None:
 
             val activeSince = prefs[activeSinceKey] ?: 0L
             val activePid = prefs[processIdKey] ?: -1
-            val currentSessionStart = if (activeSince > 0L && activePid == Process.myPid()) {
-                activeSince
-            } else {
-                0L
-            }
             val elapsedStart = prefs[activeStartElapsedKey] ?: 0L
             val activeElapsed = elapsedNow - elapsedStart
+            val currentSessionIsValid = activeSince > 0L &&
+                activePid == Process.myPid() &&
+                (elapsedStart <= 0L || activeElapsed >= 0L)
+            val currentSessionStart = if (currentSessionIsValid) activeSince else 0L
             val activeDuration = if (currentSessionStart > 0L) {
-                if (elapsedStart > 0L && activeElapsed >= 0L) {
+                if (elapsedStart > 0L) {
                     activeElapsed
                 } else {
                     (wallNow - currentSessionStart).coerceAtLeast(0L)
