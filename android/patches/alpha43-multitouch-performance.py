@@ -241,6 +241,13 @@ def patch_touch_controls() -> None:
         float y = source.getY() + event.getY(pointerIndex);
 
         ControlInterface lastTarget = mSwipeTargets.get(pointerId);
+        boolean insideSource = x >= source.getX() && x <= source.getX() + source.getWidth()
+                && y >= source.getY() && y <= source.getY() + source.getHeight();
+        if (insideSource) {
+            if (lastTarget != null) releaseSwipePointer(pointerId);
+            return;
+        }
+
         if (lastTarget != null) {
             View targetView = lastTarget.getControlView();
             boolean stillInside = x >= targetView.getX() &&
