@@ -542,7 +542,7 @@ class MoonPerformanceSettingsFragment :
     )
 
     private val profiles = listOf(
-        Profile("fps", "Максимум FPS", "Минимум тяжёлых эффектов и меньшее разрешение для слабых устройств.", 5, 4, 60, 2, 70),
+        Profile("fps", "Максимум FPS", "Минимум тяжёлых эффектов и меньшее разрешение для слабых устройств.", 5, 4, 120, 2, 70),
         Profile("balanced", "Баланс", "Плавная игра без чрезмерной нагрузки на процессор и видеоядро.", 8, 5, 60, 1, 85),
         Profile("quality", "Качество", "Более высокая дальность прорисовки и чёткая картинка.", 12, 8, 90, 0, 100)
     )
@@ -671,7 +671,7 @@ class MoonPerformanceSettingsFragment :
             "simulationDistance" to profile.simulationDistance.toString(),
             "maxFps" to profile.maxFps.toString(),
             "particles" to profile.particles.toString(),
-            "entityShadows" to "false"
+            "entityShadows" to if (profile.id == "quality") "true" else "false"
         )
 
         gameDirectories().forEach { directory ->
@@ -679,7 +679,13 @@ class MoonPerformanceSettingsFragment :
             if (!optionsFile.isFile) return@forEach
 
             val backup = File(directory, "options.txt.moon-backup")
-            if (!backup.exists()) runCatching { optionsFile.copyTo(backup, overwrite = false) }
+            if (!backup.exists()) {
+                val backupCreated = runCatching {
+                    optionsFile.copyTo(backup, overwrite = false)
+                    backup.isFile
+                }.getOrDefault(false)
+                if (!backupCreated) return@forEach
+            }
 
             val values = linkedMapOf<String, String>()
             runCatching {
