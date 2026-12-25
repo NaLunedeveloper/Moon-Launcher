@@ -61,8 +61,7 @@ def main() -> None:
             raise SystemExit("Alpha 47: cannot locate unique playtime process key.")
         stats = stats.replace(key_anchor, new_keys, 1)
 
-    begin = r'''    @JvmStatic
-    fun beginSession(context: Context) {
+    begin = r'''    fun beginSession(context: Context) {
         val app = context.applicationContext
         scope.launch {
             mutex.withLock {
@@ -119,8 +118,7 @@ def main() -> None:
     stats = replace_function(stats, "fun beginSession(context: Context)", begin,
                              "MoonPlayStats.beginSession()")
 
-    finish = r'''    @JvmStatic
-    fun finishSession(context: Context) {
+    finish = r'''    fun finishSession(context: Context) {
         val app = context.applicationContext
         scope.launch {
             mutex.withLock {
@@ -156,8 +154,7 @@ def main() -> None:
     stats = replace_function(stats, "fun finishSession(context: Context)", finish,
                              "MoonPlayStats.finishSession()")
 
-    refresh = r'''    @JvmStatic
-    fun refresh(root: View) {
+    refresh = r'''    fun refresh(root: View) {
         val app = root.context.applicationContext
         scope.launch {
             val wallNow = System.currentTimeMillis()
