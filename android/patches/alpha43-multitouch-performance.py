@@ -216,9 +216,15 @@ def patch_touch_controls() -> None:
     )
     source = once(
         source,
-        "    public ControlLayout(Context ctx) {\n\t\tsuper(ctx);\n\t}\n\n\tpublic ControlLayout(Context ctx, AttributeSet attrs) {\n\t\tsuper(ctx, attrs);\n\t}",
-        "    public ControlLayout(Context ctx) {\n\t\tsuper(ctx);\n\t\tsetMotionEventSplittingEnabled(true);\n\t}\n\n\tpublic ControlLayout(Context ctx, AttributeSet attrs) {\n\t\tsuper(ctx, attrs);\n\t\tsetMotionEventSplittingEnabled(true);\n\t}",
-        "enable independent touch streams"
+        "\\t\\tsuper(ctx);",
+        "\\t\\tsuper(ctx);\\n\\t\\tsetMotionEventSplittingEnabled(true);",
+        "enable independent touch streams in Context constructor"
+    )
+    source = once(
+        source,
+        "\\t\\tsuper(ctx, attrs);",
+        "\\t\\tsuper(ctx, attrs);\\n\\t\\tsetMotionEventSplittingEnabled(true);",
+        "enable independent touch streams in AttributeSet constructor"
     )
     source = once(
         source,
