@@ -822,7 +822,7 @@ class MoonPerformanceSettingsFragment :
         "moon_performance_title": "Minecraft performance",
         "moon_performance_description": "Choose a profile to balance FPS, image quality, heat and memory usage.",
         "moon_performance_recommended": "Auto tune for this device",
-        "moon_performance_recommended_desc": "Selects a profile using the device's available physical memory (%1$d GB).",
+        "moon_performance_recommended_desc": "Selects a profile using physical memory available on this device (%1$d GB).",
         "moon_performance_apply": "Apply profile",
         "moon_performance_restore": "Restore previous settings",
         "moon_performance_restore_desc": "Restore launcher settings and options.txt files from the backups created before the first profile was applied.",
