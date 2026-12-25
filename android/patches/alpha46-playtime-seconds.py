@@ -102,7 +102,7 @@ def main() -> None:
     for path, entries in string_files:
         xml = read(path)
         for name, value in entries.items():
-            pattern = rf'<string\\s+name="{re.escape(name)}">[\\s\\S]*?</string>'
+            pattern = rf'<string\s+name="{re.escape(name)}">[\s\S]*?</string>'
             escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             tag = f'<string name="{name}">{escaped}</string>'
             if re.search(pattern, xml):
@@ -111,7 +111,7 @@ def main() -> None:
                 close = xml.rfind("</resources>")
                 if close < 0:
                     raise SystemExit(f"Alpha 46: invalid string resources file: {path}")
-                xml = xml[:close] + "    " + tag + "\\n" + xml[close:]
+                xml = xml[:close] + "    " + tag + "\n" + xml[close:]
         write(path, xml)
 
     checks = [
