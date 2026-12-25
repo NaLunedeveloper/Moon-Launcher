@@ -105,6 +105,7 @@ def patch_touch_controls() -> None:
         for (int i = 0; i < mActivePointers.size(); i++) {
             layout.releaseSwipePointer(mActivePointers.keyAt(i));
         }
+        layout.releaseSwipeTargetsFor(this);
         mActivePointers.clear();
         mOutOfBoundsPointers.clear();
         mSwipePointers.clear();
@@ -147,9 +148,11 @@ def patch_touch_controls() -> None:
                     if (outside != wasOutside) {
                         if (outside) mOutOfBoundsPointers.put(pointerId, true);
                         else mOutOfBoundsPointers.delete(pointerId);
-                        if (getProperties().isSwipeable) {
-                            getControlLayoutParent().onTouch(this, event, i);
-                        }
+                    }
+                    if (getProperties().isSwipeable) {
+                        // Re-check the target on every frame so a finger can glide
+                        // across several controls without leaving the source button.
+                        getControlLayoutParent().onTouch(this, event, i);
                     }
                 }
                 refreshPressedState();
@@ -282,6 +285,21 @@ def patch_touch_controls() -> None:
             target.sendKeyPresses(false);
         }
         mSwipeTargets.remove(pointerId);
+    }
+
+    /** Remove every incoming swipe reference before a control is hidden or detached. */
+    public void releaseSwipeTargetsFor(ControlInterface control) {
+        for (int i = mSwipeTargets.size() - 1; i >= 0; i--) {
+            int pointerId = mSwipeTargets.keyAt(i);
+            if (mSwipeTargets.valueAt(i) != control) continue;
+
+            mSwipeTargets.removeAt(i);
+            if (control instanceof ControlButton) {
+                ((ControlButton) control).setSwipePointer(pointerId, false);
+            } else {
+                control.sendKeyPresses(false);
+            }
+        }
     }
 
 '''
