@@ -223,6 +223,12 @@ def patch_touch_controls() -> None:
     )
     source = once(
         source,
+        "\t\tSystem.gc();\n\t\tmSwipeTargets.clear();",
+        "\t\tmSwipeTargets.clear();",
+        "remove forced GC during layout reload"
+    )
+    source = once(
+        source,
         "final HashMap<View, ControlInterface> mapTable = new HashMap<>();",
         "private final SparseArray<ControlInterface> mSwipeTargets = new SparseArray<>();",
         "pointer-specific swipe target map"
@@ -324,6 +330,12 @@ def patch_touch_controls() -> None:
         "\t\tmControlVisible = isVisible;\n\t\tif (!isVisible) {\n\t\t\tfor (ControlInterface button : getButtonChildren()) {\n\t\t\t\tif (button instanceof ControlButton) ((ControlButton) button).cancelActivePointers();\n\t\t\t}\n\t\t}\n\t\tfor(ControlInterface button : getButtonChildren()){",
         "release held controls when hiding layout"
     )
+    source = once(
+        source,
+        "\t\tSystem.gc();\n\t\t//i wanna be sure that all the removed Views will be removed after a reload\n\t\t//because if frames will slowly go down after many control changes it will be warm and bad",
+        "\t\t// Let the Android runtime collect removed controls naturally; forced GC causes UI pauses.",
+        "remove forced GC after button removals"
+    )
     write(control_layout, source)
 
     # A drawer should switch once when the complete press ends, not once per lifted finger.
@@ -336,6 +348,16 @@ def patch_touch_controls() -> None:
         "prevent drawer toggling on every pointer-up event"
     )
     write(drawer, source)
+
+    sub_button = NET / "customcontrols/buttons/ControlSubButton.java"
+    source = read(sub_button)
+    source = once(
+        source,
+        "        parentDrawer.drawerData.buttonProperties.remove(getProperties());\n        parentDrawer.drawerData.buttonProperties.remove(getProperties());",
+        "        parentDrawer.drawerData.buttonProperties.remove(getProperties());",
+        "remove duplicate subbutton deletion"
+    )
+    write(sub_button, source)
 
     # Preserve the selected physical finger when the pointer count changes.
     tracker = NET / "customcontrols/mouse/PointerTracker.java"
