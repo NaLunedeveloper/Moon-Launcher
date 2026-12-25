@@ -51,8 +51,7 @@ def main() -> None:
             raise SystemExit("Alpha 48: cannot locate the unique in-game editor state field.")
         source = source.replace(field_anchor, field_replacement, 1)
 
-    replacement = r'''    @Override
-    public void exitEditor() {
+    replacement = r'''    public void exitEditor() {
         // This is an in-place editor inside Minecraft's MainActivity.
         // Exiting the editor must never finish the game Activity or its process.
         if (!isInEditor || mControlEditorExitInProgress) return;
