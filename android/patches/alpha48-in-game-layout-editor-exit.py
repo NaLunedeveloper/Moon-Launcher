@@ -41,6 +41,16 @@ def replace_method(source: str, signature: str, replacement: str) -> str:
 def main() -> None:
     source = read(MAIN)
 
+    method_signature = "    public void exitEditor()"
+    if source.count(method_signature) != 1:
+        raise SystemExit("Alpha 48: expected exactly one MainActivity.exitEditor() method.")
+    method_index = source.index(method_signature)
+    method_prefix = source[:method_index].splitlines()
+    if not method_prefix or method_prefix[-1].strip() != "@Override":
+        raise SystemExit("Alpha 48: expected the existing @Override before exitEditor().")
+    if len(method_prefix) > 1 and method_prefix[-2].strip() == "@Override":
+        raise SystemExit("Alpha 48: duplicate @Override already exists before exitEditor().")
+
     field_anchor = "    boolean isInEditor;\n"
     field_replacement = (
         "    boolean isInEditor;\n"
@@ -101,6 +111,11 @@ def main() -> None:
 
     updated = read(MAIN)
     start = updated.find("    public void exitEditor()")
+    updated_prefix = updated[:start].splitlines()
+    if not updated_prefix or updated_prefix[-1].strip() != "@Override":
+        raise SystemExit("Alpha 48 verification failed: exitEditor() must have exactly one @Override.")
+    if len(updated_prefix) > 1 and updated_prefix[-2].strip() == "@Override":
+        raise SystemExit("Alpha 48 verification failed: duplicate @Override remains.")
     brace = updated.find("{", start)
     depth = 0
     end = -1
