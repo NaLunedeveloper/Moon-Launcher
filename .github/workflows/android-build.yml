@@ -1201,8 +1201,10 @@ jobs:
           JAVA="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/subassembly/account"
           STATS="$JAVA/MoonPlayStats.kt"
           CHART="$JAVA/MoonWeekPlaytimeChartView.kt"
-          grep -Fq '"%d ч %02d м %02d с"' "$STATS"
+          grep -Fq 'R.string.moon_stats_time_format' "$STATS"
           grep -Fq 'totalSeconds % 60L' "$STATS"
+          grep -Fq '%3$02d с' android/source/ZalithLauncher/src/main/res/values/strings.xml
+          grep -Fq '%3$02d s' android/source/ZalithLauncher/src/main/res/values-en/strings.xml
           grep -Fq '"%dс"' "$CHART"
           grep -Fq '"0с"' "$CHART"
           echo "Alpha 46: total, today, week and short chart values retain second-level precision."
