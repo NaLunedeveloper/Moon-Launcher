@@ -1268,16 +1268,61 @@ jobs:
           print("Alpha 48: in-game editor exits without finishing Minecraft Activity.")
           PY
 
+      - name: Apply Alpha 49 detached control cleanup fix
+        shell: bash
+        run: python android/patches/alpha49-fix-detached-control-layout.py
+
+      - name: Verify Alpha 49 control layout cleanup
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          CONTROL_LAYOUT="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlLayout.java"
+          CONTROL_BUTTON="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          layout = Path("android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlLayout.java").read_text()
+          button = Path("android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java").read_text()
+          start = layout.index("public void loadLayout(CustomControls controlLayout)")
+          brace = layout.index("{", start)
+          depth = 0
+          end = None
+          for i in range(brace, len(layout)):
+              if layout[i] == "{": depth += 1
+              elif layout[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      end = i + 1
+                      break
+          load = layout[start:end]
+          start = button.index("public void cancelActivePointers()")
+          brace = button.index("{", start)
+          depth = 0
+          end = None
+          for i in range(brace, len(button)):
+              if button[i] == "{": depth += 1
+              elif button[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      end = i + 1
+                      break
+          cancel = button[start:end]
+          assert "removeAllButtons();\n\t\t// Invalidate cached children before the null-layout early return.\n\t\tmButtons = null;" in load
+          assert "ControlLayout layout = mControlLayout;" in cancel
+          assert "getControlLayoutParent()" not in cancel
+          assert "layout.releaseSwipeTargetsFor(this);" in cancel
+          print("Alpha 49: null-layout clears invalidate the child cache; pointer cleanup no longer dereferences a detached View parent.")
+          PY
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1107/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.35-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1107' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.35-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.35-alpha (1107)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1108/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.36-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1108' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.36-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.36-alpha (1108)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
