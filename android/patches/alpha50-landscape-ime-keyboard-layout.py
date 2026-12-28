@@ -104,8 +104,7 @@ def main() -> None:
         "keyboard reference height field"
     )
 
-    on_global_layout = r'''    @Override
-    public void onGlobalLayout() {
+    on_global_layout = r'''    public void onGlobalLayout() {
         Rect rect = new Rect();
         View decorView = getWindow().getDecorView();
         decorView.getWindowVisibleDisplayFrame(rect);
@@ -174,8 +173,21 @@ def main() -> None:
     private void restoreImmersiveWindow() {
         Tools.setFullscreen(this);
     }'''
+    # MainActivity already declares @Override before this method; preserve it once.
+    method_index = main.index("    public void onGlobalLayout()")
+    method_prefix = main[:method_index].splitlines()
+    if not method_prefix or method_prefix[-1].strip() != "@Override":
+        raise SystemExit("Alpha 50: expected the existing @Override before onGlobalLayout().")
+    if len(method_prefix) > 1 and method_prefix[-2].strip() == "@Override":
+        raise SystemExit("Alpha 50: duplicate @Override already exists before onGlobalLayout().")
     main = replace_method(main, "    public void onGlobalLayout()", on_global_layout,
                           "MainActivity.onGlobalLayout()")
+    updated_index = main.index("    public void onGlobalLayout()")
+    updated_prefix = main[:updated_index].splitlines()
+    if not updated_prefix or updated_prefix[-1].strip() != "@Override":
+        raise SystemExit("Alpha 50 verification failed: onGlobalLayout() must have one @Override.")
+    if len(updated_prefix) > 1 and updated_prefix[-2].strip() == "@Override":
+        raise SystemExit("Alpha 50 verification failed: duplicate @Override remains.")
     write(MAIN, main)
 
     game_layout = read(GAME_LAYOUT)
