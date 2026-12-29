@@ -1333,16 +1333,46 @@ jobs:
           grep -Fq 'StringSettingUnit("gameMenuLocation", "top_or_center")' "$SETTINGS"
           echo "Alpha 50: keyboard resize, bottom chat preview and top-center settings control verified."
 
+      - name: Validate Alpha 51 patch syntax
+        shell: bash
+        run: python3 -m py_compile android/patches/alpha51-revert-keyboard-optimize-performance.py
+
+      - name: Revert Alpha 50 and tune FPS profiles and Moon GPU benchmark
+        shell: bash
+        run: python android/patches/alpha51-revert-keyboard-optimize-performance.py
+
+      - name: Verify Alpha 51 keyboard, optimization and benchmark changes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          MAIN="android/source/ZalithLauncher/src/main/java/net/kdt/pojavlaunch/MainActivity.java"
+          MANIFEST="android/source/ZalithLauncher/src/main/AndroidManifest.xml"
+          SETTINGS="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/AllSettings.kt"
+          PERFORMANCE="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/fragment/settings/MoonPerformanceSettingsFragment.kt"
+          BENCHMARK="android/source/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/dialog/MoonRendererBenchmarkDialog.kt"
+          grep -Fq 'public void onGlobalLayout()' "$MAIN"
+          ! grep -Fq 'mKeyboardReferenceHeight' "$MAIN"
+          ! grep -Fq 'prepareWindowForSoftKeyboard' "$MAIN"
+          ! grep -Fq 'android:windowSoftInputMode="adjustResize"' "$MANIFEST"
+          grep -Fq 'StringSettingUnit("gameMenuLocation", "center")' "$SETTINGS"
+          grep -Fq 'profile.maxFps.coerceAtMost(displayRefreshLimit())' "$PERFORMANCE"
+          grep -Fq 'temporaryFile.writeText(updatedLines.joinToString' "$PERFORMANCE"
+          ! grep -Fq 'AllSettings.forceVsync.put(false)' "$PERFORMANCE"
+          grep -Fq '1% low' "$BENCHMARK"
+          grep -Fq 'WARMUP_MS' "$BENCHMARK"
+          ! grep -Fq 'Select Renderers to Compare' "$BENCHMARK"
+          echo "Alpha 51: original keyboard behavior restored; safe FPS tuning and Moon-style honest GLES2 benchmark verified."
+
       - name: Set new Moon Launcher release version
         shell: bash
         run: |
           set -Eeuo pipefail
           PROPERTIES="android/source/ZalithLauncher/gradle.properties"
-          sed -i 's/^launcher_version_code=.*/launcher_version_code=1109/' "$PROPERTIES"
-          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.37-alpha/' "$PROPERTIES"
-          grep -Fxq 'launcher_version_code=1109' "$PROPERTIES"
-          grep -Fxq 'launcher_version_name=0.6.37-alpha' "$PROPERTIES"
-          echo "Building new release Moon Launcher 0.6.37-alpha (1109)."
+          sed -i 's/^launcher_version_code=.*/launcher_version_code=1110/' "$PROPERTIES"
+          sed -i 's/^launcher_version_name=.*/launcher_version_name=0.6.38-alpha/' "$PROPERTIES"
+          grep -Fxq 'launcher_version_code=1110' "$PROPERTIES"
+          grep -Fxq 'launcher_version_name=0.6.38-alpha' "$PROPERTIES"
+          echo "Building new release Moon Launcher 0.6.38-alpha (1110)."
 
       - name: Set up Rust for Android ARM64
         uses: dtolnay/rust-toolchain@stable
