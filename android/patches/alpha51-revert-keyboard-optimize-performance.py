@@ -146,12 +146,14 @@ def revert_keyboard_ui() -> None:
     write(MAIN, main)
 
     manifest = read(MANIFEST)
-    manifest = replace_once(
-        manifest,
-        '\n            android:windowSoftInputMode="adjustResize"',
-        "",
-        "remove Alpha 50 adjustResize"
-    )
+    adjust_resize_anchor = '\n            android:windowSoftInputMode="adjustResize"'
+    if adjust_resize_anchor in manifest:
+        if manifest.count(adjust_resize_anchor) != 1:
+            raise SystemExit("Alpha 51: expected one Alpha 50 adjustResize setting.")
+        manifest = manifest.replace(adjust_resize_anchor, "", 1)
+    elif 'android:windowSoftInputMode="adjustResize"' in manifest:
+        raise SystemExit("Alpha 51: found an unexpected adjustResize declaration.")
+    # No declaration means the keyboard revert already ran.
     write(MANIFEST, manifest)
 
     original_preview = '''        <LinearLayout
