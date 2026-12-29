@@ -2,6 +2,7 @@
 """Alpha 51: revert Alpha 50 keyboard UI, tune safe FPS profiles and refresh Moon GPU test."""
 from pathlib import Path
 import re
+import sys
 
 ROOT = Path.cwd()
 MODULE = ROOT / "android/source/ZalithLauncher"
@@ -796,17 +797,12 @@ def redesign_gpu_benchmark() -> None:
     print("Alpha 51: a warm-up is excluded and results report average FPS, 1% low and P99 stability.")
 
 
-def main() -> None:
-    revert_keyboard_ui()
-    optimize_performance_profiles()
-    redesign_gpu_benchmark()
-
-    # Final cross-checks after all edits.
-    main = read(MAIN)
+def verify_all() -> None:
+    main_source = read(MAIN)
     performance = read(PERFORMANCE)
     benchmark = read(BENCHMARK_TARGET)
     assert 'android:windowSoftInputMode="adjustResize"' not in read(MANIFEST)
-    assert "mKeyboardReferenceHeight" not in main
+    assert "mKeyboardReferenceHeight" not in main_source
     assert "profile.maxFps.coerceAtMost(displayRefreshLimit())" in performance
     assert "temporaryFile.writeText(updatedLines.joinToString" in performance
     assert "0xFF151B32" in benchmark and "0xFF9B7CFF" in benchmark
@@ -815,5 +811,18 @@ def main() -> None:
     print("Alpha 51: keyboard, performance profiles and Moon benchmark checks passed.")
 
 
+def main(stage: str = "all") -> None:
+    if stage not in ("all", "keyboard", "performance", "benchmark", "verify"):
+        raise SystemExit(f"Alpha 51: unknown stage {stage!r}.")
+    if stage in ("all", "keyboard"):
+        revert_keyboard_ui()
+    if stage in ("all", "performance"):
+        optimize_performance_profiles()
+    if stage in ("all", "benchmark"):
+        redesign_gpu_benchmark()
+    if stage in ("all", "verify"):
+        verify_all()
+
+
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "all")
