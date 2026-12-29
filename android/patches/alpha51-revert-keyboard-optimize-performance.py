@@ -530,6 +530,18 @@ def redesign_gpu_benchmark() -> None:
         )
         code = replace_once(
             code,
+            '(currentIndex + 1).toString() + " of " + selected.size',
+            '(currentIndex + 1).toString() + " из " + selected.size',
+            "Russian benchmark progress count"
+        )
+        code = replace_once(
+            code,
+            'remainingText?.text = "Benchmarking... " + remaining + "s remaining"',
+            'remainingText?.text = "Осталось: " + remaining + " с"',
+            "Russian benchmark remaining time"
+        )
+        code = replace_once(
+            code,
             'card.addView(text("Benchmarking: " + rendererName, 17f, WHITE, true).apply {',
             'card.addView(text("Тестирование · " + rendererName, 17f, WHITE, true).apply {',
             "Russian benchmark running title"
