@@ -29,9 +29,14 @@ def write(path: Path, value: str) -> None:
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
-    if new in source:
-        return source
+    # Check the old anchor first. The new text may be a prefix or substring of
+    # the old one (for example a Kotlin expression followed by a method call).
+    # Testing "new in source" first would then silently skip a required edit.
     count = source.count(old)
+    if count == 0:
+        if new in source:
+            return source
+        raise SystemExit(f"Alpha 51: could not find {label} anchor or its replacement.")
     if count != 1:
         raise SystemExit(f"Alpha 51: expected one {label} anchor, found {count}.")
     return source.replace(old, new, 1)
