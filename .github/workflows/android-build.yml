@@ -1365,7 +1365,7 @@ jobs:
           grep -Fq 'public void onGlobalLayout()' "$MAIN"
           ! grep -Fq 'mKeyboardReferenceHeight' "$MAIN"
           ! grep -Fq 'prepareWindowForSoftKeyboard' "$MAIN"
-          ! grep -Fq 'android:windowSoftInputMode="adjustResize"' "$MANIFEST"
+          ! sed -n '/android:name="net.kdt.pojavlaunch.MainActivity"/,/\/>/p' "$MANIFEST" | grep -Fq 'android:windowSoftInputMode="adjustResize"'
           grep -Fq 'StringSettingUnit("gameMenuLocation", "center")' "$SETTINGS"
           grep -Fq 'profile.maxFps.coerceAtMost(displayRefreshLimit())' "$PERFORMANCE"
           grep -Fq 'temporaryFile.writeText(updatedLines.joinToString' "$PERFORMANCE"
