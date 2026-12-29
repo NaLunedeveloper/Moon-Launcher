@@ -811,7 +811,7 @@ def main() -> None:
     assert "temporaryFile.writeText(updatedLines.joinToString" in performance
     assert "0xFF151B32" in benchmark and "0xFF9B7CFF" in benchmark
     assert "Тестирование" in benchmark and "1% low" in benchmark
-    assert "не является FPS Minecraft" in benchmark
+    assert "не являются FPS Minecraft" in benchmark
     print("Alpha 51: keyboard, performance profiles and Moon benchmark checks passed.")
 
 
