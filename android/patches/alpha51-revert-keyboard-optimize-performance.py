@@ -152,14 +152,25 @@ def revert_keyboard_ui() -> None:
     write(MAIN, main)
 
     manifest = read(MANIFEST)
+    main_activity_name = 'android:name="net.kdt.pojavlaunch.MainActivity"'
+    name_index = manifest.find(main_activity_name)
+    if name_index < 0:
+        raise SystemExit("Alpha 51: MainActivity manifest entry was not found.")
+    activity_start = manifest.rfind("<activity", 0, name_index)
+    activity_close = manifest.find("/>", name_index)
+    if activity_start < 0 or activity_close < 0:
+        raise SystemExit("Alpha 51: MainActivity manifest entry is malformed.")
+    activity_close += 2
+    main_activity_block = manifest[activity_start:activity_close]
     adjust_resize_anchor = '\n            android:windowSoftInputMode="adjustResize"'
-    if adjust_resize_anchor in manifest:
-        if manifest.count(adjust_resize_anchor) != 1:
-            raise SystemExit("Alpha 51: expected one Alpha 50 adjustResize setting.")
-        manifest = manifest.replace(adjust_resize_anchor, "", 1)
-    elif 'android:windowSoftInputMode="adjustResize"' in manifest:
-        raise SystemExit("Alpha 51: found an unexpected adjustResize declaration.")
-    # No declaration means the keyboard revert already ran.
+    if adjust_resize_anchor in main_activity_block:
+        if main_activity_block.count(adjust_resize_anchor) != 1:
+            raise SystemExit("Alpha 51: expected one Alpha 50 adjustResize setting on MainActivity.")
+        main_activity_block = main_activity_block.replace(adjust_resize_anchor, "", 1)
+    elif 'android:windowSoftInputMode="adjustResize"' in main_activity_block:
+        raise SystemExit("Alpha 51: found an unexpected adjustResize declaration on MainActivity.")
+    # Keep adjustResize on the normal launcher activity; revert only the game Activity.
+    manifest = manifest[:activity_start] + main_activity_block + manifest[activity_close:]
     write(MANIFEST, manifest)
 
     original_preview = '''        <LinearLayout
@@ -801,7 +812,13 @@ def verify_all() -> None:
     main_source = read(MAIN)
     performance = read(PERFORMANCE)
     benchmark = read(BENCHMARK_TARGET)
-    assert 'android:windowSoftInputMode="adjustResize"' not in read(MANIFEST)
+    manifest = read(MANIFEST)
+    main_activity_name = 'android:name="net.kdt.pojavlaunch.MainActivity"'
+    name_index = manifest.find(main_activity_name)
+    activity_start = manifest.rfind("<activity", 0, name_index)
+    activity_close = manifest.find("/>", name_index) + 2
+    main_activity_block = manifest[activity_start:activity_close]
+    assert 'android:windowSoftInputMode="adjustResize"' not in main_activity_block
     assert "mKeyboardReferenceHeight" not in main_source
     assert "profile.maxFps.coerceAtMost(displayRefreshLimit())" in performance
     assert "temporaryFile.writeText(updatedLines.joinToString" in performance
