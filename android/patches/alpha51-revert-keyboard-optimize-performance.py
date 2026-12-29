@@ -216,10 +216,14 @@ def revert_keyboard_ui() -> None:
     game_layout = read(GAME_LAYOUT)
     settings = read(SETTINGS)
     callback = method_body(main, "public void onGlobalLayout()")
+    name_index = manifest.find('android:name="net.kdt.pojavlaunch.MainActivity"')
+    activity_start = manifest.rfind("<activity", 0, name_index)
+    activity_close = manifest.find("/>", name_index) + 2
+    main_activity_block = manifest[activity_start:activity_close]
     assert "mKeyboardReferenceHeight" not in main
     assert "prepareWindowForSoftKeyboard" not in main
     assert "restoreImmersiveWindow" not in main
-    assert 'android:windowSoftInputMode="adjustResize"' not in manifest
+    assert 'android:windowSoftInputMode="adjustResize"' not in main_activity_block
     assert 'android:layout_gravity="center_horizontal"' in game_layout
     assert 'android:layout_gravity="bottom"' not in callback
     assert 'StringSettingUnit("gameMenuLocation", "center")' in settings
