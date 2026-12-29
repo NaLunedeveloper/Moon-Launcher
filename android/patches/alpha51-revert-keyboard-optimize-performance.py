@@ -460,8 +460,8 @@ def redesign_gpu_benchmark() -> None:
 
         code = replace_once(
             code,
-            "        val available = renderers.distinctBy { it.getUniqueIdentifier() }\\n        val selected = ArrayList<RendererInterface>().apply { addAll(available) }",
-            '        // This is a standalone GLES2 workload, not a test of Minecraft renderer plugins.\\n        val selected = listOf("GPU · OpenGL ES 2.0")',
+            "        val available = renderers.distinctBy { it.getUniqueIdentifier() }\n        val selected = ArrayList<RendererInterface>().apply { addAll(available) }",
+            '        // This is a standalone GLES2 workload, not a test of Minecraft renderer plugins.\n        val selected = listOf("GPU · OpenGL ES 2.0")',
             "remove misleading renderer comparison selection"
         )
 
@@ -517,7 +517,7 @@ def redesign_gpu_benchmark() -> None:
         code = replace_section(
             code,
             "        showSelection = {",
-            "\\n\\n        showRunning = {",
+            "\n\n        showRunning = {",
             selection,
             "GPU benchmark selection"
         )
@@ -623,7 +623,7 @@ def redesign_gpu_benchmark() -> None:
         code = replace_once(
             code,
             "    private const val DURATION_MS = 15_000L",
-            "    private const val WARMUP_MS = 1_500L\\n    private const val DURATION_MS = 15_000L",
+            "    private const val WARMUP_MS = 1_500L\n    private const val DURATION_MS = 15_000L",
             "benchmark warmup duration"
         )
         code = replace_once(
@@ -634,14 +634,14 @@ def redesign_gpu_benchmark() -> None:
         )
         code = replace_once(
             code,
-            "        private val frameTimes = ArrayList<Long>(1200)\\n        private var startNanos = 0L\\n        private var lastNanos = 0L",
-            "        private val frameTimes = ArrayList<Long>(2400)\\n        private var warmupStartNanos = 0L\\n        private var measurementStartNanos = 0L\\n        private var lastNanos = 0L",
+            "        private val frameTimes = ArrayList<Long>(1200)\n        private var startNanos = 0L\n        private var lastNanos = 0L",
+            "        private val frameTimes = ArrayList<Long>(2400)\n        private var warmupStartNanos = 0L\n        private var measurementStartNanos = 0L\n        private var lastNanos = 0L",
             "warmup and frame sample state"
         )
         code = replace_once(
             code,
-            "                startNanos = 0L\\n                lastNanos = 0L",
-            "                warmupStartNanos = 0L\\n                measurementStartNanos = 0L\\n                lastNanos = 0L",
+            "                startNanos = 0L\n                lastNanos = 0L",
+            "                warmupStartNanos = 0L\n                measurementStartNanos = 0L\n                lastNanos = 0L",
             "reset warmup sample state"
         )
         frame_block = '''            val now = System.nanoTime()
