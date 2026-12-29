@@ -1337,9 +1337,21 @@ jobs:
         shell: bash
         run: python3 -m py_compile android/patches/alpha51-revert-keyboard-optimize-performance.py
 
-      - name: Revert Alpha 50 and tune FPS profiles and Moon GPU benchmark
+      - name: Revert Alpha 50 in-game keyboard layout
         shell: bash
-        run: python android/patches/alpha51-revert-keyboard-optimize-performance.py
+        run: python android/patches/alpha51-revert-keyboard-optimize-performance.py keyboard
+
+      - name: Apply stable FPS profiles and safe game option updates
+        shell: bash
+        run: python android/patches/alpha51-revert-keyboard-optimize-performance.py performance
+
+      - name: Redesign Moon GPU benchmark
+        shell: bash
+        run: python android/patches/alpha51-revert-keyboard-optimize-performance.py benchmark
+
+      - name: Run complete Alpha 51 patch verification
+        shell: bash
+        run: python android/patches/alpha51-revert-keyboard-optimize-performance.py verify
 
       - name: Verify Alpha 51 keyboard, optimization and benchmark changes
         shell: bash
